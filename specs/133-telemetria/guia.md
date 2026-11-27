@@ -15,3 +15,10 @@
 - Cómo se conecta: `servidor.ts` invoca `inicializarTelemetria(process.env)` antes de `arrancar`.
 - Tests: `pruebas/unitarias/telemetria.test.ts`.
 - Para mirar con atención: en pruebas unitarias sin `OTEL_EXPORTER_OTLP_ENDPOINT`, el SDK no arranca y las métricas quedan en modo no-op.
+
+### T3 — Tres métricas de dominio de M2 · commit `133/T3`
+- Qué cambió: `src/clientes/servicio.ts` registra `m2_estado_cuenta_consultas_total` en `obtenerEstadoCuenta` y `m2_bloqueos_creados_total` en `crearBloqueo`; `src/calificaciones/servicio.ts` registra `m2_calificaciones_registradas_total` en `calificarConductor`.
+- Por qué así: RNF-16.4 reemplaza métricas ajenas al módulo por contadores propios de M2 Clientes con resultado explícito (`creado`/`rechazado`, `exitosa`/`rechazada`, `creada`/`rechazada`).
+- Cómo se conecta: usan `obtenerMetricasModulo()` de `src/telemetria.ts` vía `@opentelemetry/api`.
+- Tests: `pruebas/unitarias/clientes.test.ts`, `pruebas/unitarias/calificaciones.test.ts` y `pruebas/unitarias/telemetria.test.ts`.
+- Para mirar con atención: si la operación falla antes o durante la transacción, el bloque `catch` registra el rechazo y relanza el error original sin alterarlo.

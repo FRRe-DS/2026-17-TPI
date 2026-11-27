@@ -15,8 +15,11 @@ import type {
   PaginaBloqueos,
 } from './modelo.js';
 import type { CacheEstadoCuenta } from '../cache/estado-cuenta.js';
+import { obtenerMetricasModulo } from '../telemetria.js';
 import * as repositorio from './repositorio.js';
 import { actualizarPerfil, crearPerfil, obtenerPerfil, type PedidoHistorial } from './repositorio.js';
+
+const metricas = obtenerMetricasModulo();
 
 // Las reglas de las operaciones de perfil que el contrato no expresa (plan, Estructura): el rol efectivo, la propiedad, el
 // clienteId que sale del token y la idempotencia del alta. No sabe de HTTP: lo llama `operaciones.ts`.
@@ -145,9 +148,16 @@ export async function obtenerEstadoCuenta(
   rolesOperacion: readonly string[],
   clienteId: string,
 ): Promise<EstadoCuenta> {
-  exigirPropietario(identidad, clienteId, rolesOperacion);
-  const id = normalizarUuid(clienteId);
-  return cache.leer(id, () => repositorio.obtenerEstadoCuenta(delPool(pool), id));
+  try {
+    exigirPropietario(identidad, clienteId, rolesOperacion);
+    const id = normalizarUuid(clienteId);
+    const estado = await cache.leer(id, () => repositorio.obtenerEstadoCuenta(delPool(pool), id));
+    metricas.consultasEstadoCuenta.add(1, { resultado: 'exitosa' });
+    return estado;
+  } catch (error) {
+    metricas.consultasEstadoCuenta.add(1, { resultado: 'rechazada' });
+    throw error;
+  }
 }
 
 // Bloquea a `clienteId` (RF-2.6.1) con la Idempotency-Key `clave` (RNF-08): 201 con Location, o la respuesta guardada si la
@@ -166,27 +176,33 @@ export async function crearBloqueo(
   clave: string,
   datos: BloqueoNuevo,
 ): Promise<RespuestaIdempotente> {
-  const hasta = datos.hasta === undefined ? undefined : instanteUtc(datos.hasta);
-  if (hasta !== undefined && hasta > ULTIMO_INSTANTE) throw new BloqueoHastaFueraDeRango();
-  const enBase = hasta === undefined ? undefined : hasta < PRIMER_INSTANTE ? '-infinity' : new Date(hasta).toISOString();
-  const enUtc = enBase === undefined ? datos : { ...datos, hasta: enBase };
-  const cliente = normalizarUuid(clienteId);
-  const solicitud = {
-    operacion: 'crearBloqueo',
-    sujeto: identidad.sub,
-    clienteId: cliente,
-    clave,
-    huella: { cuerpo: datos, ruta: { clienteId: cliente } },
-  };
-  const respuesta = await conIdempotencia(pool, solicitud, async (consultar) => {
-    const bloqueo = await repositorio.crearBloqueo(consultar, cliente, randomUUID(), enUtc, identidad.sub);
-    return { estado: 201, ubicacion: `/api/v1/clientes/${cliente}/bloqueos/${bloqueo.bloqueoId}`, cuerpo: bloqueo };
-  });
-  // `conIdempotencia` vuelve después del COMMIT: la base ya confirmó. Un error (404, 422) sale antes y no toca la copia
-  // (RF-2.6.6.2). Una repetición de la misma clave también invalida: no hace daño, y cubre el caso de que la primera haya
-  // confirmado sin llegar a invalidar.
-  await cache.invalidar(cliente);
-  return respuesta;
+  try {
+    const hasta = datos.hasta === undefined ? undefined : instanteUtc(datos.hasta);
+    if (hasta !== undefined && hasta > ULTIMO_INSTANTE) throw new BloqueoHastaFueraDeRango();
+    const enBase = hasta === undefined ? undefined : hasta < PRIMER_INSTANTE ? '-infinity' : new Date(hasta).toISOString();
+    const enUtc = enBase === undefined ? datos : { ...datos, hasta: enBase };
+    const cliente = normalizarUuid(clienteId);
+    const solicitud = {
+      operacion: 'crearBloqueo',
+      sujeto: identidad.sub,
+      clienteId: cliente,
+      clave,
+      huella: { cuerpo: datos, ruta: { clienteId: cliente } },
+    };
+    const respuesta = await conIdempotencia(pool, solicitud, async (consultar) => {
+      const bloqueo = await repositorio.crearBloqueo(consultar, cliente, randomUUID(), enUtc, identidad.sub);
+      return { estado: 201, ubicacion: `/api/v1/clientes/${cliente}/bloqueos/${bloqueo.bloqueoId}`, cuerpo: bloqueo };
+    });
+    // `conIdempotencia` vuelve después del COMMIT: la base ya confirmó. Un error (404, 422) sale antes y no toca la copia
+    // (RF-2.6.6.2). Una repetición de la misma clave también invalida: no hace daño, y cubre el caso de que la primera haya
+    // confirmado sin llegar a invalidar.
+    await cache.invalidar(cliente);
+    metricas.bloqueosCreados.add(1, { resultado: 'creado' });
+    return respuesta;
+  } catch (error) {
+    metricas.bloqueosCreados.add(1, { resultado: 'rechazado' });
+    throw error;
+  }
 }
 
 // Una página del historial de bloqueos de `clienteId` (RF-2.6.2). Solo llega OPERADOR. 404 si no existe el perfil.

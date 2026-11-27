@@ -6,7 +6,7 @@
 - [x] **T2. Implementar `src/telemetria.ts` (OTLP/HTTP + auto-instrumentación + shutdown) e integrarlo en `src/servidor.ts` respetando logs Pino y comentarios.** RNF-16.1, RNF-16.2, RNF-16.3, RNF-14
   - Hecho cuando: sin endpoint no inicializa SDK remoto, con endpoint inicia `NodeSDK`, no hay `console.log`/`console.error`, los comentarios originales de `servidor.ts` siguen presentes y los tests unitarios pasan.
 
-- [ ] **T3. Instrumentar las tres métricas de dominio de M2 (`m2_bloqueos_creados_total`, `m2_estado_cuenta_consultas_total`, `m2_calificaciones_registradas_total`) con tests.** RNF-16.4
+- [x] **T3. Instrumentar las tres métricas de dominio de M2 (`m2_bloqueos_creados_total`, `m2_estado_cuenta_consultas_total`, `m2_calificaciones_registradas_total`) con tests.** RNF-16.4
   - Hecho cuando: `crearBloqueo`, `obtenerEstadoCuenta` y `calificarConductor` registran sus contadores sin alterar respuestas ni errores, cubierto por tests.
 
 - [ ] **T4. Actualizar `docker-compose.yml` con variables OTLP opcionales, completar `guia.md` y ejecutar validación completa.** RNF-06, RNF-20
