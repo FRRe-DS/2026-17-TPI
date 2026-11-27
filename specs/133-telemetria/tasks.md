@@ -1,6 +1,6 @@
 # Tareas — Spec 133 Telemetría OpenTelemetry hacia Grafana Cloud
 
-- [ ] **T1. Instalar dependencias exactas de OpenTelemetry y agregar configuración/privacidad OTLP en `config.ts` y `logs.ts` con tests.** RNF-01.1, RNF-06, RNF-19
+- [x] **T1. Instalar dependencias exactas de OpenTelemetry y agregar configuración/privacidad OTLP en `config.ts` y `logs.ts` con tests.** RNF-01.1, RNF-06, RNF-19
   - Hecho cuando: `package.json` tiene versiones exactas sin `^`, `cargarConfig` valida `OTEL_EXPORTER_OTLP_ENDPOINT`, `secretosDeConfig` oculta `OTEL_EXPORTER_OTLP_HEADERS` y los tests unitarios pasan.
 
 - [ ] **T2. Implementar `src/telemetria.ts` (OTLP/HTTP + auto-instrumentación + shutdown) e integrarlo en `src/servidor.ts` respetando logs Pino y comentarios.** RNF-16.1, RNF-16.2, RNF-16.3, RNF-14

@@ -40,6 +40,10 @@ export type Config = ConfigTokens & {
   // (RF-2.4.11.1); sin ninguna queda `undefined` y M2 firma el token HS256 de siempre (RF-2.4.11.2). El secreto es sensible:
   // `secretosDeConfig` lo tacha del log (RNF-19).
   tokenServicio: ConfigTokenServicio | undefined;
+  // Telemetría OTLP (spec 133, RNF-06, RNF-16): sin endpoint no exporta; los encabezados pueden traer credenciales (RNF-19).
+  otelEndpoint: string | undefined;
+  otelHeaders: string | undefined;
+  otelServicio: string;
 };
 
 export type ConfigTokenServicio = { urlTokens: string; cliente: string; secreto: string };
@@ -237,5 +241,8 @@ export function cargarConfig(env: Entorno): ResultadoConfig<Config> {
     cacheTtlS: lector.opcional('M2_CACHE_TTL_S', 60, enteroEntre(1, 3600)),
     tiempoRedisMs: lector.opcional('M2_TIEMPO_REDIS_MS', 200, tiempoEnMs),
     tokenServicio: leerTokenServicio(lector, env),
+    otelEndpoint: lector.opcional<string | undefined>('OTEL_EXPORTER_OTLP_ENDPOINT', undefined, urlHttp),
+    otelHeaders: lector.opcional<string | undefined>('OTEL_EXPORTER_OTLP_HEADERS', undefined, cualquierTexto),
+    otelServicio: lector.opcional('OTEL_SERVICE_NAME', 'm2-clientes', textoSinEspaciosAlBorde),
   });
 }

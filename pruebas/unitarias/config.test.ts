@@ -58,6 +58,9 @@ describe('cargarConfig: valores (RNF-06.1)', () => {
       cacheTtlS: 60,
       tiempoRedisMs: 200,
       tokenServicio: undefined,
+      otelEndpoint: undefined,
+      otelHeaders: undefined,
+      otelServicio: 'm2-clientes',
     });
   });
 
@@ -98,6 +101,10 @@ describe('cargarConfig: valores (RNF-06.1)', () => {
       urlRedis: 'rediss://redis.interno:6380',
       cacheTtlS: 120,
       tiempoRedisMs: 50,
+      tokenServicio: undefined,
+      otelEndpoint: undefined,
+      otelHeaders: undefined,
+      otelServicio: 'm2-clientes',
     });
   });
 
@@ -526,4 +533,36 @@ describe('cargarConfig: token de servicio de Keycloak (spec 125, RF-2.4.11.1 a R
     const errores = erroresDe(cargarConfig({ ...OBLIGATORIAS, ...TRES, M2_CLIENTE_SERVICIO: ' grupo-17' }));
     expect(nombres(errores)).toEqual(['M2_CLIENTE_SERVICIO']);
   });
+});
+
+describe('cargarConfig: telemetría OTLP (spec 133, RNF-06)', () => {
+  it('sin variables OTLP queda desactivada y usa m2-clientes por defecto', () => {
+    const config = cargada(OBLIGATORIAS);
+    expect(config.otelEndpoint).toBeUndefined();
+    expect(config.otelHeaders).toBeUndefined();
+    expect(config.otelServicio).toBe('m2-clientes');
+  });
+
+  it('acepta endpoint https válido sin barra final, headers y nombre de servicio', () => {
+    const config = cargada({
+      ...OBLIGATORIAS,
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'https://otlp-gateway-prod.grafana.net/otlp/',
+      OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Basic abc12345',
+      OTEL_SERVICE_NAME: 'm2-prod',
+    });
+    expect(config.otelEndpoint).toBe('https://otlp-gateway-prod.grafana.net/otlp');
+    expect(config.otelHeaders).toBe('Authorization=Basic abc12345');
+    expect(config.otelServicio).toBe('m2-prod');
+  });
+
+  it.each(['ftp://otlp.local', 'no-es-url', 'https://user:pass@otlp.local/otlp'])(
+    'rechaza endpoint OTLP inválido %j sin repetir su valor',
+    (endpoint) => {
+      const errores = erroresDe(cargarConfig({ ...OBLIGATORIAS, OTEL_EXPORTER_OTLP_ENDPOINT: endpoint }));
+      expect(errores).toEqual([
+        { variable: 'OTEL_EXPORTER_OTLP_ENDPOINT', motivo: 'no es una URL http:// o https:// sin usuario ni contraseña' },
+      ]);
+      expect(JSON.stringify(errores)).not.toContain(endpoint);
+    },
+  );
 });
