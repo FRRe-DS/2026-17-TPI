@@ -3,7 +3,7 @@
 - [x] **T1. Instalar dependencias exactas de OpenTelemetry y agregar configuración/privacidad OTLP en `config.ts` y `logs.ts` con tests.** RNF-01.1, RNF-06, RNF-19
   - Hecho cuando: `package.json` tiene versiones exactas sin `^`, `cargarConfig` valida `OTEL_EXPORTER_OTLP_ENDPOINT`, `secretosDeConfig` oculta `OTEL_EXPORTER_OTLP_HEADERS` y los tests unitarios pasan.
 
-- [ ] **T2. Implementar `src/telemetria.ts` (OTLP/HTTP + auto-instrumentación + shutdown) e integrarlo en `src/servidor.ts` respetando logs Pino y comentarios.** RNF-16.1, RNF-16.2, RNF-16.3, RNF-14
+- [x] **T2. Implementar `src/telemetria.ts` (OTLP/HTTP + auto-instrumentación + shutdown) e integrarlo en `src/servidor.ts` respetando logs Pino y comentarios.** RNF-16.1, RNF-16.2, RNF-16.3, RNF-14
   - Hecho cuando: sin endpoint no inicializa SDK remoto, con endpoint inicia `NodeSDK`, no hay `console.log`/`console.error`, los comentarios originales de `servidor.ts` siguen presentes y los tests unitarios pasan.
 
 - [ ] **T3. Instrumentar las tres métricas de dominio de M2 (`m2_bloqueos_creados_total`, `m2_estado_cuenta_consultas_total`, `m2_calificaciones_registradas_total`) con tests.** RNF-16.4
