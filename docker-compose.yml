@@ -18,6 +18,11 @@ services:
     build: .
     image: m2-clientes:0.1.0
     env_file: ejemplo.env
+    # Telemetría OTLP opcional hacia Grafana Cloud (spec 133, RNF-06, RNF-19).
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-m2-clientes}
     # Reenvía las señales y recoge procesos huérfanos, para que la parada llegue a Node (RNF-04.5).
     init: true
     ports:

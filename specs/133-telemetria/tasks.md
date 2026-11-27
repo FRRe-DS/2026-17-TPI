@@ -9,5 +9,5 @@
 - [x] **T3. Instrumentar las tres métricas de dominio de M2 (`m2_bloqueos_creados_total`, `m2_estado_cuenta_consultas_total`, `m2_calificaciones_registradas_total`) con tests.** RNF-16.4
   - Hecho cuando: `crearBloqueo`, `obtenerEstadoCuenta` y `calificarConductor` registran sus contadores sin alterar respuestas ni errores, cubierto por tests.
 
-- [ ] **T4. Actualizar `docker-compose.yml` con variables OTLP opcionales, completar `guia.md` y ejecutar validación completa.** RNF-06, RNF-20
+- [x] **T4. Actualizar `docker-compose.yml` con variables OTLP opcionales, completar `guia.md` y ejecutar validación completa.** RNF-06, RNF-20
   - Hecho cuando: `docker-compose.yml` pasa variables OTLP sin secretos ni servicios de monitoreo locales, `guia.md` documenta la configuración de Grafana Cloud y `npm test`, `npm run lint`, `npm run build` y `node scripts/spec-check.mjs` pasan en verde.
