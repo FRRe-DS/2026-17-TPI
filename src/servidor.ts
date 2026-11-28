@@ -1,4 +1,4 @@
-import { arrancar, type Servicio } from './arranque.js';
+import type { Servicio } from './arranque.js';
 import { inicializarTelemetria } from './telemetria.js';
 
 // Las señales de parada: SIGTERM es la de `docker stop` y `docker compose stop`; SIGINT, la de Ctrl+C en una terminal.
@@ -23,6 +23,7 @@ for (const senal of SENALES_DE_PARADA) {
 }
 // La telemetría se inicializa antes de arrancar para instrumentar Fastify, PostgreSQL y Redis (spec 133, RNF-16.1).
 const detenerTelemetria = inicializarTelemetria(process.env);
+const { arrancar } = await import('./arranque.js');
 const salir = (codigo: number): void => {
   if (detenerTelemetria) void detenerTelemetria().finally(() => process.exit(codigo));
   else process.exit(codigo);

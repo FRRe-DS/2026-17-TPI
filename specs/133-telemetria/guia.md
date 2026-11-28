@@ -9,6 +9,10 @@
 
 ## Tareas
 
+### Corrección del orden de arranque
+- `servidor.ts` carga `arranque.ts` después de iniciar OpenTelemetry: así los contadores de los servicios se crean con el proveedor activo.
+- `pruebas/unitarias/orden-telemetria.test.ts` comprueba ese orden. Sin endpoint la telemetría sigue desactivada.
+
 ### T1 — Dependencias exactas y configuración OTLP · commit `133/T1`
 - Qué cambió: `package.json` incorpora `@opentelemetry/*` con versiones exactas; `src/config.ts:cargarConfig` lee y valida `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` y `OTEL_SERVICE_NAME`; `src/logs.ts:secretosDeConfig` agrega la cabecera OTLP y sus tokens a la lista de secretos.
 - Por qué así: RNF-01.1 exige versiones fijas, RNF-06 configuración por entorno sin fallar si falta el endpoint opcional, y RNF-19 evita exponer el token de Grafana Cloud en logs.
