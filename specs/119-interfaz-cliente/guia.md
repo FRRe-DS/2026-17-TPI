@@ -96,3 +96,27 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - La tarea pedía una prueba de integración. Va en el proyecto `navegador` porque las pruebas de integración del panel prueban la lógica contra M2 sin dibujar la pantalla, y lo que se comprueba acá es lo que se ve en el encabezado.
   - El campo «Nombre» se busca por su nombre accesible, como en `estados.test.ts`: la etiqueta visible lleva además el número del casillero.
+
+### T8 — Perfil, primer perfil, Direcciones y Preferencias con el diseño nuevo · commit `119/T8`
+- Qué cambió:
+  - `componentes/titulo.tsx` + `titulo.module.css` (nuevo): `Titulo` acepta una `bajada`, la frase corta debajo del `h1`, como «Gestioná tu cuenta y tus viajes.» en la maqueta. Sin `bajada` dibuja lo mismo que antes, así las pantallas que no la usan no cambian.
+  - `componentes/formulario.module.css` y `pantallas/cargar-ejemplo.module.css`: el título de cada hoja pasa a `--t-seccion` (1,25 rem, 700) con una regla debajo, como las tarjetas de la maqueta.
+  - `pantallas/perfil.tsx` + CSS: bajada, y el estado con palabras y un punto de color («Cuenta activa», «Cuenta bloqueada») en vez del valor `ACTIVO` en monoespaciada. La primera columna de la fila de datos pasa de `8rem` a `auto` para que el texto entre.
+  - `pantallas/direcciones.tsx` + CSS: bajada; la hoja de la lista tiene su título visible «Direcciones guardadas» (antes era solo un `aria-label`; el nombre accesible es el mismo); cada fila lleva el trazo de Direcciones del menú en un círculo, como las filas de «Tu cuenta». La fila pasa de `flex` a `grid`: en el teléfono las acciones bajan debajo de los datos, alineadas con ellos.
+  - `pantallas/preferencias.tsx`: bajada.
+  - `pantallas/completar-perfil.tsx` + `completar-perfil.module.css` (nuevo): la frase que ya tenía pasa a ser la bajada, y la hoja toma el mismo ancho y la misma separación que Mi perfil. Los campos, la validación y la `Idempotency-Key` no cambian (RF-2.1.119.1).
+  - `estilos/variables.css`: dos tokens nuevos. `--t-seccion` (el título de hoja) y `--sombra-alzada` (lo que sube al pasar el puntero), con su valor para el tema oscuro. `--sombra-alzada` reemplaza la sombra escrita a mano `rgb(16 24 40 / 0.18)`, que venía de «Verde ciudad» y estaba repetida en ocho archivos; ahora en claro tiene el tinte de la tinta bordó y en oscuro se ve.
+  - `panel/DESIGN.md`: la bajada, el título de sección, la fila con ícono, el estado de la cuenta y `sombra-alzada`. De paso, el botón principal y el chip de rol ya no dicen «verde».
+- Por qué así:
+  - La maqueta es solo del Inicio. A estas pantallas se les lleva lo que se repite en ella: título con bajada, hojas con título fuerte y regla, filas con ícono y el estado con un punto. Lo demás (operaciones, validaciones, confirmación al eliminar, ayudas de las selecciones vacías) queda igual.
+  - Las bajadas no prometen nada que M2 no haga: dicen qué hay en la pantalla.
+  - El ícono de las direcciones es el mismo componente del menú (`IconoDeMenu`), así no hay un segundo dibujo del mismo lugar.
+  - `--t-seccion` va solo en los títulos de hoja y no en todos los `h2`: el menú lateral, los diálogos y las herramientas de evaluación tienen sus propios `h2`, y cambiarlos sería tocar la composición del operador y la evaluación, que es de #155.
+- Cómo se conecta: el título con regla vale para toda hoja de `Formulario`, así que también lo toman Calificar (T9), Ingresar y el operador; es un cambio de la identidad, no de su composición (RNF-15.119.8). T9 usa la misma bajada y el mismo título de sección.
+- Tests:
+  - `pruebas/panel/unitarias/composicion.test.ts` (nuevo): las cuatro pantallas no tienen estilos en línea y tienen su CSS Module; ni sus CSS ni los compartidos que dibujan (título, formulario, datos de ejemplo) tienen colores escritos a mano. T9 suma sus pantallas a la lista.
+  - `pruebas/panel/navegador/composicion-cuenta.test.ts` (nuevo), en Chrome contra M2 real: la bajada de cada pantalla; en Mi perfil, «Cuenta activa» y no «ACTIVO»; en Direcciones, el título «Direcciones guardadas» y un ícono por cada una de las tres direcciones; en Preferencias, la hoja «Cómo querés viajar»; a 360 y 1280 px, ninguna de las tres se desborda.
+  - `npm test` (6118), lint, build, `npm run panel:navegador` (137) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - El primer perfil solo existe en el modo real: lo prueban las de `front-keycloak`, que buscan los campos por su etiqueta y no cambian.
+  - El «Overview» de `panel/DESIGN.md` todavía describe «Verde ciudad»; queda para T10, que cierra la documentación (RNF-20.119.1).

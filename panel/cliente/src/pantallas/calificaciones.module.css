@@ -183,7 +183,7 @@
   .enlace:hover,
   .volver:hover {
     transform: translateY(-1px);
-    box-shadow: var(--sombra-boton), 0 6px 14px -6px rgb(16 24 40 / 0.18);
+    box-shadow: var(--sombra-boton), var(--sombra-alzada);
   }
 
   .enlace:hover:active,

@@ -6,6 +6,7 @@ import { CamposDeDireccion } from '../componentes/campos-de-direccion.js';
 import { DialogoConfirmar } from '../componentes/dialogo-confirmar.js';
 import { EstadoPantalla } from '../componentes/estado-pantalla.js';
 import { Formulario } from '../componentes/formulario.js';
+import { IconoDeMenu } from '../componentes/iconos-menu.js';
 import { Paginacion } from '../componentes/paginacion.js';
 import { Titulo } from '../componentes/titulo.js';
 import type { Sesion } from '../fuentes/fuente-de-sesion.js';
@@ -42,6 +43,7 @@ const nombreDelTipo = (tipo: Direccion['tipo']) => TIPOS_DE_DIRECCION.find(({ va
 const sePuedeReintentar = (error: DatosDeError | undefined) => error !== undefined && (error.sinRespuesta || error.estado >= 500);
 
 function ListaDeDirecciones({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
+  const id = useId();
   const [pagina, setPagina] = useState(0);
   // Sube al crear una dirección: la lista se vuelve a pedir desde la primera página.
   const [version, setVersion] = useState(0);
@@ -76,7 +78,7 @@ function ListaDeDirecciones({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
 
   return (
     <>
-      <Titulo>{TITULOS.direcciones}</Titulo>
+      <Titulo bajada="Los lugares que usás seguido, para no escribirlos cada vez.">{TITULOS.direcciones}</Titulo>
       <div className={estilos.barra} ref={barra}>
         <BotonAccion esperando={false} variante={creando ? 'contorno' : 'principal'} onClick={() => setCreando(!creando)}>
           {creando ? 'Cerrar el formulario' : 'Agregar una dirección'}
@@ -95,7 +97,10 @@ function ListaDeDirecciones({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
       )}
       <EstadoPantalla estado={estado} vacio="Todavía no hay direcciones guardadas. Agregá una, o cargá el ejemplo desde el perfil." alReintentar={reintentar}>
         {(datos) => (
-          <section className={estilos.hoja} aria-label="Direcciones guardadas">
+          <section className={estilos.hoja} aria-labelledby={`${id}-guardadas`}>
+            <div className={estilos.cabecera}>
+              <h2 id={`${id}-guardadas`}>Direcciones guardadas</h2>
+            </div>
             {datos.items.length === 0 ? (
               <div className={estilos.vacia}>
                 <p>Esta página quedó vacía.</p>
@@ -107,6 +112,10 @@ function ListaDeDirecciones({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
               <ul className={estilos.lista}>
                 {datos.items.map((direccion) => (
                   <li key={direccion.direccionId} className={estilos.direccion}>
+                    {/* Cada fila con su ícono, como las de «Tu cuenta» en la maqueta de #119: el mismo trazo de Direcciones del menú. */}
+                    <span className={estilos.marca}>
+                      <IconoDeMenu pantalla="direcciones" className={estilos.icono} />
+                    </span>
                     <div className={estilos.contenido}>
                       <p className={estilos.nombre}>
                         <span className={direccion.tipo === 'FAVORITA' ? estilos.favorita : estilos.reciente}>{nombreDelTipo(direccion.tipo)}</span>

@@ -29,7 +29,7 @@ export function Perfil({ api, viajes, sesion }: Props) {
 
   return (
     <>
-      <Titulo>{TITULOS.perfil}</Titulo>
+      <Titulo bajada="Tus datos de contacto y los de tu cuenta en M2.">{TITULOS.perfil}</Titulo>
       <EstadoPantalla estado={estado} vacio="No hay perfil para mostrar." alReintentar={reintentar}>
         {(perfil) => <EditarPerfil key={perfil.clienteId} api={api} viajes={viajes} inicial={perfil} />}
       </EstadoPantalla>
@@ -92,8 +92,12 @@ function EditarPerfil({ api, viajes, inicial }: { api: ApiM2; viajes?: FuenteDeV
         <dl className={estilos.filas}>
           <div className={estilos.fila}>
             <dt>Estado</dt>
+            {/* Con palabras y un punto de color, como la franja de estado de la maqueta de #119; el valor del contrato está en el
+                detalle técnico. */}
             <dd>
-              <span className={perfil.estado === 'ACTIVO' ? estilos.activo : estilos.bloqueado}>{perfil.estado}</span>
+              <span className={perfil.estado === 'ACTIVO' ? estilos.activo : estilos.bloqueado}>
+                {perfil.estado === 'ACTIVO' ? 'Cuenta activa' : 'Cuenta bloqueada'}
+              </span>
             </dd>
           </div>
           <div className={estilos.fila}>

@@ -44,21 +44,29 @@
 
 .activo,
 .bloqueado {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font: 600 var(--t-chica) / 1.6 var(--mono);
-  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-weight: 650;
+  white-space: nowrap;
 }
 
-.activo {
-  background: var(--ok-fondo);
-  color: var(--ok);
+/* El punto dice lo mismo que el texto, con el color del estado; el texto va en la tinta, como en la maqueta. */
+.activo::before,
+.bloqueado::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
-.bloqueado {
-  background: var(--mal-fondo);
-  color: var(--mal);
+.activo::before {
+  background: var(--ok);
+}
+
+.bloqueado::before {
+  background: var(--mal);
 }
 
 @media (min-width: 600px) {
@@ -81,7 +89,7 @@
 
 @media (min-width: 1200px) {
   .filas {
-    grid-template-columns: 8rem minmax(0, 3fr) repeat(2, minmax(0, 2fr));
+    grid-template-columns: auto minmax(0, 3fr) repeat(2, minmax(0, 2fr));
   }
 
   .fila,

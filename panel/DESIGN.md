@@ -41,6 +41,12 @@ typography:
     fontWeight: 750
     lineHeight: 1.15
     letterSpacing: "-0.025em"
+  section:
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: "-0.015em"
   title:
     fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "1.0625rem"
@@ -197,7 +203,9 @@ Neutros marfil con un tinte cálido, un acento bordó y la barra lateral en bord
 
 ### Hierarchy
 - **Headline** (750, 1.75rem, 1.15, -0.025em): el título `h1` de cada pantalla, uno por vista.
-- **Title** (650, 1.0625rem, 1.3): títulos de tarjetas y secciones (`h2`), con aire debajo antes del primer campo.
+- **Bajada** (400, 1.0625rem, tinta suave, hasta 64 caracteres por línea): la frase corta debajo del `h1`, como «Gestioná tu cuenta y tus viajes.» en la maqueta (`Titulo` con `bajada`).
+- **Section** (700, 1.25rem, 1.3, -0.015em; token `--t-seccion`): el título de cada hoja (`h2` de los formularios, de «Datos de ejemplo» y de las listas de la cuenta), con una regla debajo.
+- **Title** (650, 1.0625rem, 1.3): los demás `h2`, como los de los diálogos y las herramientas de evaluación.
 - **Body** (400, 1rem en teléfono y 0.9375rem desde 960 px, 1.5): texto y controles; cifras tabulares en todo el cuerpo.
 - **Label** (500, 0.8125rem): etiquetas de campo y leyendas de grupos de opciones.
 - **Group** (650, 0.6875rem, mayúsculas con 0.06em): solo los títulos de grupo del menú lateral.
@@ -218,7 +226,7 @@ Una sola grilla de 8 px (4 px para lo muy apretado): `e-1` a `e-6`. Controles de
 
 ## Elevation & Depth
 
-Tarjetas con una sombra muy suave en capas (`sombra-hoja`: una línea de contacto y una difusa) y borde de 1 px; los botones llevan una sombra mínima (`sombra-boton`) y el principal una del color del acento (`sombra-acento`). Lo que flota de verdad (el diálogo de confirmación) lleva `sombra-flotante`. Nada de halos de color sin desplazamiento.
+Tarjetas con una sombra muy suave en capas (`sombra-hoja`: una línea de contacto y una difusa) y borde de 1 px; los botones llevan una sombra mínima (`sombra-boton`), a la que se suma `sombra-alzada` cuando suben al pasar el puntero, y el principal una del color del acento (`sombra-acento`). Lo que flota de verdad (el diálogo de confirmación) lleva `sombra-flotante`. Nada de halos de color sin desplazamiento.
 
 ## Shapes
 
@@ -228,7 +236,7 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 
 ### Buttons
 - **Shape:** esquinas de 10 px, 44 px de alto, 16 px a los costados, peso 600.
-- **Principal:** fondo verde ciudad, texto blanco, un brillo arriba y sombra del acento; al pasar el puntero sube 1 px, se oscurece apenas y la sombra crece. Uno por tarjeta, abajo a la derecha.
+- **Principal:** fondo bordó (acento), texto blanco, un brillo arriba y sombra del acento; al pasar el puntero sube 1 px, se oscurece apenas y la sombra crece. Uno por tarjeta, abajo a la derecha.
 - **Contorno:** la acción secundaria: fondo blanco, borde regla y texto tinta; al pasar el puntero sube 1 px y el borde y el texto toman el acento. Los enlaces con forma de botón («Editar», «Calificar», la paginación) y «Cerrar sesión» usan el mismo estilo y el mismo movimiento.
 - **Peligro:** borde rojo suave y texto rojo; con el puntero encima el relleno rojo entra barriendo desde la izquierda (`clip-path`, 260 ms) y se va en 160 ms al alejarse; con el foco del teclado se llena de una vez. Va apartado de «Cancelar».
 - **Esperando:** deshabilitado, `aria-busy`, un arco SVG que gira cada 650 ms y el texto de espera. La espera entra desde abajo y al terminar el texto vuelve desde arriba (8 px, desenfoque de 4 px, 240 ms); con «reducir movimiento» solo se funde.
@@ -238,10 +246,12 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 - **Banda de prueba:** arriba del encabezado en toda vista, fondo `aviso-fondo`, texto `aviso` de 13 px con un triángulo de aviso: «**Entorno de prueba.** Sesión: simulado, pendiente de M1 · Viajes: simulado, pendiente de M6».
 - **Etiqueta de lo simulado** (dentro de una pantalla, como «M6: simulado, pendiente de M6»): píldora ámbar con un punto, 12 px.
 - **Etiqueta de estado:** píldora de 12 px en la letra del cuerpo, peso 600: verde tenue con texto verde para lo positivo, borde regla con texto suave para lo neutro, rojo tenue para lo bloqueado.
-- **Chip de rol:** verde tenue con texto verde, monoespaciada 600 de 11 px; muestra el valor del rol tal cual.
+- **Chip de rol:** `acento-tenue` con texto del acento, monoespaciada 600 de 11 px; muestra el valor del rol tal cual.
+- **Estado de la cuenta** (Mi perfil): un punto de 10 px en `ok` o `mal` y el texto en la tinta, peso 650: «Cuenta activa» o «Cuenta bloqueada», como la franja de estado de la maqueta. El valor del contrato (`ACTIVO`) queda en el detalle técnico.
 
 ### Cards / Containers
-- **Hoja:** fondo blanco, borde regla de 1 px, esquinas de 18 px, `sombra-hoja`. Los formularios tienen el título arriba sin línea divisoria y un pie gris claro con las acciones; las listas tienen una línea entre fila y fila. Las hojas no se anidan.
+- **Hoja:** fondo blanco, borde regla de 1 px, esquinas de 18 px, `sombra-hoja`. Como en la maqueta, el título de sección va arriba separado por una regla; los formularios tienen además un pie gris claro con las acciones, y las listas, una línea entre fila y fila. Las hojas no se anidan.
+- **Fila con ícono** (Direcciones, como «Tu cuenta» en la maqueta): a la izquierda, el trazo de la sección en un círculo de 40 px con el acento sobre `acento-tenue`; después los datos y, desde 600 px, las acciones a la derecha. En el teléfono las acciones bajan debajo de los datos.
 
 ### Error de M2
 - **Style:** bloque con borde rojo de 1 px sobre `mal-fondo`, título en rojo y las filas tal como vinieron (código, tipo, detalle, instancia, reintentar en, folio). Debajo, «Reintentar» en contorno.

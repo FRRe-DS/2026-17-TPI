@@ -1,0 +1,8 @@
+/* La bajada del título (maqueta de la spec 119): en la tinta suave, un poco más grande que el cuerpo y con un ancho de lectura. */
+.bajada {
+  max-width: 64ch;
+  margin-top: var(--e-2);
+  color: var(--tinta-suave);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}

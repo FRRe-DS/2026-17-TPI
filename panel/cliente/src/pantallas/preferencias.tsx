@@ -33,7 +33,7 @@ export function PantallaPreferencias({ api, sesion }: Props) {
 
   return (
     <>
-      <Titulo>{TITULOS.preferencias}</Titulo>
+      <Titulo bajada="Cómo querés viajar y por dónde recibir los avisos.">{TITULOS.preferencias}</Titulo>
       <EstadoPantalla estado={estado} vacio="No hay preferencias para mostrar." alReintentar={reintentar}>
         {(preferencias) => <EditarPreferencias key={sesion.sub} api={api} sesion={sesion} inicial={preferencias} />}
       </EstadoPantalla>

@@ -10,8 +10,15 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--e-2) var(--e-3);
-  padding: var(--e-3);
+  padding: 20px var(--e-3) var(--e-3);
   border-bottom: 1px solid var(--regla);
+}
+
+/* Como el de las hojas de formulario: el título de sección de la spec 119. */
+.cabecera h2 {
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 /* Lo simulado va en ámbar con un punto, como la banda de prueba del encabezado (RNF-12.7). */

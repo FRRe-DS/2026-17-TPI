@@ -11,7 +11,15 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--e-1) var(--e-3);
-  padding: 20px var(--e-3) var(--e-2);
+  padding: 20px var(--e-3) var(--e-3);
+  border-bottom: 1px solid var(--regla);
+}
+
+/* El título de la hoja, como los de la maqueta de la spec 119: más fuerte que el cuerpo y separado de los casilleros por una regla. */
+.cabecera h2 {
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .folio {
@@ -29,7 +37,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   row-gap: var(--e-1);
-  padding-block: 0 var(--e-2);
+  padding-block: var(--e-2);
 }
 
 select.control {
