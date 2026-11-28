@@ -20,6 +20,7 @@ import { Direcciones } from './pantallas/direcciones.js';
 import { EstadoDeCuenta } from './pantallas/estado-cuenta.js';
 import { Historial } from './pantallas/historial.js';
 import { Ingresar } from './pantallas/ingresar.js';
+import { Inicio } from './pantallas/inicio.js';
 import { M6Simulado } from './pantallas/m6-simulado.js';
 import { Operador } from './pantallas/operador.js';
 import { OtroModulo } from './pantallas/otro-modulo.js';
@@ -81,6 +82,7 @@ export function App() {
   const pantalla = (destino: Ruta, tituloPendiente: string) => {
     const nombre = destino.pantalla;
     if (nombre === 'ingresar') return <Ingresar ingreso={ingreso} alEntrar={entrar} />;
+    if (nombre === 'inicio' && sesion !== undefined) return <Inicio api={api} sesion={sesion} etiquetaDeViajes={fuenteDeViajes.etiqueta} />;
     if (nombre === 'perfil' && sesion !== undefined) return <Perfil api={api} viajes={fuenteDeViajes} sesion={sesion} />;
     if (nombre === 'direcciones' && sesion !== undefined) return <Direcciones api={api} sesion={sesion} idDireccion={'id' in destino ? destino.id : undefined} />;
     if (nombre === 'preferencias' && sesion !== undefined) return <PantallaPreferencias api={api} sesion={sesion} />;

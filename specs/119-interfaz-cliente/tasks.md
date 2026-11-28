@@ -18,7 +18,7 @@ Diez tareas en orden de dependencia. Cada una deja `npm test`, lint y build en v
 
 ## Inicio
 
-- [ ] **T5. Pantalla Inicio.** RF-2.1.83.4, RF-2.1.119.3, RF-2.4.83.1, RF-2.4.83.2, RF-2.6.83.1, RNF-20.119.1
+- [x] **T5. Pantalla Inicio.** RF-2.1.83.4, RF-2.1.119.3, RF-2.4.83.1, RF-2.4.83.2, RF-2.6.83.1, RNF-20.119.1
   - Hecho cuando: `logica/inicio.ts` tiene pruebas unitarias (hasta 5 viajes; franja activa, bloqueada con 1 y con N bloqueos; saludo con un nombre de 100 caracteres); `#/inicio` muestra saludo, franja de estado con enlace a Estado de cuenta, «Últimos viajes» (pedido con `size=5`, «Calificar» con la regla de hoy y «Calificado» con enlace a Calificaciones, sin puntaje ni fechas que M2 no informe), «Tu cuenta» con los tres accesos y la etiqueta de viajes simulados; `pruebas/panel/integracion/pantalla-inicio.test.ts` comprueba todo eso, un `503` de M6 que solo afecta a los viajes y ofrece reintentar al vencer el `Retry-After`, una falla del estado de cuenta que solo afecta a la franja, y un `404` del perfil que muestra solo la invitación sin pedir nada más; la guía lista las diferencias con la maqueta.
 - [ ] **T6. Inicio como entrada del cliente y en el menú.** RF-2.1.119.2, RNF-20.119.1
   - Hecho cuando: `INICIO.CLIENTE` es `inicio` y el menú del cliente empieza por Inicio, en los dos modos; `permisos-reales.ts` admite `inicio` con `clientes:read`; `rutas.test.ts`, `menu.test.ts` y `permisos-reales.test.ts` lo comprueban; una prueba de integración comprueba que el cliente entra a Inicio desde Ingresar (modo de desarrollo) y una de `front:keycloak`, que entra a Inicio después del primer perfil (modo real); `panel/PRODUCT.md` nombra Inicio entre las pantallas.

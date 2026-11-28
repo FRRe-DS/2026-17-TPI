@@ -6,6 +6,7 @@ import type { Pantalla } from '../rutas.js';
 // con trazo del color del texto.
 const TRAZOS: Record<Pantalla, ReactNode> = {
   ingresar: <path d="M11 4h4.5v12H11M3.5 10h8M8.5 7l3 3-3 3" />,
+  inicio: <path d="M3.25 9.25 10 3.5l6.75 5.75M5 7.75v8.75h3.75V12.5h2.5v4h3.75V7.75" />,
   perfil: (
     <>
       <circle cx="10" cy="7" r="3.25" />

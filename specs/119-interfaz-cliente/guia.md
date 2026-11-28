@@ -97,6 +97,84 @@ Se escribe al validar (T10).
   - La tarea pedía una prueba de integración. Va en el proyecto `navegador` porque las pruebas de integración del panel prueban la lógica contra M2 sin dibujar la pantalla, y lo que se comprueba acá es lo que se ve en el encabezado.
   - El campo «Nombre» se busca por su nombre accesible, como en `estados.test.ts`: la etiqueta visible lleva además el número del casillero.
 
+### T5 — Pantalla Inicio · commit `119/T5`
+- Qué cambió:
+  - `panel/cliente/src/logica/inicio.ts` (nuevo, sin React):
+    - `viajesDeInicio`: hasta 5 viajes, en el orden de M2.
+    - `franjaDeEstado`: «Cuenta activa» o «Cuenta bloqueada», y «Sin bloqueos vigentes», «1 bloqueo vigente» o «N bloqueos vigentes».
+    - `saludo`: «Hola, Ana», con el nombre entero.
+    - `cargasDeInicio(api, sub)`: lo que pide cada sección. El perfil convierte un `404` en el resultado `sin-perfil` con el error de M2. Los viajes piden la primera página con `size=5`, y una página con `totalElementos` en 0 cuenta como vacía.
+  - `pantallas/inicio.tsx` + `inicio.module.css` (nuevos):
+    - `Inicio` carga el perfil.
+    - `CargasDeInicio` existe solo si hay perfil y carga el estado de cuenta y los viajes a la vez, cada uno con su `usarCarga`.
+    - `SeccionesDeInicio` dibuja la franja con «Ver estado de cuenta», «Últimos viajes» con `FilaDeViaje` de Mis viajes, «Tu cuenta» con tres accesos y el aviso «Viajes de prueba · …».
+    - `SinPerfil` muestra el aviso y el `404`.
+    - Inicio publica el nombre en el encabezado, como Mi perfil.
+  - `componentes/marca-de-icono.tsx` + CSS (nuevo): el círculo con el trazo de la sección, que usan los accesos de «Tu cuenta».
+  - `componentes/iconos-menu.tsx`: el trazo de Inicio (una casa).
+  - `rutas.ts`: la pantalla `inicio`, titulada «Inicio» y sin id. Son catorce pantallas.
+  - `panel/servidor/estaticos.ts`: `/inicio` devuelve el `index.html`, como las demás.
+  - `app.tsx`: `#/inicio` dibuja Inicio con la etiqueta de la fuente de viajes. `app-real.tsx` también la dibuja, con «M6 simulado» si corresponde, pero recién T6 la permite (ver abajo).
+- Por qué así:
+  - **El `h1`:** es siempre el mismo elemento. Dice «Inicio» mientras carga y, con el perfil, «Hola, Ana». Así no pierde el foco que le pone el marco al cambiar de ruta (RNF-15.3), y el título está desde el primer momento.
+  - **Nombre largo:** el saludo es un `span` con `text-overflow: ellipsis`. El texto entero queda en el DOM, así el lector de pantalla lo lee completo (spec, Casos límite).
+  - **Las cargas en `logica/`:** la pantalla y la prueba de integración piden exactamente lo mismo.
+  - **Sin perfil:**
+    - El estado de cuenta y los viajes están en un componente hijo que solo se monta con perfil. Por eso, sin perfil, esos pedidos no salen (RF-2.1.119.3).
+    - La spec decía «la invitación a crear el perfil, como Mi perfil», pero Mi perfil no invita: muestra el `404` de M2 con «Reintentar». Lautaro decidió el 2026-11-28 que Inicio muestre una frase («Esta identidad todavía no tiene perfil en M2. Para crear uno, cerrá sesión y entrá como cliente nuevo.») y debajo el mismo `404`. No se agrega un alta en el modo de desarrollo.
+  - **Cada sección con su `EstadoPantalla`** (RF-2.1.83.4, RF-2.4.83.2):
+    - El `503` de M6 en los viajes usa `DependenciaNoDisponible`, como Mis viajes: aviso, cuenta del `Retry-After` y «Reintentar» siempre a mano.
+    - Un error del estado de cuenta queda dentro de la franja. «Ver estado de cuenta» se ve igual, porque esa pantalla lo vuelve a pedir.
+  - **«Tu cuenta»:**
+    - Las etiquetas son las de la maqueta («Perfil», no «Mi perfil»).
+    - Todo el renglón es el enlace, y su nombre accesible incluye la ayuda («Direcciones Ver mis direcciones»). Así no choca con los enlaces del menú cuando una prueba los busca por su nombre exacto.
+  - **`MarcaDeIcono`:** la guía de T9 pedía pasar el círculo a un componente si Inicio lo necesitaba. Direcciones, Mis viajes y Calificaciones siguen con su copia, porque cambiarlas era tocar T8 y T9 sin necesidad.
+- Diferencias con la maqueta (RNF-20.119.1):
+  - Sin migas de pan («Mi cuenta / Inicio») ni menú desplegable junto al nombre (RNF-15.119.7).
+  - Los viajes no tienen fecha y hora ni la línea de tiempo con puntos, porque M6 no informa el inicio ni el fin y M2 no los devuelve (spec, Decisiones).
+  - Cada viaje es la fila de Mis viajes: el estado como etiqueta («Completado», «En curso»), «Sin calificar» o «Sin dato», y el identificador completo, no recortado.
+  - «Calificado · 5/5» pasa a «Calificado», sin puntaje y con un enlace a Calificaciones (spec, Decisiones).
+  - La franja de una cuenta bloqueada dice cuántos bloqueos vigentes tiene.
+  - El aviso del pie dice la fuente de los viajes tal como la nombra el encabezado: en el modo de desarrollo, «Viajes de prueba · simulado, pendiente de M6»; en el real, «Viajes de prueba · M6 simulado». No lleva «Propuesta visual · datos de ejemplo».
+  - Las dos columnas van desde 1200 px. Debajo, «Tu cuenta» baja después de los viajes.
+  - Inicio todavía no está en el menú ni es la entrada del cliente: eso es T6. La entrada «Evaluación» de la barra es de #155.
+- Cómo se conecta:
+  - `FilaDeViaje` es la de `pantallas/historial.tsx`, así que Inicio hereda «Calificar» con `sePuedeCalificar` y «Calificado» con su enlace.
+  - `DependenciaNoDisponible`, `EstadoPantalla` y `ErrorDeM2` son los de siempre.
+  - El nombre del encabezado lo publica `perfilActual` (T4).
+- Tests:
+  - `pruebas/panel/unitarias/inicio.test.ts` (nuevo):
+    - Hasta 5 viajes con 0, 3, 5 y 7.
+    - La franja activa, bloqueada con 1 y con 3, y que la decide el estado de M2.
+    - El saludo con espacios, con un nombre de 100 caracteres y sin nombre.
+    - Qué pide cada carga, con la señal; el `404` como `sin-perfil`, y que otro error siga siendo error; `size=5` y la página vacía.
+  - `pruebas/panel/integracion/pantalla-inicio.test.ts` (nuevo), contra M2 real, con `cargasDeInicio` y `crearCarga`:
+    - Franja activa y su enlace, los dos viajes del ejemplo pedidos con `size=5`, «Tu cuenta» y la etiqueta.
+    - Sin fechas ni puntajes, y «Calificado» después de calificar.
+    - «Todavía no tenés viajes.».
+    - Bloqueada con 1 y con 2 bloqueos.
+    - M6 caído: solo los viajes avisan, con «Podés reintentar en 7 s.», y «Reintentar» los trae al volver M6.
+    - Un estado de cuenta que M2 rechaza (un `403` real, pedido con otra sesión): solo la franja muestra el error.
+    - Sin perfil: un solo pedido, el aviso y el `404`, sin las otras secciones.
+  - `pruebas/panel/navegador/inicio.test.ts` (nuevo), en Chrome:
+    - Saludo en el título, las secciones, el nombre en el encabezado y que salen solo los tres pedidos.
+    - Mientras carga el título dice «Inicio», después «Hola, Ana», y el foco sigue en él.
+    - A 360 y 1280 px, sin desborde con un nombre de 100 caracteres, recortado.
+    - Sin perfil, solo `GET /api/v1/clientes/{id}`.
+    - Con M6 caído, la cuenta llega a «Ya podés reintentar.» y «Reintentar» trae los viajes.
+    - Con el estado de cuenta cortado, solo la franja falla, y su «Reintentar» lo trae.
+  - Pruebas existentes que se ajustaron:
+    - `rutas.test.ts`: catorce pantallas y `#/inicio`.
+    - `menu.test.ts`: Inicio queda fuera de los menús hasta T6.
+    - `composicion.test.ts`: suma Inicio y `marca-de-icono.module.css`.
+  - `npm test` (6160), lint, build, `npm run panel:navegador` (147) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - **Prueba de integración:** no dibuja `Inicio` entero, porque `renderToStaticMarkup` no ejecuta efectos y `usarCarga` usa `useSyncExternalStore` sin lectura de servidor. Por eso dibuja `SeccionesDeInicio` y `SinPerfil` con lo que trajeron las cargas. El título, el foco y los pedidos que salen de verdad los prueba la de navegador.
+  - **Ajustes temporales para T6:**
+    - `menu.test.ts` espera `['inicio', 'calificar']` fuera de los menús; T6 lo vuelve a `['calificar']` al sumar Inicio al menú.
+    - En el modo real, `#/inicio` dice «Acceso no permitido» hasta que T6 lo agregue a `permisos-reales.ts`.
+  - **Comentario viejo:** `pruebas/panel/navegador/menu-tema.test.ts` dice que Mi perfil «invita a crearlo» con un 404. En realidad muestra el error de M2; no se tocó porque la prueba no depende de eso.
+
 ### T8 — Perfil, primer perfil, Direcciones y Preferencias con el diseño nuevo · commit `119/T8`
 - Qué cambió:
   - `componentes/titulo.tsx` + `titulo.module.css` (nuevo): `Titulo` acepta una `bajada`, la frase corta debajo del `h1`, como «Gestioná tu cuenta y tus viajes.» en la maqueta. Sin `bajada` dibuja lo mismo que antes, así las pantallas que no la usan no cambian.

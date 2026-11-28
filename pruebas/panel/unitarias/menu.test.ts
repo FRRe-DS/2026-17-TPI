@@ -51,10 +51,11 @@ describe('menuDe: el menú según el rol (T17)', () => {
     expect(pantallasDe(rol)).not.toContain('ingresar');
   });
 
-  it('toda pantalla, salvo «Calificar» (se llega desde el historial), está en algún menú', () => {
+  // «Inicio» existe desde T5 de la spec 119 y entra al menú del cliente en T6 (RF-2.1.119.2); hasta entonces se llega por `#/inicio`.
+  it('toda pantalla, salvo «Calificar» (se llega desde el historial) e «Inicio» (hasta T6), está en algún menú', () => {
     const enAlguno = new Set([undefined, ...ROLES].flatMap((rol) => pantallasDe(rol)));
 
-    expect(PANTALLAS.filter((p) => !enAlguno.has(p))).toEqual(['calificar']);
+    expect(PANTALLAS.filter((p) => !enAlguno.has(p))).toEqual(['inicio', 'calificar']);
   });
 
   it('la «Demostración» está en el menú de los cuatro roles, en Herramientas, y no sin sesión (spec 072, T14)', () => {
