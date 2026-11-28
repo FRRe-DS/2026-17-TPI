@@ -31,6 +31,12 @@ export async function completar(pagina: Page) {
     await pagina.getByLabel(/Nombre/, { exact: false }).first().fill('Cliente');
     await pagina.getByLabel(/Apellido/).fill('Prueba');
     await pagina.getByLabel(/Teléfono/).fill('+5493624111111');
+    // Con el primer perfil escrito y sin enviar, «Cerrar sesión» pregunta antes (spec 119, RNF-15.119.4); cancelar lo conserva.
+    await pagina.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+    const aviso = pagina.getByRole('dialog', { name: 'Hay cambios sin guardar' });
+    await aviso.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await aviso.waitFor({ state: 'hidden' });
+    expect(await pagina.getByLabel(/Apellido/).inputValue()).toBe('Prueba');
     await pagina.getByRole('button', { name: 'Completar perfil', exact: true }).click();
   }
   await pagina.getByRole('heading', { level: 1, name: /^Hola, / }).waitFor();

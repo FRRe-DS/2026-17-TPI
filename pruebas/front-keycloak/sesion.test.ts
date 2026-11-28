@@ -16,7 +16,14 @@ it('doble rol cambia espacio sin identidad nueva; operador actúa sin perfil pro
     try {
       const pagina = await doble.newPage(); await ingresar(pagina, 'cliente-operador1'); await completar(pagina);
       const cookie = (await doble.cookies(ORIGEN)).find(c => c.name === 'm2_sesion')!.value;
-      await pagina.getByLabel('Espacio', { exact: true }).selectOption('OPERADOR');
+      // Con el perfil editado, cambiar de espacio pregunta (spec 119, RNF-15.119.4): cancelar deja el espacio y lo escrito.
+      await pagina.goto(`${ORIGEN}/#/perfil`); await pagina.getByRole('heading', { name: 'Mi perfil', exact: true }).waitFor();
+      const nombre = pagina.getByLabel(/Nombre/, { exact: false }).first(); await nombre.fill('Cambio sin guardar');
+      const espacio = pagina.getByLabel('Espacio', { exact: true });
+      const aviso = pagina.getByRole('dialog', { name: 'Hay cambios sin guardar' });
+      await espacio.selectOption('OPERADOR'); await aviso.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      expect(await espacio.inputValue()).toBe('CLIENTE'); expect(await nombre.inputValue()).toBe('Cambio sin guardar');
+      await espacio.selectOption('OPERADOR'); await aviso.getByRole('button', { name: 'Salir sin guardar', exact: true }).click();
       await pagina.getByRole('heading', { name: 'Operador: bloqueos', exact: true }).waitFor();
       expect((await pagina.evaluate(async () => (await fetch('/auth/sesion')).json())).sub).toBe(USUARIO_DOBLE.id);
       expect((await doble.cookies(ORIGEN)).find(c => c.name === 'm2_sesion')!.value).toBe(cookie);

@@ -1,10 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { crearApiM2 } from './api/m2.js';
 import { crearApiPanel } from './api/panel.js';
+import { GuardiaDeNavegacion } from './componentes/guardia-de-navegacion.js';
 import { Marco } from './componentes/marco.js';
 import { Titulo } from './componentes/titulo.js';
 import { crearSesionReal } from './fuentes/sesion-real.js';
 import { usarRuta } from './hooks/usar-ruta.js';
+import { guardia } from './logica/guardia.js';
 import { perfilActual } from './logica/perfil-actual.js';
 import { espaciosDe, permiteRutaReal, type Espacio } from './logica/permisos-reales.js';
 import { crearUltimoPedido } from './logica/ultimo-pedido.js';
@@ -69,14 +71,17 @@ export function AppReal({ m6Simulado = true }: { m6Simulado?: boolean }) {
     return <Titulo>Pantalla no encontrada</Titulo>;
   };
   // El selector de espacio de la spec 083 va en el encabezado (spec 119, RNF-15.119.7). Cambiar de espacio limpia el nombre del
-  // encabezado (plan, Nombre en el encabezado).
+  // encabezado (plan, Nombre en el encabezado). Cerrar sesión y cambiar de espacio preguntan antes si hay cambios sin guardar
+  // (RNF-15.119.4); el `<select>` es controlado, así que al cancelar vuelve solo al espacio actual.
   const cambiarEspacio = (nuevo: Espacio) => { perfilActual.limpiar(); elegir(nuevo); window.location.hash = enlace(inicioDe(nuevo)); };
-  return <Marco modoReal sesion={sesion} ruta={ruta} etiquetas={m6Simulado ? [{ de: 'Viajes', texto: 'M6 simulado' }] : []} ultimo={ultimo} alCerrarSesion={cerrar}
-    espacio={espacios.length > 1 ? { actual: espacio, elegir: cambiarEspacio } : undefined}>
+  return <Marco modoReal sesion={sesion} ruta={ruta} etiquetas={m6Simulado ? [{ de: 'Viajes', texto: 'M6 simulado' }] : []} ultimo={ultimo}
+    alCerrarSesion={() => guardia.salir(cerrar)}
+    espacio={espacios.length > 1 ? { actual: espacio, elegir: nuevo => guardia.salir(() => cambiarEspacio(nuevo)) } : undefined}>
     {sesion && estado.estado !== 'activa' && <AvisoReingreso dependenciaCaida={estado.estado === 'no-disponible'} reintentar={() => void fuente.actualizar()} />}
     <ContextoSesionEditable.Provider value={estado.estado === 'activa'}>
       {sesion && espacio === 'CLIENTE' && estado.sesion?.roles.includes('CLIENTE')
         ? <PuertaPerfil api={api} sub={sesion.sub}>{pantalla()}</PuertaPerfil> : pantalla()}
     </ContextoSesionEditable.Provider>
+    <GuardiaDeNavegacion />
   </Marco>;
 }

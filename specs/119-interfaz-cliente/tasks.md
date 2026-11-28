@@ -25,7 +25,7 @@ Diez tareas en orden de dependencia. Cada una deja `npm test`, lint y build en v
 
 ## Formularios y pantallas
 
-- [ ] **T7. Aviso de cambios sin guardar.** RF-2.1.83.5, RNF-15.119.4
+- [x] **T7. Aviso de cambios sin guardar.** RF-2.1.83.5, RNF-15.119.4
   - Hecho cuando: `logica/guardia.ts` tiene pruebas unitarias (marcar, desmarcar, varios formularios, `hayCambios`); `GuardiaDeNavegacion` está en los dos modos; Mi perfil, el primer perfil, el formulario de dirección, Preferencias y Calificar marcan si tienen cambios y se desmarcan al guardar bien o al desmontarse; `pruebas/panel/integracion/guardia.test.ts` comprueba, con el perfil editado, que un clic en el menú, «atrás», «Cerrar sesión» y el cambio de espacio piden confirmación, que cancelar conserva lo escrito y que confirmar sigue; sin cambios, la navegación no pide nada.
 - [x] **T8. Perfil, primer perfil, Direcciones y Preferencias con el diseño nuevo.** RF-2.1.83.5, RF-2.1.119.1, RF-2.2.83.1, RF-2.3.83.1, RNF-15.119.5
   - Hecho cuando: las cuatro pantallas usan la composición nueva con los tokens, sin estilos en línea; siguen con las mismas operaciones, validaciones, confirmación al eliminar y explicación de las selecciones vacías; sus pruebas de integración de hoy (`pantalla-perfil`, `primer-perfil`, `pantalla-direcciones`, `pantalla-direcciones-eliminar` y `pantalla-preferencias`) siguen en verde.

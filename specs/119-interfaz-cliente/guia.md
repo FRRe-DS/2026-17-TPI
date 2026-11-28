@@ -196,6 +196,41 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - **Prueba inestable de T9, corregida acá:** `composicion-cuenta.test.ts` miraba con `isVisible`, que no espera, el título de la hoja de Calificaciones apenas aparecía el de la pantalla; si la lista tardaba, fallaba. Falló una vez en la corrida completa y pasó tres de tres sola. Ahora espera «4 de 5» en la lista antes de mirar el título.
 
+### T7 — Aviso de cambios sin guardar · commit `119/T7`
+- Qué cambió:
+  - `logica/guardia.ts` (nuevo, puro):
+    - `crearGuardia` lleva el registro de formularios con cambios (`marcar(id, sucio)`, `hayCambios()`) y la salida pendiente (`salir`, `confirmar`, `cancelar`, `pendiente`, `suscribir`). Sin cambios, `salir` hace la acción enseguida; con cambios, la deja pendiente. Confirmar desmarca todos los formularios y después la hace. `guardia` es la de la página, como `perfilActual`.
+    - `destinoDelClic` decide si un clic cambia de pantalla dentro del panel. `hayDiferencias` compara lo cargado con lo escrito, campo por campo y listas en orden.
+  - `hooks/usar-guardia.ts` (nuevo): `usarGuardia(sucio)` marca el formulario con su `useId` y lo desmarca al dejar de estar sucio o al desmontarse.
+  - `componentes/guardia-de-navegacion.tsx` (nuevo):
+    - En fase de captura, frena el clic en un enlace `#/…` antes de que cambie el hash.
+    - Ante el `hashchange` de «atrás» o «adelante», vuelve a la dirección anterior con `pushState` y corta el evento con `stopImmediatePropagation` antes de que lo vea `usarRuta`. El formulario no llega a desmontarse.
+    - En los dos casos abre el `DialogoConfirmar` de siempre: «Hay cambios sin guardar», con «Cancelar», que tiene el foco al abrir y responde a Escape, y «Salir sin guardar».
+  - `app.tsx` y `app-real.tsx`: dibujan `GuardiaDeNavegacion` dentro del marco, y «Cerrar sesión» pasa por `guardia.salir`. En el modo real también el cambio de espacio. El `<select>` es controlado: al cancelar vuelve solo al espacio actual. En el modo de desarrollo, cerrar sesión es también cómo se cambia de identidad (spec, Decisiones).
+  - Formularios que se marcan: Mi perfil, el primer perfil, la dirección nueva, la edición de una dirección, Preferencias y Calificar. El primer perfil y Calificar dejan de contar cuando el envío sale bien; los demás, porque guardar deja los campos iguales a lo que devolvió M2.
+  - `app.tsx`: el comentario de `entrar` decía que el cliente va a su perfil; ahora dice Inicio (T6).
+- Por qué así:
+  - «Sucio» es lo escrito tal cual distinto de lo cargado, como dice el plan, y no lo que se mandaría a M2. `calcularCambios` ignora espacios de más y una fecha borrada, y `calcularCambiosDireccion` ignora unas coordenadas todavía inválidas. Con esos, se perdería sin aviso algo que la persona escribió. En Mi perfil, entonces, el botón puede decir «Restablecer» porque no hay nada que mandar, y la guardia igual avisa porque hay algo escrito.
+  - El `hashchange` se escucha en captura sobre `window`. En el destino, el navegador corre primero los de captura, así que se corta antes que el de `usarRuta`, sin depender del orden en que se registraron.
+  - Al confirmar se desmarcan todos los formularios. La acción pendiente provoca su propio `hashchange` y no tiene que volver a preguntar.
+- Tests:
+  - `pruebas/panel/unitarias/guardia.test.ts` (nuevo, 18):
+    - Registro: marcar, desmarcar, varios formularios, marcar dos veces y desmarcar uno que no estaba.
+    - Salida: sin cambios, con cambios, cancelar, confirmar una sola vez, reemplazo de una salida pendiente y avisos a los suscriptos.
+    - `destinoDelClic` y `hayDiferencias`.
+  - `pruebas/panel/navegador/guardia.test.ts` (nuevo, 11), con M2 y PostgreSQL de verdad, en el modo de desarrollo:
+    - Sin cambios, el menú no pregunta.
+    - Con el perfil editado preguntan el clic en el menú, Escape, «atrás» y «Cerrar sesión». Al cancelar sigue lo escrito y no se cambia de pantalla ni de sesión; al confirmar se sigue.
+    - Después de guardar bien no pregunta, y una dirección nueva que se cierra deja de contar.
+    - Preferencias, dirección nueva, edición de dirección y Calificar también preguntan, y cancelar conserva lo marcado o escrito.
+  - `pruebas/front-keycloak/navegador.ts` (modo real): con el primer perfil escrito, «Cerrar sesión» pregunta y cancelar lo conserva. Corre en cada alta de las cinco pruebas: la base arranca vacía (`down -v`).
+  - `pruebas/front-keycloak/sesion.test.ts`: con el perfil editado, cambiar de espacio pregunta. Al cancelar sigue «Mi cuenta» con lo escrito; al confirmar entra a Operación.
+  - `npm test` (6179), lint, build, `npm run panel:navegador` (158) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - **Diferencia con el plan y el «Hecho cuando»:** la prueba de la guardia con el perfil editado va en `pruebas/panel/navegador/guardia.test.ts`, no en `pruebas/panel/integracion/`. Las de integración dibujan sin DOM (`renderToStaticMarkup`) y no pueden hacer clic ni ir «atrás». La de navegador usa M2 y PostgreSQL reales igual que las de integración. El cambio de espacio solo existe en el modo real: lo prueba `front-keycloak`.
+  - En el modo real, el primer perfil queda montado aunque se navegue, porque la puerta lo dibuja para cualquier ruta. Un clic en el menú pregunta igual, aunque en ese caso no se perdería nada. Lo que sí lo perdería es cerrar sesión o cambiar de espacio.
+  - «Cerrar el formulario» de una dirección nueva no pregunta: lo cierra la persona a propósito, y RNF-15.119.4 cubre la navegación, el cambio de espacio y el cierre de sesión. Cerrar la pestaña o recargar queda fuera de alcance (spec, Fuera de alcance).
+
 ### T8 — Perfil, primer perfil, Direcciones y Preferencias con el diseño nuevo · commit `119/T8`
 - Qué cambió:
   - `componentes/titulo.tsx` + `titulo.module.css` (nuevo): `Titulo` acepta una `bajada`, la frase corta debajo del `h1`, como «Gestioná tu cuenta y tus viajes.» en la maqueta. Sin `bajada` dibuja lo mismo que antes, así las pantallas que no la usan no cambian.

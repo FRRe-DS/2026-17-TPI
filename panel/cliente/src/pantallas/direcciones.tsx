@@ -14,6 +14,8 @@ import { usarAccion } from '../hooks/usar-accion.js';
 import { usarCarga } from '../hooks/usar-carga.js';
 import { usarClaveDeIdempotencia } from '../hooks/usar-clave-idempotencia.js';
 import { usarConfirmacion } from '../hooks/usar-confirmacion.js';
+import { usarGuardia } from '../hooks/usar-guardia.js';
+import { hayDiferencias } from '../logica/guardia.js';
 import type { DatosDeError } from '../api/errores.js';
 import type { components } from '../generado/contrato.js';
 import {
@@ -169,6 +171,8 @@ function NuevaDireccion({ api, sesion, alCrear }: { api: ApiM2; sesion: Sesion; 
   const [campos, setCampos] = useState<CamposDireccion>(DIRECCION_NUEVA);
   const [intentado, setIntentado] = useState(false);
   const errores = intentado ? validarDireccion(campos) : {};
+  // El aviso de cambios sin guardar (spec 119, RNF-15.119.4). Guardar bien vacía el formulario, y cerrarlo lo desmonta.
+  usarGuardia(hayDiferencias(DIRECCION_NUEVA, campos));
 
   const { estado, esperando, enviar, reintentar, reiniciar } = usarAccion({
     ejecutar: async ({ clave: idempotencia, senal }, escritos: CamposDireccion) => {
@@ -237,6 +241,8 @@ function EditarDireccion({ api, sesion, inicial }: { api: ApiM2; sesion: Sesion;
   const [campos, setCampos] = useState<CamposDireccion>(() => camposDeDireccion(inicial));
   const [intentado, setIntentado] = useState(false);
   const errores = intentado ? validarDireccion(campos, direccion) : {};
+  // El aviso de cambios sin guardar (spec 119, RNF-15.119.4): lo escrito tal cual, también unas coordenadas todavía inválidas.
+  usarGuardia(hayDiferencias(camposDeDireccion(direccion), campos));
 
   const { estado, esperando, enviar, reintentar, reiniciar } = usarAccion({
     ejecutar: async ({ senal }, escritos: CamposDireccion) => {

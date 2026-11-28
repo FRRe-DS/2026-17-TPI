@@ -10,7 +10,9 @@ import type { Sesion } from '../fuentes/fuente-de-sesion.js';
 import type { FuenteDeViajes } from '../fuentes/viajes-simulados.js';
 import { usarAccion } from '../hooks/usar-accion.js';
 import { usarCarga } from '../hooks/usar-carga.js';
+import { usarGuardia } from '../hooks/usar-guardia.js';
 import { calcularCambios, camposDePerfil, guardarCambios, validarEdicion } from '../logica/cambios.js';
+import { hayDiferencias } from '../logica/guardia.js';
 import { primerCampoConError, type CamposCliente } from '../logica/campos-cliente.js';
 import { instante } from '../logica/historial.js';
 import { perfilActual } from '../logica/perfil-actual.js';
@@ -82,6 +84,9 @@ function EditarPerfil({ api, viajes, inicial }: { api: ApiM2; viajes?: FuenteDeV
   };
 
   const hayCambios = calcularCambios(perfil, campos) !== undefined;
+  // La guardia mira lo escrito tal cual, no lo que se mandaría: un espacio de más o una fecha borrada también se perderían al salir
+  // (spec 119, RNF-15.119.4). Guardar bien deja los campos iguales al perfil que devolvió M2.
+  usarGuardia(hayDiferencias(camposDePerfil(perfil), campos));
   // Un 400 se corrige escribiendo otra cosa; repetir el mismo pedido solo sirve si M2 no contestó o falló por su cuenta.
   const error = estado.fase === 'fallida' ? estado.error : undefined;
   const sePuedeReintentar = error !== undefined && (error.sinRespuesta || error.estado >= 500);
