@@ -4,7 +4,7 @@ Diez tareas en orden de dependencia. Cada una deja `npm test`, lint y build en v
 
 ## Base visual
 
-- [ ] **T1. Paleta bordó y marfil y tema por atributo.** RNF-15.83.1, RNF-15.119.2, RNF-15.119.8, RNF-20.119.1
+- [x] **T1. Paleta bordó y marfil y tema por atributo.** RNF-15.83.1, RNF-15.119.2, RNF-15.119.8, RNF-20.119.1
   - Hecho cuando: `variables.css` tiene la paleta del plan en `:root` y en `:root[data-tema='oscuro']`, sin media query `prefers-color-scheme`; `logica/tema.ts`, `hooks/usar-tema.ts` y `main.tsx` aplican `data-tema` antes del primer render; `pruebas/panel/unitarias/tema.test.ts` cubre `temaEfectivo` con elección guardada, sin elección y con un valor inválido, y la lectura y escritura con un almacén que tira error; `contraste.test.ts` lee el bloque oscuro nuevo y suma los pares de `lateral-activo`, y pasa; `panel/DESIGN.md` tiene los colores nuevos.
 - [ ] **T2. Tipografía Inter servida por el panel.** RNF-15.119.3, RNF-15.119.6, RNF-02.119.1, RNF-20.119.1
   - Hecho cuando: `panel/cliente/src/tipografia/` tiene `inter-latin-wght-normal.woff2` (Inter 5.3.0, sacado con `npm pack`), `OFL.txt` y `LEEME.md` con el paquete, la versión y el sha256; `estilos/tipografia.css` declara `'Inter M2'` con `font-display: swap` y `--sans` la usa primero, con la pila del sistema detrás; una prueba unitaria comprueba que el sha256 del archivo es el de `LEEME.md` y que existe `OFL.txt`; `npm run panel:build` emite el `.woff2` y una prueba HTTP del panel lo sirve como `font/woff2`; `package.json` no cambia; `panel/DESIGN.md` tiene la tipografía nueva.

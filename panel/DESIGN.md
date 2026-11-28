@@ -1,37 +1,39 @@
 ---
 name: M2 · Clientes
-description: Panel web de M2 para el cliente de prueba y para quien evalúa; tarjetas blancas sobre un fondo verde muy leve, con un solo acento verde azulado.
+description: Panel web de M2 para el cliente de prueba y para quien evalúa; tarjetas casi blancas sobre un fondo marfil, barra lateral bordó y un solo acento bordó.
 colors:
-  papel: "#f3f6f4"
-  hoja: "#ffffff"
-  campo: "#ffffff"
-  tinta: "#0f1f1a"
-  tinta-suave: "#4a5a55"
-  acento: "#0f766e"
-  acento-tenue: "#e6f4f1"
+  papel: "#f7f2ea"
+  hoja: "#fffdf9"
+  campo: "#fffdf9"
+  tinta: "#2a1418"
+  tinta-suave: "#5e4a4d"
+  acento: "#7a1f35"
+  acento-tenue: "#f6e5e4"
   sobre-acento: "#ffffff"
-  regla: "#dfe7e4"
-  borde-campo: "#7f8f8a"
-  foco: "#0f766e"
-  seleccion: "#c9ebe5"
-  etiqueta-fondo: "#ecf6f3"
-  lateral: "#eaf1ee"
-  lateral-hover: "#dde8e4"
-  lateral-texto: "#0f2a24"
-  lateral-suave: "#4f625c"
-  lateral-regla: "#d5e0dc"
-  franja: "#0c1a17"
-  franja-texto: "#d5e3de"
-  franja-metodo: "#5eead4"
-  franja-ok: "#6ee7a0"
+  regla: "#e6dad0"
+  borde-campo: "#8c7a74"
+  foco: "#7a1f35"
+  seleccion: "#f2d4cc"
+  etiqueta-fondo: "#f5e8e3"
+  lateral: "#5c1a2b"
+  lateral-hover: "#6d2337"
+  lateral-texto: "#fbf3ec"
+  lateral-suave: "#e3c9c4"
+  lateral-regla: "#7a3646"
+  lateral-activo: "#f2d4cc"
+  lateral-activo-texto: "#3d0f1b"
+  franja: "#1c0f12"
+  franja-texto: "#ecdcd8"
+  franja-metodo: "#f5b3c0"
+  franja-ok: "#86e0a8"
   franja-mal: "#fca5a5"
-  franja-pista: "#24352f"
-  ok: "#15803d"
-  ok-fondo: "#ecfdf3"
+  franja-pista: "#35211f"
+  ok: "#16723a"
+  ok-fondo: "#eaf5ec"
   mal: "#b42318"
-  mal-fondo: "#fef3f2"
-  aviso: "#92400e"
-  aviso-fondo: "#fffbeb"
+  mal-fondo: "#fbeeec"
+  aviso: "#8a4b08"
+  aviso-fondo: "#fcefd9"
 typography:
   headline:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
@@ -122,8 +124,8 @@ components:
     padding: "0 12px"
     height: "44px"
   menu-elemento-actual:
-    backgroundColor: "{colors.hoja}"
-    textColor: "{colors.acento}"
+    backgroundColor: "{colors.lateral-activo}"
+    textColor: "{colors.lateral-activo-texto}"
   hoja:
     backgroundColor: "{colors.hoja}"
     textColor: "{colors.tinta}"
@@ -144,41 +146,45 @@ Las variables viven en `cliente/src/estilos/variables.css` y son la fuente norma
 
 **Creative North Star: "Verde ciudad"**
 
+> Desde la spec 119 (#119) los colores son la identidad bordó y marfil acordada en el PR #118: los valores están abajo, en «Colors». El resto de esta sección se reescribe al cerrar la 119 (T10), y «Verde ciudad» queda como antecedente.
+
 El panel es una herramienta de una app de movilidad: tarjetas blancas donde se trabaja, sobre un fondo y un menú con un tinte verde muy leve, y un solo color de marca, el verde azulado de las apps de transporte. Cuatro planos lo arman: la banda ámbar de entorno de prueba arriba, el menú lateral claro, las tarjetas de cada pantalla y la franja técnica oscura al pie, que muestra el último pedido a M2 y su folio (el `X-Request-Id`, el puente con los logs).
 
 Es una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos (el acento solo en lo que se toca o lo que está elegido, etiquetas punteadas de lo simulado, números tabulares), no en decoración. Lautaro eligió este estilo el 2026-10-28 entre cinco opciones (índigo, grafito, verde ciudad, azul tránsito y arena); reemplaza al «formulario con folio» en papel marrón.
 
 **Key Characteristics:**
-- Fondo verde casi gris, tarjetas blancas con sombra suave, tinta casi negra con un dejo verde.
-- Un solo acento, verde azulado, en la acción principal, el elemento actual del menú, lo elegido, los enlaces y el foco.
+- Fondo marfil, tarjetas casi blancas con sombra suave, tinta bordó muy oscura.
+- Barra lateral bordó, con la sección actual en una pastilla rosada.
+- Un solo acento, bordó, en la acción principal, lo elegido, los enlaces y el foco.
 - Lo simulado se avisa en ámbar: una banda de «Entorno de prueba» arriba de toda vista; la monoespaciada va solo sobre datos reales de M2.
 - Esquinas redondeadas y generosas (10 px en controles, 18 px en tarjetas).
-- De noche: fondo casi negro verdoso, tarjetas un paso más claras y el acento pasado a turquesa claro.
+- De noche: fondo casi negro con un tinte bordó, tarjetas un paso más claras y el acento pasado a rosado claro. El tema sigue al sistema hasta que la persona elige claro u oscuro; lo fija el atributo `data-tema` de `<html>`.
 
 ## Colors
 
-Neutros con un tinte verde muy bajo y un acento verde azulado, con verde, rojo y ámbar reservados para estados.
+Neutros marfil con un tinte cálido, un acento bordó y la barra lateral en bordó, con verde, rojo y ámbar reservados para estados. Valores ajustados desde la maqueta de #119 para el contraste (spec 119, plan, Decisiones): en oscuro el bordó no llega a 4,5:1 sobre el fondo, así que el acento pasa a rosado claro.
 
 ### Primary
-- **Verde ciudad** (#0f766e; oscuro #5eead4): botón principal, «M2» de la marca, texto del elemento actual del menú, opciones elegidas, enlaces, chip de rol y anillo de foco (`foco`).
-- **Verde tenue** (#e6f4f1; oscuro #10302b): fondo de las opciones elegidas, del chip de rol y de las etiquetas de estado positivas (Completado, Favorita).
+- **Bordó** (#7a1f35; oscuro #f0a7b4): botón principal, opciones elegidas, enlaces, chip de rol y anillo de foco (`foco`).
+- **Bordó tenue** (#f6e5e4; oscuro #3a2026): fondo de las opciones elegidas, del chip de rol y de las etiquetas de estado positivas (Completado, Favorita).
 
 ### Neutral
-- **Papel** (#f3f6f4; oscuro #0a1210): fondo de la página.
-- **Hoja** (#ffffff; oscuro #111c19): tarjetas, el elemento actual del menú y los botones de contorno.
-- **Campo** (#ffffff; oscuro #0c1513): fondo de los campos de formulario.
-- **Tinta** (#0f1f1a; oscuro #e6efec): todo el texto corrido.
-- **Tinta suave** (#4a5a55; oscuro #9fb3ad): texto secundario y ayudas.
-- **Regla** (#dfe7e4; oscuro #1f2f2b): líneas de 1 px y borde de las tarjetas y los botones de contorno.
-- **Borde de campo** (#7f8f8a; oscuro #6b7f79): contorno de los campos, 3:1 contra el campo.
-- **Lateral** (#eaf1ee; oscuro #0d1714) con **texto lateral** (#0f2a24) y **lateral suave** (#4f625c; oscuro #93a8a1) para los títulos de grupo.
-- **Franja** (#0c1a17; oscuro #060c0b) con su propio texto (#d5e3de), método (#5eead4), código bueno (#6ee7a0), código malo (#fca5a5) y pista de la barra (#24352f).
+- **Papel** (#f7f2ea; oscuro #16100f): fondo de la página, marfil.
+- **Hoja** (#fffdf9; oscuro #211817): tarjetas y botones de contorno.
+- **Campo** (#fffdf9; oscuro #1b1413): fondo de los campos de formulario.
+- **Tinta** (#2a1418; oscuro #f3e9e4): todo el texto corrido.
+- **Tinta suave** (#5e4a4d; oscuro #c2adaa): texto secundario y ayudas.
+- **Regla** (#e6dad0; oscuro #3a2c2a): líneas de 1 px y borde de las tarjetas y los botones de contorno.
+- **Borde de campo** (#8c7a74; oscuro #8d7a76): contorno de los campos, 3:1 contra el campo.
+- **Lateral** (#5c1a2b; oscuro #2a0f17) con **texto lateral** (#fbf3ec; oscuro #f6e7e3), **lateral suave** (#e3c9c4; oscuro #cbb0b2) para los títulos de grupo, **lateral hover** (#6d2337; oscuro #3d1823) y **regla lateral** (#7a3646; oscuro #4a2230).
+- **Lateral activo** (#f2d4cc; oscuro #5c2333) con **texto lateral activo** (#3d0f1b; oscuro #fbe9e6): la pastilla de la sección actual del menú.
+- **Franja** (#1c0f12; oscuro #0e0807) con su propio texto (#ecdcd8), método (#f5b3c0; oscuro #f0a7b4), código bueno (#86e0a8), código malo (#fca5a5) y pista de la barra (#35211f; oscuro #2a1d1c).
 
 ### Estados
-- **Bien** (#15803d / fondo #ecfdf3; oscuro #6ee7a0 / #0f2a1c), **Mal** (#b42318 / #fef3f2; oscuro #fca5a5 / #3a1414), **Aviso** (#92400e / #fffbeb; oscuro #fcd34d / #2e2510). El aviso también marca lo simulado: la banda de prueba y las etiquetas «M6: simulado».
+- **Bien** (#16723a / fondo #eaf5ec; oscuro #86e0a8 / #12291a), **Mal** (#b42318 / #fbeeec; oscuro #fca5a5 / #3a1616), **Aviso** (#8a4b08 / #fcefd9; oscuro #f5c56b / #2e2310). El aviso también marca lo simulado: la banda de prueba y las etiquetas «M6: simulado».
 
 ### Named Rules
-**The Un Solo Acento Rule.** El verde azulado es el único color de marca y marca lo que se toca o lo que está elegido. Verde, rojo y ámbar significan estado y no se usan para decorar. Lo simulado es un aviso, así que va en ámbar.
+**The Un Solo Acento Rule.** El bordó es el único color de marca y marca lo que se toca o lo que está elegido. Verde, rojo y ámbar significan estado y no se usan para decorar. Lo simulado es un aviso, así que va en ámbar.
 
 **The Clasificado Rule.** Todo color nuevo se agrega en los dos modos y se clasifica en `contraste.test.ts` como texto (4,5:1), componente (3:1) o decorativo; si no, la prueba falla.
 

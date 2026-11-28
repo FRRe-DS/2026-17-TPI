@@ -13,7 +13,8 @@
   padding: var(--e-2) var(--e-3);
 }
 
-/* La marca, solo texto: «M2» en el acento, una línea fina y «Clientes». El grupo y el año van al pie del menú. */
+/* La marca, solo texto: «M2» en negrita, una línea fina y «Clientes». El grupo y el año van al pie del menú. Sobre la barra
+   bordó (spec 119) el acento no se lee: va en el color del texto del menú. */
 .marca {
   display: flex;
   align-items: center;
@@ -24,7 +25,7 @@
 }
 
 .modulo {
-  color: var(--acento);
+  color: var(--lateral-texto);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -61,7 +62,7 @@
   padding: 0 var(--e-3) 0 var(--e-2);
   border: 1px solid var(--lateral-regla);
   border-radius: var(--radio);
-  background: var(--hoja);
+  background: transparent;
   color: var(--lateral-texto);
   font-size: var(--t-menu);
   font-weight: 600;
@@ -155,13 +156,12 @@
   }
 }
 
-/* La pantalla actual: una pestaña del color de las tarjetas, con el texto en el acento, como si saliera del menú hacia la
-   pantalla. */
+/* La pantalla actual: una pastilla rosada sobre la barra bordó (spec 119), con su propio par de colores. */
 .elemento[aria-current='page'] {
-  background: var(--hoja);
-  color: var(--acento);
+  background: var(--lateral-activo);
+  color: var(--lateral-activo-texto);
   font-weight: 600;
-  box-shadow: var(--sombra-boton), 0 0 0 1px var(--lateral-regla);
+  box-shadow: var(--sombra-boton);
 }
 
 @media (min-width: 960px) {
