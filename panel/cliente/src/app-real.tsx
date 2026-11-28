@@ -56,7 +56,6 @@ export function AppReal({ m6Simulado = true }: { m6Simulado?: boolean }) {
     if (!estado.sesion || !permiteRutaReal(ruta.pantalla, estado.sesion, espacio)) return <><Titulo>Acceso no permitido</Titulo><p>Tu cuenta no tiene permisos para esta pantalla.</p></>;
     const nombre = ruta.pantalla;
     const id = 'id' in ruta ? ruta.id : undefined;
-    // Inicio queda permitido y como entrada en T6 de la spec 119 (`permisos-reales.ts`, `INICIO.CLIENTE`).
     if (nombre === 'inicio') return <Inicio api={api} sesion={sesion} etiquetaDeViajes={m6Simulado ? 'M6 simulado' : undefined} />;
     if (nombre === 'perfil') return <Perfil api={api} sesion={sesion} />;
     if (nombre === 'direcciones') return <Direcciones api={api} sesion={sesion} idDireccion={id} />;

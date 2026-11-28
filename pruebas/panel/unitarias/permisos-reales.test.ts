@@ -11,4 +11,10 @@ describe('permisos reales', () => {
     expect(permiteRutaReal('operador', { roles: ['CLIENTE'], scopes: ['clientes:write'] }, 'CLIENTE')).toBe(false);
     expect(permiteRutaReal('perfil', { roles: ['CLIENTE'], scopes: [] }, 'CLIENTE')).toBe(false);
   });
+  // Inicio es la entrada del cliente en el modo real (spec 119, RF-2.1.119.2): pide su perfil, así que necesita `clientes:read`.
+  it('admite Inicio en el espacio del cliente con clientes:read', () => {
+    expect(permiteRutaReal('inicio', { roles: ['CLIENTE'], scopes: ['clientes:read'] }, 'CLIENTE')).toBe(true);
+    expect(permiteRutaReal('inicio', { roles: ['CLIENTE'], scopes: [] }, 'CLIENTE')).toBe(false);
+    expect(permiteRutaReal('inicio', { roles: ['CLIENTE', 'OPERADOR'], scopes: ['clientes:read', 'clientes:write'] }, 'OPERADOR')).toBe(false);
+  });
 });

@@ -110,8 +110,9 @@ describe('composición de la cuenta del cliente (RNF-15.119.5)', () => {
     await pagina.getByRole('heading', { level: 1, name: 'Mis calificaciones' }).waitFor();
     expect(await bajada(pagina)).toBe('Lo que dijiste de cada viaje que calificaste.');
     const lista = pagina.getByRole('region', { name: 'Calificaciones' });
-    expect(await pagina.getByRole('heading', { level: 2, name: 'Calificaciones' }).isVisible()).toBe(true);
+    // El título de la pantalla aparece antes que la lista: `isVisible` no espera, así que se mira la hoja cuando ya cargó.
     await lista.getByText('4 de 5', { exact: true }).waitFor();
+    expect(await pagina.getByRole('heading', { level: 2, name: 'Calificaciones' }).isVisible()).toBe(true);
     await lista.getByRole('link', { name: /^Ver detalle/ }).click();
     const detalle = pagina.getByRole('region', { name: 'Detalle de la calificación' });
     await detalle.waitFor();

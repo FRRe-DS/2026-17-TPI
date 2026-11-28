@@ -85,8 +85,9 @@ export const enlace = (pantalla: Pantalla, id?: string): string => (id === undef
 export const ROLES = ['CLIENTE', 'OPERADOR', 'SERVICIO', 'CONDUCTOR'] as const;
 export type Rol = (typeof ROLES)[number];
 
-// Adonde lleva la raíz a cada rol. El CONDUCTOR no tiene pantallas propias en M2: va al perfil, donde ve el 403 de M2.
-const INICIO: Record<Rol, Pantalla> = { CLIENTE: 'perfil', OPERADOR: 'operador', SERVICIO: 'otro-modulo', CONDUCTOR: 'perfil' };
+// Adonde lleva la raíz a cada rol. El cliente entra a Inicio (spec 119, RF-2.1.119.2). El CONDUCTOR no tiene pantallas propias
+// en M2: va al perfil, donde ve el 403 de M2.
+const INICIO: Record<Rol, Pantalla> = { CLIENTE: 'inicio', OPERADOR: 'operador', SERVICIO: 'otro-modulo', CONDUCTOR: 'perfil' };
 export const inicioDe = (rol: Rol): Pantalla => INICIO[rol];
 
 export type Resolucion = { ruta: Ruta; redirigirA?: string };

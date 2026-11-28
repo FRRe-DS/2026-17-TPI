@@ -327,7 +327,7 @@ describe('operador: confirmación y cancelación', () => {
 });
 
 describe('ingresar: error y recuperación sin duplicar', () => {
-  it('con M2 detenido, «Reintentar» crea al cliente una sola vez y entra a su perfil', async () => {
+  it('con M2 detenido, «Reintentar» crea al cliente una sola vez y entra a Inicio', async () => {
     const { pagina, errores } = await abrir('#/ingresar');
     const pedidos = verPedidosAM2(pagina);
 
@@ -337,7 +337,7 @@ describe('ingresar: error y recuperación sin duplicar', () => {
 
     await panel.arrancarM2();
     await boton(pagina, 'Reintentar').click();
-    await pagina.waitForURL(/#\/perfil$/);
+    await pagina.waitForURL(/#\/inicio$/);
     const altas = pedidos.filter((p) => p.metodo === 'POST');
     expect(altas).toHaveLength(2);
     expect(altas[1]).toEqual(altas[0]);

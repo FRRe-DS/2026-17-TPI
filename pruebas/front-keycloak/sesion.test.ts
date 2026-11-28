@@ -21,7 +21,7 @@ it('doble rol cambia espacio sin identidad nueva; operador actúa sin perfil pro
       expect((await pagina.evaluate(async () => (await fetch('/auth/sesion')).json())).sub).toBe(USUARIO_DOBLE.id);
       expect((await doble.cookies(ORIGEN)).find(c => c.name === 'm2_sesion')!.value).toBe(cookie);
       await pagina.getByLabel('Espacio', { exact: true }).selectOption('CLIENTE');
-      await pagina.getByRole('heading', { name: 'Mi perfil', exact: true }).waitFor();
+      await pagina.getByRole('heading', { level: 1, name: /^Hola, / }).waitFor();
     } finally { await doble.close(); }
     const operador = await chrome.newContext();
     try {
@@ -50,6 +50,7 @@ it('sesión cerrada conserva el formulario y permite copia manual; logout confir
   try {
     const pagina = await contexto.newPage(); await pagina.clock.install();
     await ingresar(pagina, 'cliente2'); await completar(pagina);
+    await pagina.goto(`${ORIGEN}/#/perfil`); await pagina.getByRole('heading', { name: 'Mi perfil', exact: true }).waitFor();
     const nombre = pagina.getByLabel(/Nombre/, { exact: false }).first();
     await nombre.fill('Borrador que no se debe perder');
     await noDesborda(pagina); await pagina.setViewportSize({ width: 1280, height: 800 }); await noDesborda(pagina);

@@ -118,13 +118,15 @@ describe('con sesión', () => {
     expect(resolver('#/ingresar', conRol('CLIENTE'))).toEqual({ ruta: { pantalla: 'ingresar' } });
   });
 
+  // El cliente entra a Inicio desde la spec 119 (RF-2.1.119.2, T6); el CONDUCTOR sigue yendo al perfil, donde ve el 403 de M2.
   it('la raíz va al inicio del rol', () => {
     for (const rol of ['CLIENTE', 'OPERADOR', 'SERVICIO', 'CONDUCTOR'] as const) {
       expect(resolver('', conRol(rol))).toEqual({ ruta: interpretar(enlace(inicioDe(rol))), redirigirA: enlace(inicioDe(rol)) });
     }
     expect(inicioDe('OPERADOR')).toBe('operador');
     expect(inicioDe('SERVICIO')).toBe('otro-modulo');
-    expect(inicioDe('CLIENTE')).toBe('perfil');
+    expect(inicioDe('CLIENTE')).toBe('inicio');
+    expect(inicioDe('CONDUCTOR')).toBe('perfil');
   });
 
   it('una ruta inexistente es «no encontrada» y no redirige', () => {

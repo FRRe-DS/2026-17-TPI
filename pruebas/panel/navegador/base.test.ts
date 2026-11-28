@@ -97,10 +97,12 @@ describe.each(ANCHOS)('solo con teclado a %i px (RNF-15.3)', (ancho) => {
 
     await tabularHasta(pagina, 'Entrar como cliente nuevo');
     await pagina.keyboard.press('Enter');
-    await pagina.waitForURL(/#\/perfil$/);
+    // El cliente entra a Inicio (spec 119, RF-2.1.119.2), que lo saluda cuando carga su perfil.
+    await pagina.waitForURL(/#\/inicio$/);
+    await pagina.getByRole('heading', { level: 1, name: /^Hola, / }).waitFor();
     await esperarPantalla(pagina);
     // Al cambiar de pantalla, el foco va al título (RNF-15.3).
-    expect(await pagina.evaluate(() => document.activeElement?.textContent)).toBe('Mi perfil');
+    expect(await pagina.evaluate(() => document.activeElement?.textContent)).toMatch(/^Hola, /);
 
     // Debajo de 960 px el menú está plegado detrás de «Menú»: se abre con Enter.
     if (ancho < 960) {

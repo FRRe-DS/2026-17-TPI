@@ -23,13 +23,16 @@ export async function ingresar(pagina: Page, nombre: string) {
   expect(cookie?.httpOnly).toBe(true); expect(cookie?.value).toHaveLength(43);
   return sesion as { sub: string; roles: string[]; scopes: string[] };
 }
+// Completa el primer perfil si hace falta y comprueba que el cliente queda en Inicio, que lo saluda con su nombre (spec 119,
+// RF-2.1.119.2). Mientras Inicio carga, su título dice «Inicio».
 export async function completar(pagina: Page) {
-  await pagina.locator('h1').filter({ hasText: /^(Completar perfil|Mi perfil)$/ }).waitFor();
+  await pagina.locator('h1').filter({ hasText: /^(Completar perfil|Inicio|Hola, .+)$/ }).waitFor();
   if (await pagina.getByRole('heading', { name: 'Completar perfil', exact: true }).isVisible()) {
     await pagina.getByLabel(/Nombre/, { exact: false }).first().fill('Cliente');
     await pagina.getByLabel(/Apellido/).fill('Prueba');
     await pagina.getByLabel(/Teléfono/).fill('+5493624111111');
     await pagina.getByRole('button', { name: 'Completar perfil', exact: true }).click();
   }
-  await pagina.getByRole('heading', { name: 'Mi perfil', exact: true }).waitFor();
+  await pagina.getByRole('heading', { level: 1, name: /^Hola, / }).waitFor();
+  expect(new URL(pagina.url()).hash).toBe('#/inicio');
 }

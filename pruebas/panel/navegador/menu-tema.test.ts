@@ -51,7 +51,7 @@ describe('el menú del teléfono, a 360 px (RNF-15.119.1)', () => {
     await pagina.keyboard.press('Enter');
 
     expect(await menu.getAttribute('aria-expanded')).toBe('true');
-    for (const seccion of ['Mi perfil', 'Direcciones', 'Preferencias', 'Mis viajes', 'Calificaciones', 'Estado de cuenta']) {
+    for (const seccion of ['Inicio', 'Mi perfil', 'Direcciones', 'Preferencias', 'Mis viajes', 'Calificaciones', 'Estado de cuenta']) {
       expect(await pagina.getByRole('link', { name: seccion, exact: true }).isVisible(), seccion).toBe(true);
     }
     expect(await pagina.getByRole('group', { name: 'Tema' }).isVisible()).toBe(true);

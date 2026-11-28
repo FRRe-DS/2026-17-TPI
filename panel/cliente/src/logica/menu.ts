@@ -1,8 +1,9 @@
 import { TITULOS, type Pantalla, type Rol, type Ruta } from '../rutas.js';
 
 // El menú lateral según el rol (T17). Cada rol ve sus pantallas y las herramientas de quien evalúa; «Calificar» no está en
-// ningún menú porque se llega desde un viaje del historial. Las etiquetas de la cuenta del cliente son las de la maqueta de #119
-// (spec 119); los títulos de las pantallas siguen siendo los de `TITULOS` (plan de la 119, Decisiones).
+// ningún menú porque se llega desde un viaje del historial. La cuenta del cliente empieza por Inicio, su entrada (spec 119,
+// RF-2.1.119.2), y sus etiquetas son las de la maqueta de #119; los títulos de las pantallas siguen siendo los de `TITULOS` (plan
+// de la 119, Decisiones).
 export type ElementoDeMenu = { pantalla: Pantalla; etiqueta: string };
 export type GrupoDeMenu = { titulo: string; elementos: ElementoDeMenu[] };
 
@@ -14,6 +15,7 @@ const PROPIO: Record<Rol, GrupoDeMenu> = {
   CLIENTE: {
     titulo: 'Mi cuenta',
     elementos: [
+      elemento('inicio'),
       elemento('perfil'),
       elemento('direcciones', 'Direcciones'),
       elemento('preferencias'),

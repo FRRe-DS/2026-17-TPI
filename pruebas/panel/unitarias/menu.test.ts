@@ -10,9 +10,10 @@ describe('menuDe: el menú según el rol (T17)', () => {
     expect(menuDe(undefined)).toEqual([{ titulo: 'Panel', elementos: [{ pantalla: 'ingresar', etiqueta: 'Ingresar' }] }]);
   });
 
-  it('el CLIENTE ve su cuenta, en el orden del recorrido, y las herramientas', () => {
+  it('el CLIENTE ve su cuenta, empezando por Inicio (spec 119, T6), y las herramientas', () => {
     expect(menuDe('CLIENTE').map((g) => g.titulo)).toEqual(['Mi cuenta', 'Herramientas']);
     expect(pantallasDe('CLIENTE')).toEqual([
+      'inicio',
       'perfil',
       'direcciones',
       'preferencias',
@@ -31,6 +32,7 @@ describe('menuDe: el menú según el rol (T17)', () => {
     const cuenta = menuDe('CLIENTE').find((g) => g.titulo === 'Mi cuenta');
 
     expect(cuenta?.elementos.map((e) => e.etiqueta)).toEqual([
+      'Inicio',
       'Mi perfil',
       'Direcciones',
       'Preferencias',
@@ -51,11 +53,10 @@ describe('menuDe: el menú según el rol (T17)', () => {
     expect(pantallasDe(rol)).not.toContain('ingresar');
   });
 
-  // «Inicio» existe desde T5 de la spec 119 y entra al menú del cliente en T6 (RF-2.1.119.2); hasta entonces se llega por `#/inicio`.
-  it('toda pantalla, salvo «Calificar» (se llega desde el historial) e «Inicio» (hasta T6), está en algún menú', () => {
+  it('toda pantalla, salvo «Calificar» (se llega desde el historial), está en algún menú', () => {
     const enAlguno = new Set([undefined, ...ROLES].flatMap((rol) => pantallasDe(rol)));
 
-    expect(PANTALLAS.filter((p) => !enAlguno.has(p))).toEqual(['inicio', 'calificar']);
+    expect(PANTALLAS.filter((p) => !enAlguno.has(p))).toEqual(['calificar']);
   });
 
   it('la «Demostración» está en el menú de los cuatro roles, en Herramientas, y no sin sesión (spec 072, T14)', () => {

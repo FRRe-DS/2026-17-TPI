@@ -175,6 +175,27 @@ Se escribe al validar (T10).
     - En el modo real, `#/inicio` dice «Acceso no permitido» hasta que T6 lo agregue a `permisos-reales.ts`.
   - **Comentario viejo:** `pruebas/panel/navegador/menu-tema.test.ts` dice que Mi perfil «invita a crearlo» con un 404. En realidad muestra el error de M2; no se tocó porque la prueba no depende de eso.
 
+### T6 — Inicio como entrada del cliente y en el menú · commit `119/T6`
+- Qué cambió:
+  - `rutas.ts`: `INICIO.CLIENTE` pasa de `perfil` a `inicio`. La raíz y el ingreso llevan al cliente a Inicio en los dos modos: el de desarrollo lo usa al entrar (`app.tsx`) y el real, al volver de Keycloak y al cambiar de espacio (`app-real.tsx`). El CONDUCTOR sigue yendo al perfil, donde ve el 403 de M2.
+  - `logica/menu.ts`: «Mi cuenta» empieza por Inicio, con su título como etiqueta. «Calificar» vuelve a ser la única pantalla fuera de los menús.
+  - `logica/permisos-reales.ts`: `inicio` entra en las pantallas de la cuenta, con `clientes:read`, como Mi perfil. En el espacio del operador no se admite.
+  - `app-real.tsx`: sale el comentario que anunciaba este cambio.
+  - `panel/PRODUCT.md`: catorce pantallas (sumaba doce: faltaban Inicio y Demostración) y que el cliente entra a Inicio.
+- Por qué así:
+  - Inicio pide `clientes:read` aunque también muestra el estado de cuenta, que pide `clientes.estado:read`: lo que Inicio no puede traer lo informa su franja, que falla sola (T5). Lo que lo habilita es el perfil, que es lo primero que pide.
+  - En el modo real no hizo falta tocar la puerta del primer perfil: dibuja la ruta actual cuando el perfil existe, y la ruta ya es `#/inicio`.
+- Tests:
+  - `pruebas/panel/unitarias/rutas.test.ts`: el cliente va a `inicio` y el CONDUCTOR, al perfil.
+  - `pruebas/panel/unitarias/menu.test.ts`: Inicio primero en pantallas y etiquetas; solo `calificar` queda fuera de los menús.
+  - `pruebas/panel/unitarias/permisos-reales.test.ts`: `inicio` con `clientes:read`, sin el scope no, y en el espacio del operador no.
+  - `pruebas/panel/integracion/pantalla-ingresar.test.ts` (modo de desarrollo): después de «Entrar como cliente nuevo», la raíz lleva a `#/inicio`.
+  - `pruebas/front-keycloak/navegador.ts` (modo real): `completar` termina en Inicio, con el saludo y `#/inicio`; lo usan las cinco pruebas de Keycloak. `sesion.test.ts` espera Inicio al volver al espacio del cliente y abre `#/perfil` antes de escribir en el formulario.
+  - Navegador: `base.test.ts` (entrar con el teclado lleva a Inicio y el foco queda en el saludo), `estados.test.ts` («Reintentar» en Ingresar entra a Inicio) y `menu-tema.test.ts` (el menú del teléfono muestra Inicio).
+  - `npm test` (6161), lint, build, `npm run panel:navegador` (147) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - **Prueba inestable de T9, corregida acá:** `composicion-cuenta.test.ts` miraba con `isVisible`, que no espera, el título de la hoja de Calificaciones apenas aparecía el de la pantalla; si la lista tardaba, fallaba. Falló una vez en la corrida completa y pasó tres de tres sola. Ahora espera «4 de 5» en la lista antes de mirar el título.
+
 ### T8 — Perfil, primer perfil, Direcciones y Preferencias con el diseño nuevo · commit `119/T8`
 - Qué cambió:
   - `componentes/titulo.tsx` + `titulo.module.css` (nuevo): `Titulo` acepta una `bajada`, la frase corta debajo del `h1`, como «Gestioná tu cuenta y tus viajes.» en la maqueta. Sin `bajada` dibuja lo mismo que antes, así las pantallas que no la usan no cambian.
