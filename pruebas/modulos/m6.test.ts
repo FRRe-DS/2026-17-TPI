@@ -477,7 +477,7 @@ describe('crearM6: el pedido de viajes a M6 y la lectura de su respuesta (007/T4
       });
 
       // Sin esto, las dos pruebas que siguen pasarían también si el simulado no mandara el Retry-After del 429 demorado.
-      it('el M6 simulado manda el 429 y su Retry-After antes de demorar el cuerpo', async () => {
+      it('el M6 simulado manda el 429 con su Retry-After aunque demore el cuerpo', async () => {
         serv.responderCon(limiteDemorado('12'));
 
         const respuesta = await fetch(serv.url);
