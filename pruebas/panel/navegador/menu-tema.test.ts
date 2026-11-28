@@ -1,0 +1,158 @@
+import { randomUUID } from 'node:crypto';
+import type { Browser, BrowserContext, Page } from 'playwright-core';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { abrirChrome, abrirContexto, DIRECTORIO_CLIENTE, irA, juntarErrores, type Esquema } from '../ayudas/navegador.js';
+import { levantarPanelConM2, type PanelConM2 } from '../ayudas/panel-con-m2.js';
+
+// El menú del teléfono y el selector de tema (spec 119, T3; RNF-15.119.1, RNF-15.119.2), en Chrome contra el panel servido por su
+// servidor, con M2 de verdad. Un cliente sin perfil alcanza: lo que se mira es el marco, no la pantalla.
+
+let panel: PanelConM2;
+let chrome: Browser;
+beforeAll(async () => {
+  [panel, chrome] = await Promise.all([levantarPanelConM2({ directorioCliente: DIRECTORIO_CLIENTE }), abrirChrome()]);
+}, 60_000);
+afterAll(async () => {
+  await chrome?.close();
+  await panel?.cerrar();
+});
+
+let contexto: BrowserContext | undefined;
+afterEach(async () => {
+  await contexto?.close();
+  contexto = undefined;
+});
+
+async function abrir(ancho: number, esquema: Esquema = 'light'): Promise<{ pagina: Page; errores: string[] }> {
+  contexto = await abrirContexto(chrome, { ancho, esquema, sesion: { rol: 'CLIENTE', sub: randomUUID() } });
+  const pagina = await contexto.newPage();
+  const errores = juntarErrores(pagina);
+  await irA(pagina, panel.origen, '#/perfil');
+  return { pagina, errores };
+}
+
+// El cliente de estas pruebas no tiene perfil: Mi perfil lo pide, M2 responde 404 y la pantalla invita a crearlo. Ese 404 aparece
+// en la consola del navegador y es lo esperado; cualquier otro error, no.
+const inesperados = (errores: string[]) => errores.filter((error) => !error.includes('status of 404'));
+
+const enfocado = (pagina: Page) =>
+  pagina.evaluate(() => (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '').trim());
+const temaDeLaPagina = (pagina: Page) => pagina.evaluate(() => document.documentElement.dataset.tema);
+
+describe('el menú del teléfono, a 360 px (RNF-15.119.1)', () => {
+  it('«Menú» dice si está abierto, despliega las secciones y el selector de tema, y Escape lo cierra y devuelve el foco', async () => {
+    const { pagina, errores } = await abrir(360);
+    const menu = pagina.getByRole('button', { name: 'Menú' });
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('false');
+    expect(await pagina.getByRole('link', { name: 'Mis viajes' }).isVisible()).toBe(false);
+
+    await menu.focus();
+    await pagina.keyboard.press('Enter');
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('true');
+    for (const seccion of ['Mi perfil', 'Direcciones', 'Preferencias', 'Mis viajes', 'Calificaciones', 'Estado de cuenta']) {
+      expect(await pagina.getByRole('link', { name: seccion, exact: true }).isVisible(), seccion).toBe(true);
+    }
+    expect(await pagina.getByRole('group', { name: 'Tema' }).isVisible()).toBe(true);
+
+    // Escape desde adentro del menú: se cierra y el foco vuelve a «Menú».
+    await pagina.getByRole('link', { name: 'Direcciones', exact: true }).focus();
+    await pagina.keyboard.press('Escape');
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('false');
+    expect(await enfocado(pagina)).toBe('Menú');
+    expect(inesperados(errores)).toEqual([]);
+  });
+
+  it('elegir una sección cierra el menú y lleva a esa pantalla, con el foco en su título', async () => {
+    const { pagina } = await abrir(360);
+    const menu = pagina.getByRole('button', { name: 'Menú' });
+
+    await menu.click();
+    await pagina.getByRole('link', { name: 'Mis viajes' }).click();
+    await pagina.waitForURL(/#\/historial$/);
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('false');
+    await pagina.waitForFunction(() => document.activeElement?.tagName === 'H1');
+    expect(await enfocado(pagina)).toBe('Historial de viajes');
+  });
+
+  it('elegir una sección con el teclado también deja el foco en el título de la pantalla nueva', async () => {
+    const { pagina } = await abrir(360);
+
+    await pagina.getByRole('button', { name: 'Menú' }).focus();
+    await pagina.keyboard.press('Enter');
+    await pagina.getByRole('link', { name: 'Direcciones', exact: true }).focus();
+    await pagina.keyboard.press('Enter');
+    await pagina.waitForURL(/#\/direcciones$/);
+    await pagina.getByRole('heading', { level: 1, name: 'Direcciones frecuentes' }).waitFor();
+
+    const activo = await pagina.evaluate(() => document.activeElement?.outerHTML.slice(0, 200));
+    expect(await enfocado(pagina), activo).toBe('Direcciones frecuentes');
+  });
+
+  it('elegir la sección en la que ya está cierra el menú y devuelve el foco a «Menú»', async () => {
+    const { pagina } = await abrir(360);
+    const menu = pagina.getByRole('button', { name: 'Menú' });
+
+    await menu.click();
+    await pagina.getByRole('link', { name: 'Mi perfil', exact: true }).click();
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('false');
+    expect(await enfocado(pagina)).toBe('Menú');
+  });
+
+  it('al pasar a 960 px o más se cierra y queda la barra lateral', async () => {
+    const { pagina } = await abrir(360);
+    const menu = pagina.getByRole('button', { name: 'Menú' });
+
+    await menu.click();
+    expect(await menu.getAttribute('aria-expanded')).toBe('true');
+    await pagina.setViewportSize({ width: 1280, height: 800 });
+
+    await pagina.waitForFunction(() => document.querySelector('[aria-controls][aria-expanded]')?.getAttribute('aria-expanded') === 'false');
+    expect(await menu.isVisible()).toBe(false);
+    expect(await pagina.getByRole('link', { name: 'Mis viajes' }).isVisible()).toBe(true);
+  });
+});
+
+describe('el selector de tema (RNF-15.119.2)', () => {
+  it('sin elección sigue al sistema y no guarda nada', async () => {
+    const { pagina } = await abrir(1280, 'dark');
+
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+    expect(await pagina.getByRole('button', { name: 'Oscuro' }).getAttribute('aria-pressed')).toBe('true');
+    expect(await pagina.getByRole('button', { name: 'Claro' }).getAttribute('aria-pressed')).toBe('false');
+    expect(await pagina.evaluate(() => localStorage.getItem('panel.tema'))).toBeNull();
+  });
+
+  it('la elección se aplica al momento y se mantiene al recargar, aunque el sistema diga otra cosa', async () => {
+    const { pagina, errores } = await abrir(1280, 'light');
+    expect(await temaDeLaPagina(pagina)).toBe('claro');
+
+    await pagina.getByRole('button', { name: 'Oscuro' }).click();
+
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+    expect(await pagina.getByRole('button', { name: 'Oscuro' }).getAttribute('aria-pressed')).toBe('true');
+    expect(await pagina.evaluate(() => localStorage.getItem('panel.tema'))).toBe('oscuro');
+
+    await pagina.reload();
+    await pagina.getByRole('heading', { level: 1 }).waitFor();
+
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+    expect(await pagina.getByRole('button', { name: 'Oscuro' }).getAttribute('aria-pressed')).toBe('true');
+    // El fondo de la página sale del bloque oscuro.
+    expect(await pagina.evaluate(() => getComputedStyle(document.body).colorScheme)).toBe('dark');
+    expect(inesperados(errores)).toEqual([]);
+  });
+
+  it('en el teléfono el selector está dentro del menú', async () => {
+    const { pagina } = await abrir(360, 'light');
+
+    await pagina.getByRole('button', { name: 'Menú' }).click();
+    await pagina.getByRole('button', { name: 'Oscuro' }).click();
+
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+  });
+});

@@ -47,3 +47,27 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - El `.woff2` es binario. Con `* text=auto` de `.gitattributes`, git lo detecta como binario y lo guarda sin cambios: se comprobó con el sha256 del índice. `package.json` no cambia.
   - La carga de la fuente en el navegador y el caso con el `.woff2` bloqueado se prueban en T10 (`document.fonts.check`).
+
+### T3 — Barra lateral, menú del teléfono y selector de tema · commit `119/T3`
+- Qué cambió:
+  - `panel/cliente/src/componentes/menu-lateral.tsx`: cada sección lleva su ícono, y al pie están el selector de tema y la firma. El menú del teléfono se cierra al pasar a 960 px o más (`matchMedia`). Escape lo cierra y devuelve el foco a «Menú». Elegir una sección lo cierra: si es otra pantalla, el foco va al título, como siempre (RNF-15.3); si es la misma, vuelve a «Menú».
+  - `componentes/iconos-menu.tsx` (nuevo): un trazo SVG por pantalla, decorativo (`aria-hidden`).
+  - `componentes/selector-tema.tsx` + `.module.css` (nuevos): grupo «Tema» con «Claro» y «Oscuro», con `aria-pressed`, sobre `usarTema` de T1.
+  - `menu-lateral.module.css`: el espacio para el ícono, el pie con selector y firma, y los estilos del ícono.
+  - `logica/menu.ts`: las etiquetas de la maqueta. «Direcciones», «Mis viajes» y «Calificaciones»; «Mi perfil», «Preferencias» y «Estado de cuenta» ya coincidían.
+- Por qué así:
+  - El selector va dentro del `nav`. En escritorio queda al pie de la barra y en el teléfono, dentro del menú desplegado. Es un solo componente en los dos casos, como pide RNF-15.119.1.
+  - `aria-pressed` marca el tema que se ve, también mientras sigue al sistema: así la persona sabe en cuál está.
+  - Los íconos son trazos propios por la política de seguridad y para no sumar una librería (plan, Decisiones).
+  - El foco al elegir una sección: RNF-15.119.1 dice que vuelve a «Menú», pero el marco ya lo pone en el título de la pantalla nueva (RNF-15.3, spec 071), que es lo que espera un lector de pantalla. Se respetan los dos: si la pantalla cambia, manda el título; si no cambia, «Menú».
+  - Los títulos de las pantallas no cambian (plan, Decisiones): el menú dice «Mis viajes» y la pantalla, «Historial de viajes».
+- Cómo se conecta: `Marco` sigue montando `MenuLateral` igual. `SelectorTema` comparte el estado de `hooks/usar-tema.ts` con `main.tsx`, y elegir un tema cambia `data-tema` en `<html>`.
+- Tests:
+  - `pruebas/panel/unitarias/menu.test.ts`: las etiquetas de la cuenta del cliente son las de la maqueta.
+  - `pruebas/panel/navegador/menu-tema.test.ts` (nuevo):
+    - A 360 px: `aria-expanded`, las seis secciones y el selector visibles al abrir, y Escape que cierra y devuelve el foco a «Menú». Elegir otra sección, con el mouse o con el teclado, cierra y deja el foco en el título; elegir la misma lo devuelve a «Menú». Pasar a 1280 lo cierra.
+    - El tema: sin elección sigue al sistema y no guarda nada. La elección se aplica al momento, queda en `panel.tema` y se mantiene al recargar con el sistema en claro. En el teléfono, el selector está dentro del menú.
+  - `pruebas/panel/navegador/base.test.ts`: tabula hasta «Direcciones» y espera el título nuevo antes de mirar el foco (ver abajo).
+- Para mirar con atención:
+  - La prueba de `base.test.ts` que va del perfil a direcciones pasaba sin mirar el título. Un cambio de hash no reinicia `networkidle`, así que `esperarPantalla` daba por cargada la pantalla anterior, y el foco seguía en el enlace del menú, que tenía el mismo texto que el título. Con la etiqueta nueva se notó; ahora espera el título «Direcciones frecuentes».
+  - Las pruebas nuevas usan un cliente sin perfil. El 404 de Mi perfil aparece en la consola y se filtra; cualquier otro error las hace fallar.

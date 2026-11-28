@@ -44,11 +44,17 @@
   background: var(--lateral-regla);
 }
 
-/* El pie del menú: quién lo hizo y para qué materia, sin competir con la marca. */
+/* El pie del menú: el selector de tema (spec 119) y quién lo hizo y para qué materia, sin competir con la marca. */
 .pie {
+  display: grid;
+  gap: 12px;
   margin-top: var(--e-3);
-  padding: 12px 12px 0;
+  padding: var(--e-3) 0 0;
   border-top: 1px solid var(--lateral-regla);
+}
+
+.firma {
+  padding: 0 12px;
   color: var(--lateral-suave);
   font-size: var(--t-chica);
 }
@@ -131,6 +137,7 @@
 .elemento {
   display: flex;
   align-items: center;
+  gap: 12px;
   min-height: var(--control);
   padding: 0 12px;
   border-radius: var(--radio);
@@ -142,6 +149,18 @@
     background-color var(--rapido) ease,
     color var(--rapido) ease,
     transform var(--rapido) var(--salida);
+}
+
+/* El ícono de cada sección (spec 119), del color del texto: en la sección actual toma el de la pastilla. */
+.iconoSeccion {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .elemento:active {

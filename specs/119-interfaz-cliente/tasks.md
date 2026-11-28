@@ -11,7 +11,7 @@ Diez tareas en orden de dependencia. Cada una deja `npm test`, lint y build en v
 
 ## Marco
 
-- [ ] **T3. Barra lateral, menú del teléfono y selector de tema.** RNF-15.83.1, RNF-15.119.1, RNF-15.119.2
+- [x] **T3. Barra lateral, menú del teléfono y selector de tema.** RNF-15.83.1, RNF-15.119.1, RNF-15.119.2
   - Hecho cuando: la barra lateral es bordó, tiene íconos SVG propios, marca la sección actual y lleva el selector Claro/Oscuro (`aria-pressed`) al pie; debajo de 960 px el botón «Menú» tiene `aria-expanded`, despliega las secciones y el selector de tema, se cierra con Escape, al elegir una sección o al pasar a 960 px o más, y devuelve el foco al botón; `menu.test.ts` comprueba las etiquetas de la maqueta (Mi perfil, Direcciones, Preferencias, Mis viajes, Calificaciones, Estado de cuenta); una prueba de navegador a 360 px comprueba `aria-expanded`, Escape y el foco, y otra que la elección de tema se mantiene al recargar.
 - [ ] **T4. Encabezado con iniciales, nombre y selector de espacio.** RNF-15.119.7
   - Hecho cuando: `logica/iniciales.ts` y `logica/perfil-actual.ts` tienen pruebas unitarias (tildes, ñ, apellido vacío; publicar, limpiar y suscribir); Mi perfil publica el nombre al cargar y al guardar; el encabezado muestra las iniciales y el nombre cuando hay perfil, y si no, el identificador de la sesión; en el modo de desarrollo muestra además el rol; el selector de espacio de la spec 083 pasa del contenido al encabezado; una prueba de integración comprueba el nombre después de abrir Mi perfil y que se limpia al cerrar sesión; las pruebas de la 083 del selector de espacio siguen en verde.

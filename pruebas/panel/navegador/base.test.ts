@@ -107,9 +107,13 @@ describe.each(ANCHOS)('solo con teclado a %i px (RNF-15.3)', (ancho) => {
       await tabularHasta(pagina, 'Menú');
       await pagina.keyboard.press('Enter');
     }
-    await tabularHasta(pagina, 'Direcciones frecuentes');
+    // El menú usa la etiqueta de la maqueta (spec 119); el título de la pantalla sigue siendo «Direcciones frecuentes».
+    await tabularHasta(pagina, 'Direcciones');
     await pagina.keyboard.press('Enter');
     await pagina.waitForURL(/#\/direcciones$/);
+    // Un cambio de hash no reinicia `networkidle`: sin esperar el título nuevo, `esperarPantalla` puede dar por cargada la
+    // pantalla anterior (spec 119, T3: antes no se notaba porque el enlace del menú tenía el mismo texto que el título).
+    await pagina.getByRole('heading', { level: 1, name: 'Direcciones frecuentes' }).waitFor();
     await esperarPantalla(pagina);
     expect(await pagina.evaluate(() => document.activeElement?.textContent)).toBe('Direcciones frecuentes');
     expect(errores).toEqual([]);

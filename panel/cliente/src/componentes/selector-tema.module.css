@@ -1,0 +1,62 @@
+/* El selector de tema sobre la barra bordó (spec 119): dos botones parejos; el apretado toma el par de la sección actual del menú. */
+.selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-1);
+  padding: var(--e-1);
+  border: 1px solid var(--lateral-regla);
+  border-radius: var(--radio);
+}
+
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control);
+  padding: 0 var(--e-2);
+  border: 0;
+  border-radius: calc(var(--radio) - 2px);
+  background: transparent;
+  color: var(--lateral-texto);
+  font: inherit;
+  font-size: var(--t-menu);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--rapido) ease,
+    color var(--rapido) ease,
+    transform var(--rapido) var(--salida);
+}
+
+.opcion:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .opcion:hover {
+    background: var(--lateral-hover);
+  }
+}
+
+.opcion[aria-pressed='true'] {
+  background: var(--lateral-activo);
+  color: var(--lateral-activo-texto);
+  font-weight: 600;
+}
+
+.opcion:focus-visible {
+  outline-color: var(--lateral-texto);
+}
+
+.icono {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

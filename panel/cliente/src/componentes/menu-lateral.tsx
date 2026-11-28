@@ -1,10 +1,17 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { marcadaEn, menuDe } from '../logica/menu.js';
-import { claveDeRuta, enlace, type Rol, type Ruta } from '../rutas.js';
+import { claveDeRuta, enlace, type Pantalla, type Rol, type Ruta } from '../rutas.js';
+import { IconoDeMenu } from './iconos-menu.js';
 import estilos from './menu-lateral.module.css';
+import { SelectorTema } from './selector-tema.js';
 
 type Props = { rol: Rol | undefined; ruta: Ruta; modoReal?: boolean };
 
+// Desde este ancho el menú es la barra lateral y no hay botón «Menú» (el mismo corte que `menu-lateral.module.css`).
+const ESCRITORIO = '(min-width: 960px)';
+
+// La barra lateral bordó (spec 119, RNF-15.83.1, RNF-15.119.1): las secciones del rol con su ícono, la actual marcada y el
+// selector de tema al pie. Debajo de 960 px queda arriba, plegada detrás de «Menú».
 export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
   const idMenu = useId();
   const boton = useRef<HTMLButtonElement>(null);
@@ -13,10 +20,33 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
   const abierto = abiertoEn === claveDeRuta(ruta);
   const marcada = marcadaEn(ruta);
 
-  const cerrarConEscape = (evento: KeyboardEvent) => {
-    if (evento.key !== 'Escape' || !abierto) return;
+  // Al pasar a 960 px o más (rotar el teléfono, agrandar la ventana) el menú desplegable se cierra: queda la barra lateral.
+  useEffect(() => {
+    const escritorio = window.matchMedia?.(ESCRITORIO);
+    if (escritorio === undefined) return;
+    const alCambiar = () => {
+      if (escritorio.matches) setAbiertoEn(undefined);
+    };
+    escritorio.addEventListener('change', alCambiar);
+    return () => escritorio.removeEventListener('change', alCambiar);
+  }, []);
+
+  const cerrarYVolverAlBoton = () => {
     setAbiertoEn(undefined);
     boton.current?.focus();
+  };
+
+  const cerrarConEscape = (evento: KeyboardEvent) => {
+    if (evento.key !== 'Escape' || !abierto) return;
+    cerrarYVolverAlBoton();
+  };
+
+  // Elegir una sección cierra el menú. Si lleva a otra pantalla, el marco pone el foco en su título (RNF-15.3); si es la misma,
+  // no hay pantalla nueva y el foco vuelve a «Menú» (RNF-15.119.1).
+  const alElegir = (pantalla: Pantalla) => {
+    if (!abierto) return;
+    if (claveDeRuta(ruta) === claveDeRuta({ pantalla })) cerrarYVolverAlBoton();
+    else setAbiertoEn(undefined);
   };
 
   return (
@@ -33,7 +63,7 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
           aria-controls={idMenu}
           onClick={() => setAbiertoEn(abierto ? undefined : claveDeRuta(ruta))}
         >
-          <svg className={estilos.icono} viewBox="0 0 20 20" aria-hidden="true">
+          <svg className={estilos.icono} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
             {abierto ? <path d="M5 5l10 10M15 5L5 15" /> : <path d="M3 6h14M3 10h14M3 14h14" />}
           </svg>
           Menú
@@ -52,8 +82,9 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
                     href={enlace(pantalla)}
                     className={estilos.elemento}
                     aria-current={marcada === pantalla ? 'page' : undefined}
-                    onClick={() => setAbiertoEn(undefined)}
+                    onClick={() => alElegir(pantalla)}
                   >
+                    <IconoDeMenu pantalla={pantalla} className={estilos.iconoSeccion} />
                     {etiqueta}
                   </a>
                 </li>
@@ -61,7 +92,10 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
             </ul>
           </section>
         ))}
-        <p className={estilos.pie}>TPI 2026 · Grupo 17</p>
+        <div className={estilos.pie}>
+          <SelectorTema />
+          <p className={estilos.firma}>TPI 2026 · Grupo 17</p>
+        </div>
       </nav>
     </aside>
   );

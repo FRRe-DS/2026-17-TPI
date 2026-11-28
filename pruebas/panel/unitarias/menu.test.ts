@@ -25,6 +25,21 @@ describe('menuDe: el menú según el rol (T17)', () => {
     ]);
   });
 
+  // Las etiquetas de la maqueta de #119 (spec 119, RNF-15.119.1). Los títulos de las pantallas siguen siendo los de `TITULOS`
+  // (plan, Decisiones): el menú dice «Mis viajes» y la pantalla, «Historial de viajes».
+  it('las etiquetas de la cuenta del CLIENTE son las de la maqueta (spec 119)', () => {
+    const cuenta = menuDe('CLIENTE').find((g) => g.titulo === 'Mi cuenta');
+
+    expect(cuenta?.elementos.map((e) => e.etiqueta)).toEqual([
+      'Mi perfil',
+      'Direcciones',
+      'Preferencias',
+      'Mis viajes',
+      'Calificaciones',
+      'Estado de cuenta',
+    ]);
+  });
+
   it('el OPERADOR ve los bloqueos; el SERVICIO, la consulta de otro módulo; el CONDUCTOR, el perfil', () => {
     expect(pantallasDe('OPERADOR')).toEqual(['operador', 'detalle-tecnico', 'm6-simulado', 'demostracion']);
     expect(pantallasDe('SERVICIO')).toEqual(['otro-modulo', 'detalle-tecnico', 'm6-simulado', 'demostracion']);
