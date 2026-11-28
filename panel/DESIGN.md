@@ -36,30 +36,30 @@ colors:
   aviso-fondo: "#fcefd9"
 typography:
   headline:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "1.75rem"
     fontWeight: 750
     lineHeight: 1.15
     letterSpacing: "-0.025em"
   title:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 650
     lineHeight: 1.3
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: "tnum"
   label:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: 1.3
   group:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 650
     lineHeight: 1.3
@@ -190,10 +190,10 @@ Neutros marfil con un tinte cálido, un acento bordó y la barra lateral en bord
 
 ## Typography
 
-**Body Font:** pila del sistema (`system-ui` y alternativas).
+**Body Font:** **Inter** (variable, pesos 100 a 900, subconjunto latino), declarada como `'Inter M2'` en `cliente/src/estilos/tipografia.css` y servida por el propio panel desde `cliente/src/tipografia/`, con su licencia OFL 1.1 y el sha256 en `LEEME.md`. Detrás va la pila del sistema (`system-ui` y alternativas), que se usa mientras carga (`font-display: swap`) o si no carga.
 **Data Font:** `ui-monospace` y alternativas, solo para datos: identificadores, método y ruta HTTP, códigos, folios, duraciones, valores literales de M2 (`ACTIVO`, `CLIENTE`).
 
-**Character:** letra del sistema operativo, sobria y familiar para quien usa la herramienta todos los días; la monoespaciada marca lo que se copia o se busca en un log. No se cargan fuentes de terceros (política de seguridad del panel).
+**Character:** una sans neutra y de lectura rápida, la de la maqueta de #119, igual en todos los sistemas; la monoespaciada marca lo que se copia o se busca en un log. La fuente sale del propio panel y nunca de terceros (política de seguridad del panel); antes de la spec 119 era la del sistema operativo.
 
 ### Hierarchy
 - **Headline** (750, 1.75rem, 1.15, -0.025em): el título `h1` de cada pantalla, uno por vista.

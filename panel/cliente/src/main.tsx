@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './estilos/tipografia.css';
 import './estilos/variables.css';
 import './estilos/base.css';
 import { iniciarTema } from './hooks/usar-tema.js';

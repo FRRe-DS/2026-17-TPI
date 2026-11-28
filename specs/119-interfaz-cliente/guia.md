@@ -26,3 +26,24 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - `main.tsx` es un módulo y corre al terminar de leerse el HTML. Si el navegador pinta antes, alguien con el sistema en oscuro puede ver un instante en claro. Un script en línea en `index.html` lo evitaría, pero la política de seguridad del panel no permite scripts en línea.
   - Hasta T3, la barra lateral es bordó con la composición de antes.
+
+### T2 — Tipografía Inter servida por el panel · commit `119/T2`
+- Qué cambió:
+  - `panel/cliente/src/tipografia/` (nuevo): `inter-latin-wght-normal.woff2`, `OFL.txt` (el `LICENSE` del paquete) y `LEEME.md`, que anota paquete, versión, tamaño, sha256 y cómo cambiarla.
+  - `panel/cliente/src/estilos/tipografia.css` (nuevo): `@font-face` de `'Inter M2'` con el archivo del panel, pesos 100 a 900, `font-display: swap` y el `unicode-range` del subconjunto latino.
+  - `estilos/variables.css`: `--sans` empieza por `'Inter M2'` y sigue con la pila del sistema de antes.
+  - `main.tsx` importa `tipografia.css` antes que las variables.
+  - `panel/DESIGN.md`: la tipografía nueva en el YAML y en «Typography».
+- Por qué así:
+  - El plan (Decisiones) fija Inter 5.3.0, solo latino y variable, sacada con `npm pack` sin instalar el paquete. Así no hay dependencia nueva (RNF-02.119.1) y nada sale de terceros (RNF-15.119.3). El archivo bajado tiene los 48 256 bytes y el sha256 que anota el plan.
+  - El nombre `'Inter M2'` y no `'Inter'`: si la persona tiene una Inter instalada, el navegador podría usar esa, que puede ser otra versión.
+  - Con `swap`, el texto se ve con la fuente del sistema mientras carga, y si nunca llega se queda con esa (RNF-15.119.6).
+  - El `unicode-range` es el que publica el paquete para este subconjunto: un carácter que no está en el archivo sale de la pila del sistema.
+- Cómo se conecta: Vite resuelve el `url(...)` de `tipografia.css`, copia el `.woff2` a `/assets/` con su hash y lo referencia desde la hoja de estilos. `panel/servidor/estaticos.ts` ya servía `.woff2` como `font/woff2`, así que el servidor no cambia. La política `default-src 'self'` admite la fuente porque sale del mismo origen.
+- Tests:
+  - `pruebas/panel/unitarias/tipografia.test.ts` (nuevo): el sha256 del archivo es el de `LEEME.md`; `LEEME.md` nombra el paquete y la versión; `OFL.txt` existe y es la OFL 1.1; `tipografia.css` declara `'Inter M2'` con el archivo del panel, los pesos y `swap`, y no tiene otra dirección; `--sans` empieza por `'Inter M2'` y termina en `sans-serif`.
+  - `pruebas/panel/http/estaticos.test.ts`: la hoja que compila Vite carga un solo `.woff2` de `/assets/`, que el panel sirve con `font/woff2`, `nosniff` y los mismos bytes del repositorio.
+  - `npm test` (6094), lint, build, `npm run panel:navegador` (120) y `npm run front:keycloak` (5) en verde; `npm run panel:build` emite `assets/inter-latin-wght-normal-<hash>.woff2`.
+- Para mirar con atención:
+  - El `.woff2` es binario. Con `* text=auto` de `.gitattributes`, git lo detecta como binario y lo guarda sin cambios: se comprobó con el sha256 del índice. `package.json` no cambia.
+  - La carga de la fuente en el navegador y el caso con el `.woff2` bloqueado se prueban en T10 (`document.fonts.check`).
