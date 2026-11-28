@@ -10,6 +10,7 @@ import { fuenteDeViajes } from './fuentes/viajes-simulados.js';
 import { usarRuta } from './hooks/usar-ruta.js';
 import type { EntornoDeCasos } from './logica/ejecutar-caso.js';
 import { crearRecordadosGuardados, type Ingreso } from './logica/ingresar.js';
+import { perfilActual } from './logica/perfil-actual.js';
 import { crearUltimoPedido } from './logica/ultimo-pedido.js';
 import { Calificaciones } from './pantallas/calificaciones.js';
 import { Calificar } from './pantallas/calificar.js';
@@ -64,11 +65,14 @@ export function App() {
 
   // Al entrar, las pantallas del rol: el cliente va a su perfil, el operador a los bloqueos (RF-2.1.5, RNF-12.9).
   const entrar = (nueva: Sesion) => {
+    perfilActual.limpiar();
     setSesion(nueva);
     window.location.hash = enlace(inicioDe(nueva.rol));
   };
 
+  // Cerrar sesión limpia el nombre del encabezado: la identidad siguiente no lo ve (spec 119, RNF-15.119.7).
   const cerrarSesion = () => {
+    perfilActual.limpiar();
     fuenteDeSesion.cerrar();
     setSesion(undefined);
   };

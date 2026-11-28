@@ -5,6 +5,7 @@ import { Marco } from './componentes/marco.js';
 import { Titulo } from './componentes/titulo.js';
 import { crearSesionReal } from './fuentes/sesion-real.js';
 import { usarRuta } from './hooks/usar-ruta.js';
+import { perfilActual } from './logica/perfil-actual.js';
 import { espaciosDe, permiteRutaReal, type Espacio } from './logica/permisos-reales.js';
 import { crearUltimoPedido } from './logica/ultimo-pedido.js';
 import { IngresarReal } from './pantallas/ingresar-real.js';
@@ -43,7 +44,7 @@ export function AppReal({ m6Simulado = true }: { m6Simulado?: boolean }) {
   useEffect(() => { if (sesion && ruta.pantalla === 'ingresar') window.location.hash = enlace(inicioDe(espacio)); }, [sesion?.sub, espacio, ruta.pantalla]);
   const ultimo = useSyncExternalStore(ultimoPedido.suscribir, ultimoPedido.actual);
   useEffect(() => { void fuente.actualizar(); const temporizador = setInterval(() => void fuente.actualizar(), 60_000); return () => clearInterval(temporizador); }, []);
-  const cerrar = () => { const formulario = document.createElement('form'); formulario.method = 'post'; formulario.action = '/auth/cerrar'; document.body.append(formulario); formulario.submit(); };
+  const cerrar = () => { perfilActual.limpiar(); const formulario = document.createElement('form'); formulario.method = 'post'; formulario.action = '/auth/cerrar'; document.body.append(formulario); formulario.submit(); };
   const parametros = new URLSearchParams(window.location.search);
   const aviso = AVISOS[parametros.get('acceso') ?? parametros.get('salida') ?? ''];
   const pantalla = () => {
@@ -65,9 +66,11 @@ export function AppReal({ m6Simulado = true }: { m6Simulado?: boolean }) {
     if (nombre === 'detalle-tecnico') return <DetalleTecnico apiPanel={apiPanel} />;
     return <Titulo>Pantalla no encontrada</Titulo>;
   };
-  return <Marco modoReal sesion={sesion} ruta={ruta} etiquetas={m6Simulado ? [{ de: 'Viajes', texto: 'M6 simulado' }] : []} ultimo={ultimo} alCerrarSesion={cerrar}>
-    {espacios.length > 1 && <div><label htmlFor="espacio-real">Espacio</label> <select id="espacio-real" value={espacio} onChange={evento => { const nuevo = evento.target.value as Espacio; elegir(nuevo); window.location.hash = enlace(inicioDe(nuevo)); }}>
-      <option value="CLIENTE">Mi cuenta</option><option value="OPERADOR">Operación</option></select></div>}
+  // El selector de espacio de la spec 083 va en el encabezado (spec 119, RNF-15.119.7). Cambiar de espacio limpia el nombre del
+  // encabezado (plan, Nombre en el encabezado).
+  const cambiarEspacio = (nuevo: Espacio) => { perfilActual.limpiar(); elegir(nuevo); window.location.hash = enlace(inicioDe(nuevo)); };
+  return <Marco modoReal sesion={sesion} ruta={ruta} etiquetas={m6Simulado ? [{ de: 'Viajes', texto: 'M6 simulado' }] : []} ultimo={ultimo} alCerrarSesion={cerrar}
+    espacio={espacios.length > 1 ? { actual: espacio, elegir: cambiarEspacio } : undefined}>
     {sesion && estado.estado !== 'activa' && <AvisoReingreso dependenciaCaida={estado.estado === 'no-disponible'} reintentar={() => void fuente.actualizar()} />}
     <ContextoSesionEditable.Provider value={estado.estado === 'activa'}>
       {sesion && espacio === 'CLIENTE' && estado.sesion?.roles.includes('CLIENTE')

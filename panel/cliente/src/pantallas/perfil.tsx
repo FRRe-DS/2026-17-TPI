@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ApiM2 } from '../api/m2.js';
 import { Aviso } from '../componentes/aviso.js';
 import { BotonAccion } from '../componentes/boton-accion.js';
@@ -13,6 +13,7 @@ import { usarCarga } from '../hooks/usar-carga.js';
 import { calcularCambios, camposDePerfil, guardarCambios, validarEdicion } from '../logica/cambios.js';
 import { primerCampoConError, type CamposCliente } from '../logica/campos-cliente.js';
 import { instante } from '../logica/historial.js';
+import { perfilActual } from '../logica/perfil-actual.js';
 import type { components } from '../generado/contrato.js';
 import { TITULOS } from '../rutas.js';
 import { CargarEjemplo } from './cargar-ejemplo.js';
@@ -43,6 +44,9 @@ function EditarPerfil({ api, viajes, inicial }: { api: ApiM2; viajes?: FuenteDeV
   const [campos, setCampos] = useState<CamposCliente>(() => camposDePerfil(inicial));
   const [intentado, setIntentado] = useState(false);
   const errores = intentado ? validarEdicion(perfil, campos) : {};
+
+  // El nombre del encabezado (spec 119, RNF-15.119.7): el del perfil cargado y, después de guardar, el que devolvió M2.
+  useEffect(() => perfilActual.publicar(perfil), [perfil]);
 
   const { estado, esperando, enviar, reintentar, reiniciar } = usarAccion({
     ejecutar: async ({ senal }, escritos: CamposCliente) => {

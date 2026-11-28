@@ -71,3 +71,28 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - La prueba de `base.test.ts` que va del perfil a direcciones pasaba sin mirar el título. Un cambio de hash no reinicia `networkidle`, así que `esperarPantalla` daba por cargada la pantalla anterior, y el foco seguía en el enlace del menú, que tenía el mismo texto que el título. Con la etiqueta nueva se notó; ahora espera el título «Direcciones frecuentes».
   - Las pruebas nuevas usan un cliente sin perfil. El 404 de Mi perfil aparece en la consola y se filtra; cualquier otro error las hace fallar.
+
+### T4 — Encabezado con iniciales, nombre y selector de espacio · commit `119/T4`
+- Qué cambió:
+  - `panel/cliente/src/logica/iniciales.ts` (nuevo): la primera letra del nombre y la del apellido, en mayúsculas. Normaliza a NFC y recorre por punto de código, así una tilde escrita aparte queda en su letra.
+  - `logica/perfil-actual.ts` (nuevo): un almacén chico con el nombre y el apellido del perfil cargado (`suscribir`, `actual`, `publicar`, `limpiar`). `perfilActual` es el de la página.
+  - `pantallas/perfil.tsx`: `EditarPerfil` publica el perfil al cargarlo y cada vez que cambia, es decir, también después de guardar.
+  - `componentes/encabezado.tsx` + `.module.css`: con perfil, el círculo con las iniciales y el nombre (cortado con puntos suspensivos si es largo); sin perfil, el identificador de la sesión. En el modo de desarrollo, además, el rol y el identificador. La prop `espacio` dibuja el selector «Espacio» de la spec 083. `.sesion` pasa a `flex-wrap` para que en el teléfono baje de renglón en vez de desbordar.
+  - `componentes/marco.tsx`: le pasa al encabezado `modoReal` y `espacio`.
+  - `app-real.tsx`: el selector de espacio sale del contenido y va al encabezado. `cambiarEspacio` limpia el nombre antes de cambiar, y cerrar sesión también.
+  - `app.tsx` (modo de desarrollo): entrar y cerrar sesión limpian el nombre.
+- Por qué así:
+  - El encabezado no le pide el perfil a M2: lo publica la pantalla que ya lo cargó (plan, Nombre en el encabezado). Así no hay un pedido más por pantalla, y el encabezado muestra lo mismo que la pantalla. Desde T5, Inicio también lo publica.
+  - `useSyncExternalStore`, como el tema y el último pedido: el almacén vive fuera de React y avisa solo si el nombre cambia.
+  - En el modo real, el identificador se ve solo si todavía no hay nombre: con nombre, un UUID al lado no le dice nada al cliente. En el modo de desarrollo se ven siempre el rol y el identificador, porque ahí se cambia de identidad para probar.
+  - Limpiar al cambiar de identidad o de espacio evita que la siguiente vea el nombre de la anterior. En el modo real, cerrar sesión recarga la página igual, pero se limpia antes por si el formulario tarda.
+- Cómo se conecta: `perfilActual` es el mismo módulo para `perfil.tsx`, `encabezado.tsx`, `app.tsx` y `app-real.tsx`. El selector de espacio sigue usando `espaciosDe` y `elegir` de la spec 083; solo cambia dónde se dibuja.
+- Tests:
+  - `pruebas/panel/unitarias/iniciales.test.ts` (nuevo): mayúsculas, tildes y ñ, tilde escrita aparte, apellido vacío, espacios a los costados, nada si no hay nombre ni apellido, y un nombre compuesto que da una sola letra.
+  - `pruebas/panel/unitarias/perfil-actual.test.ts` (nuevo): empieza vacío; publicar guarda solo el nombre y el apellido; limpiar; avisa al publicar y al limpiar, y deja de avisar al desuscribirse; publicar lo mismo o limpiar lo vacío no avisa.
+  - `pruebas/panel/navegador/encabezado.test.ts` (nuevo), en Chrome contra M2 real: al abrir Mi perfil, «Ana Gómez», «AG», el rol y el identificador; en Estado de cuenta, sin abrir antes Mi perfil, el identificador y no el nombre; al guardar «Beatriz», «Beatriz Gómez» y «BG», que siguen al pasar a Estado de cuenta; al cerrar sesión y entrar como operador, ni el nombre ni las iniciales.
+  - Las pruebas de la 083 con el selector de espacio (`pruebas/front-keycloak/sesion.test.ts`, que lo busca por su etiqueta «Espacio») siguen en verde.
+  - `npm test` (6107), lint, build, `npm run panel:navegador` (132) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - La tarea pedía una prueba de integración. Va en el proyecto `navegador` porque las pruebas de integración del panel prueban la lógica contra M2 sin dibujar la pantalla, y lo que se comprueba acá es lo que se ve en el encabezado.
+  - El campo «Nombre» se busca por su nombre accesible, como en `estados.test.ts`: la etiqueta visible lleva además el número del casillero.
