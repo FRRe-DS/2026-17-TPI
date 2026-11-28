@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ApiM2 } from '../api/m2.js';
 import { ErrorDeM2 } from '../componentes/error-de-m2.js';
 import { EstadoPantalla } from '../componentes/estado-pantalla.js';
+import { IconoDeMenu } from '../componentes/iconos-menu.js';
 import { Paginacion } from '../componentes/paginacion.js';
 import { Titulo } from '../componentes/titulo.js';
 import type { Sesion } from '../fuentes/fuente-de-sesion.js';
@@ -22,6 +23,7 @@ export function Calificaciones({ api, sesion, idCalificacion }: Props) {
 }
 
 function Lista({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
+  const id = useId();
   const [pagina, setPagina] = useState(0);
   const { estado, reintentar } = usarCarga(
     (senal) => api.listarCalificaciones(sesion.sub, { page: pagina, size: TAMANO_DE_PAGINA }, { senal }),
@@ -31,14 +33,17 @@ function Lista({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
 
   return (
     <>
-      <Titulo>{TITULOS.calificaciones}</Titulo>
+      <Titulo bajada="Lo que dijiste de cada viaje que calificaste.">{TITULOS.calificaciones}</Titulo>
       <EstadoPantalla
         estado={estado}
         vacio="Todavía no calificaste ningún viaje. Elegí uno completado desde el historial."
         alReintentar={reintentar}
       >
         {(datos) => (
-          <section className={estilos.hoja} aria-label="Calificaciones">
+          <section className={estilos.hoja} aria-labelledby={`${id}-calificaciones`}>
+            <div className={estilos.cabecera}>
+              <h2 id={`${id}-calificaciones`}>Calificaciones</h2>
+            </div>
             {datos.items.length === 0 ? (
               <div className={estilos.vacia}>
                 <p>Esta página quedó vacía.</p>
@@ -50,6 +55,10 @@ function Lista({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
               <ul className={estilos.lista}>
                 {datos.items.map((calificacion) => (
                   <li key={calificacion.calificacionId} className={estilos.fila}>
+                    {/* Cada fila con su ícono, como las de Direcciones y Mis viajes: el trazo de Calificaciones del menú. */}
+                    <span className={estilos.marca}>
+                      <IconoDeMenu pantalla="calificaciones" className={estilos.icono} />
+                    </span>
                     <div className={estilos.contenido}>
                       <p className={estilos.nombre}>
                         <span className={estilos.puntaje}>{textoDePuntaje(calificacion.puntaje)}</span>
@@ -105,6 +114,7 @@ function Detalle({ api, sesion, idCalificacion }: { api: ApiM2; sesion: Sesion; 
 }
 
 function FichaDeCalificacion({ calificacion }: { calificacion: Calificacion }) {
+  const id = useId();
   const filas: [string, string, boolean][] = [
     ['Puntaje', textoDePuntaje(calificacion.puntaje), false],
     ['Comentario', calificacion.comentario ?? 'Sin comentario', false],
@@ -114,7 +124,10 @@ function FichaDeCalificacion({ calificacion }: { calificacion: Calificacion }) {
     ['Enviada', instante(calificacion.creadoEn), true],
   ];
   return (
-    <section className={estilos.hoja} aria-label="Detalle de la calificación">
+    <section className={estilos.hoja} aria-labelledby={`${id}-detalle`}>
+      <div className={estilos.cabecera}>
+        <h2 id={`${id}-detalle`}>Detalle de la calificación</h2>
+      </div>
       <dl className={estilos.filas}>
         {filas.map(([nombre, valor, esDato]) => (
           <div key={nombre} className={estilos.ficha}>

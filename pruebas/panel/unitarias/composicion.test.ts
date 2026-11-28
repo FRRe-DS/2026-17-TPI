@@ -8,7 +8,7 @@ const SRC = new URL('../../../panel/cliente/src/', import.meta.url);
 const leer = (ruta: string) => readFileSync(new URL(ruta, SRC), 'utf8');
 const sinComentarios = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-const PANTALLAS = ['perfil', 'completar-perfil', 'direcciones', 'preferencias'];
+const PANTALLAS = ['perfil', 'completar-perfil', 'direcciones', 'preferencias', 'historial', 'calificar', 'calificaciones', 'estado-cuenta'];
 // Lo compartido que estas pantallas dibujan: el título con su bajada, la hoja del formulario y la de los datos de ejemplo.
 const COMPARTIDOS = ['componentes/titulo.module.css', 'componentes/formulario.module.css', 'pantallas/cargar-ejemplo.module.css'];
 // Un color escrito a mano: hexadecimal o una función de color. `color-mix(…)` con tokens no cuenta.

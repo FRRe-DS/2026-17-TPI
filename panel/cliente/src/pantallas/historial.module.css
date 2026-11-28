@@ -7,15 +7,28 @@
   background: var(--hoja);
 }
 
+.cabecera {
+  padding: 20px var(--e-3) var(--e-3);
+  border-bottom: 1px solid var(--regla);
+}
+
+/* Como el de las hojas de formulario: el título de sección de la spec 119. */
+.cabecera h2 {
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
 .lista {
   display: grid;
 }
 
+/* Ícono, datos y acción, como las filas de Direcciones. En el teléfono la acción baja debajo de los datos; desde 600 px va a la
+   derecha. */
 .viaje {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: var(--e-2) var(--e-3);
   padding: var(--e-3);
 }
@@ -24,11 +37,30 @@
   border-top: 1px solid var(--regla);
 }
 
+.marca {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--acento-tenue);
+  color: var(--acento);
+}
+
+.icono {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .contenido {
   display: grid;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 16rem;
 }
 
 .nombre {
@@ -41,7 +73,6 @@
 
 .completado,
 .otro,
-.calificado,
 .sinCalificar {
   padding: 2px 10px;
   border-radius: 999px;
@@ -50,8 +81,7 @@
   line-height: 1.6;
 }
 
-.completado,
-.calificado {
+.completado {
   background: var(--acento-tenue);
   color: var(--acento);
 }
@@ -75,29 +105,51 @@
   overflow-wrap: anywhere;
 }
 
-.calificar {
+/* La acción de la fila: un enlace con forma de botón de 44 px, que en el teléfono baja alineado con los datos. */
+.accion {
+  grid-column: 2;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--control);
-  padding: 0 var(--e-3);
-  border: 1px solid var(--regla);
-  background: var(--hoja);
+  padding: 0 18px;
+  border: 1px solid transparent;
   border-radius: var(--radio);
-  color: var(--tinta);
   font-size: var(--t-menu);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
-  box-shadow: var(--sombra-boton);
   transition:
+    background-color var(--rapido) ease,
     border-color var(--rapido) ease,
     color var(--rapido) ease,
     box-shadow var(--medio) var(--salida),
     transform var(--rapido) var(--salida);
 }
 
+/* «Calificar», lo que la fila pide hacer: el relleno del acento, como el botón principal y como en la maqueta. */
+.calificar {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: var(--brillo), var(--sombra-acento);
+}
+
+/* «Calificado», que lleva a Calificaciones: el botón de contorno. */
+.calificado {
+  border-color: var(--regla);
+  background: var(--hoja);
+  color: var(--tinta);
+  box-shadow: var(--sombra-boton);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .calificar:hover {
+    background: color-mix(in srgb, var(--acento) 90%, var(--tinta));
+  }
+
+  .calificado:hover {
     border-color: color-mix(in srgb, var(--acento) 40%, var(--regla));
     color: var(--acento);
   }
@@ -139,14 +191,24 @@
 }
 
 @media (min-width: 600px) {
+  .cabecera,
   .viaje,
   .vacia {
     padding-inline: var(--e-4);
   }
+
+  .viaje {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .accion {
+    grid-column: auto;
+  }
 }
 
 /* Como el botón de contorno: se hunde al apretar y, con el ratón, sube un poco con la sombra más larga. */
-.calificar:active,
+.accion:active,
 .volver:active {
   transform: scale(0.97);
   box-shadow: none;
@@ -154,13 +216,22 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .calificar:hover,
+  .accion:hover,
   .volver:hover {
     transform: translateY(-1px);
+  }
+
+  .calificado:hover,
+  .volver:hover {
     box-shadow: var(--sombra-boton), var(--sombra-alzada);
   }
 
-  .calificar:hover:active,
+  /* Como el botón principal: la sombra del acento crece al acercarse. */
+  .calificar:hover {
+    box-shadow: var(--brillo), var(--sombra-acento), 0 8px 18px -8px color-mix(in srgb, var(--acento) 50%, transparent);
+  }
+
+  .accion:hover:active,
   .volver:hover:active {
     transform: translateY(0) scale(0.97);
   }

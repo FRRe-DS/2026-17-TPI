@@ -53,7 +53,7 @@ describe('el historial con estado y «calificado» (RF-2.4.12)', () => {
     expect(html(ids.enCurso)).toContain('En curso');
   });
 
-  it('tras calificar, el viaje figura como calificado y ya no se ofrece', async () => {
+  it('tras calificar, el viaje figura como calificado, ya no se ofrece y «Calificado» lleva a Calificaciones sin el puntaje', async () => {
     const { clienteId, api } = await clienteConEjemplo();
     const ids = idsDeEjemplo(clienteId);
 
@@ -64,8 +64,10 @@ describe('el historial con estado y «calificado» (RF-2.4.12)', () => {
     expect(completado.calificado).toBe(true);
     expect(sePuedeCalificar(completado)).toBe(false);
     const html = renderToStaticMarkup(createElement(FilaDeViaje, { viaje: completado }));
-    expect(html).toContain('Calificado');
-    expect(html).not.toContain('href=');
+    // El enlace a Calificaciones (spec 119, T9; RF-2.5.83.3): el puntaje está allá, no en el historial, que M2 arma con lo de M6.
+    expect(html).toMatch(/<a [^>]*href="#\/calificaciones"[^>]*>Calificado/);
+    expect(html).not.toContain(enlaceDeCalificar(ids.completado));
+    expect(html).not.toMatch(/5 de 5|5\/5/);
   });
 
   it('un cliente sin viajes recibe una página vacía', async () => {

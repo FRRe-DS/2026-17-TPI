@@ -21,6 +21,25 @@
   background: var(--hoja);
 }
 
+.cabecera {
+  padding: 20px var(--e-3) var(--e-3);
+  border-bottom: 1px solid var(--regla);
+}
+
+/* Como el de las hojas de formulario: el título de sección de la spec 119. */
+.cabecera h2 {
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+@media (min-width: 600px) {
+  .cabecera,
+  .fila {
+    padding-inline: var(--e-4);
+  }
+}
+
 .filas {
   display: grid;
 }

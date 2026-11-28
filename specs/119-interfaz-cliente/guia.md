@@ -120,3 +120,24 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - El primer perfil solo existe en el modo real: lo prueban las de `front-keycloak`, que buscan los campos por su etiqueta y no cambian.
   - El «Overview» de `panel/DESIGN.md` todavía describe «Verde ciudad»; queda para T10, que cierra la documentación (RNF-20.119.1).
+
+### T9 — Mis viajes, Calificar, Calificaciones y Estado de cuenta con el diseño nuevo · commit `119/T9`
+- Qué cambió:
+  - `pantallas/historial.tsx` + CSS: bajada; la hoja tiene su título visible «Viajes» (el nombre accesible es el mismo que el `aria-label` de antes); cada fila lleva el trazo de Mis viajes del menú en un círculo, como Direcciones. A la derecha, «Calificar» pasa al relleno del acento, como en la maqueta, y un viaje calificado muestra «Calificado» como enlace de contorno a `#/calificaciones`, sin el puntaje. La etiqueta de calificación queda solo para «Sin calificar» o «Sin dato»: con el viaje calificado, lo dice el enlace.
+  - `pantallas/calificar.tsx` + CSS: bajada; la hoja de después de enviar tiene su título visible «Calificación enviada».
+  - `pantallas/calificaciones.tsx` + CSS: bajada en la lista; las hojas de la lista y del detalle tienen su título visible («Calificaciones», «Detalle de la calificación»); cada fila lleva el trazo de Calificaciones. El puntaje sigue en la lista («4 de 5») y en el detalle. Las filas pasan de `flex` a `grid`, como las de Direcciones.
+  - `pantallas/estado-cuenta.tsx`: bajada. La ficha (`componentes/ficha-de-cuenta.tsx`) no cambia (ver abajo).
+  - `panel/DESIGN.md`: la fila con ícono vale también para Mis viajes y Calificaciones, con «Calificar» y «Calificado».
+- Por qué así:
+  - El puntaje no va en Mis viajes porque el historial lo arma M2 con lo que informa M6 y solo trae si el viaje está calificado (RF-2.4.83.1); el puntaje es de Calificaciones (RF-2.5.83.3). La maqueta muestra «Calificado · 5/5»; la diferencia es esa.
+  - «Calificar» con relleno: es lo único que la fila pide hacer, como en «Últimos viajes» de la maqueta. «Calificado» es secundario: lleva a ver, no a hacer.
+  - La ficha del estado de cuenta es la misma que usan el operador y la pantalla de otro módulo, y su prueba de integración busca «ACTIVO» y «Activo: puede solicitar viajes.». Cambiar su composición es de #155 (RNF-15.119.8); por eso Estado de cuenta solo suma la bajada. Hoy no muestra saldos ni pagos, porque M2 no los lleva.
+- Cómo se conecta: `FilaDeViaje` sigue exportada; si Inicio (T5) la usa para «Últimos viajes», hereda «Calificar» y «Calificado» con su enlace, que el plan le pide.
+- Tests:
+  - `pruebas/panel/integracion/pantalla-historial.test.ts`: la prueba del viaje calificado pasaba por no tener ningún enlace; ahora comprueba que «Calificado» enlaza a `#/calificaciones`, que no enlaza a calificar y que no muestra el puntaje.
+  - `pruebas/panel/unitarias/composicion.test.ts`: suma las cuatro pantallas (sin estilos en línea, con su CSS Module y sin colores escritos a mano).
+  - `pruebas/panel/navegador/composicion-cuenta.test.ts`: Mis viajes con su bajada, la hoja «Viajes», un ícono por viaje y «Calificar» con su enlace; calificar un viaje de punta a punta (bajada, «Calificación enviada», «Calificado» en Mis viajes sin el puntaje, que lleva a Calificaciones con «4 de 5» en la lista y en el detalle); Estado de cuenta con su bajada y sin «saldo», «pago» ni «$»; las siete pantallas sin desborde a 360 y 1280 px.
+  - `npm test` (6126), lint, build, `npm run panel:navegador` (140) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - Las filas de Direcciones, Mis viajes y Calificaciones repiten el mismo CSS del círculo y del título de hoja, como el resto del panel repite `.hoja` y `.oculto` en cada módulo. Si Inicio (T5) también lo necesita, conviene pasarlo a un componente compartido.
+  - El encabezado de Mis viajes, Calificaciones y Estado de cuenta muestra el identificador y no el nombre hasta que se abre Mi perfil: Inicio (T5) también va a publicar el nombre.

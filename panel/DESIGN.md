@@ -204,7 +204,7 @@ Neutros marfil con un tinte cálido, un acento bordó y la barra lateral en bord
 ### Hierarchy
 - **Headline** (750, 1.75rem, 1.15, -0.025em): el título `h1` de cada pantalla, uno por vista.
 - **Bajada** (400, 1.0625rem, tinta suave, hasta 64 caracteres por línea): la frase corta debajo del `h1`, como «Gestioná tu cuenta y tus viajes.» en la maqueta (`Titulo` con `bajada`).
-- **Section** (700, 1.25rem, 1.3, -0.015em; token `--t-seccion`): el título de cada hoja (`h2` de los formularios, de «Datos de ejemplo» y de las listas de la cuenta), con una regla debajo.
+- **Section** (700, 1.25rem, 1.3, -0.015em; token `--t-seccion`): el título de cada hoja (`h2` de los formularios, de «Datos de ejemplo» y de las listas y fichas de la cuenta), con una regla debajo.
 - **Title** (650, 1.0625rem, 1.3): los demás `h2`, como los de los diálogos y las herramientas de evaluación.
 - **Body** (400, 1rem en teléfono y 0.9375rem desde 960 px, 1.5): texto y controles; cifras tabulares en todo el cuerpo.
 - **Label** (500, 0.8125rem): etiquetas de campo y leyendas de grupos de opciones.
@@ -251,7 +251,7 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 
 ### Cards / Containers
 - **Hoja:** fondo blanco, borde regla de 1 px, esquinas de 18 px, `sombra-hoja`. Como en la maqueta, el título de sección va arriba separado por una regla; los formularios tienen además un pie gris claro con las acciones, y las listas, una línea entre fila y fila. Las hojas no se anidan.
-- **Fila con ícono** (Direcciones, como «Tu cuenta» en la maqueta): a la izquierda, el trazo de la sección en un círculo de 40 px con el acento sobre `acento-tenue`; después los datos y, desde 600 px, las acciones a la derecha. En el teléfono las acciones bajan debajo de los datos.
+- **Fila con ícono** (Direcciones, Mis viajes y Calificaciones, como «Tu cuenta» y «Últimos viajes» en la maqueta): a la izquierda, el trazo de la sección del menú en un círculo de 40 px con el acento sobre `acento-tenue`; después los datos y, desde 600 px, las acciones a la derecha. En el teléfono las acciones bajan debajo de los datos. En Mis viajes, «Calificar» va con el relleno del acento, como en la maqueta, y «Calificado» es un enlace de contorno a Calificaciones, sin el puntaje.
 
 ### Error de M2
 - **Style:** bloque con borde rojo de 1 px sobre `mal-fondo`, título en rojo y las filas tal como vinieron (código, tipo, detalle, instancia, reintentar en, folio). Debajo, «Reintentar» en contorno.
