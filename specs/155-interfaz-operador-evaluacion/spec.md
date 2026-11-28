@@ -1,0 +1,87 @@
+# Spec 155 — Interfaz rediseñada del operador y espacio de evaluación
+
+Estado: borrador
+Issue: #155
+Etapa: TP3
+Responsable: @sandobaitt
+
+## Contexto y objetivo
+La spec 119 rediseña con la identidad bordó y marfil la parte del cliente del panel: paleta, tipografía, tema, barra lateral, menú del teléfono, encabezado y aviso de cambios sin guardar. Las pantallas del operador y las herramientas de evaluación toman esa paleta, pero su composición quedó para esta spec. #119 se dividió en dos el 2026-11-28 porque superaba el límite de 10 tareas.
+
+Esta spec cubre dos cosas:
+- **Operador:** la pantalla de bloqueos, con una ficha que identifica al cliente por su nombre y confirmaciones explícitas para bloquear y levantar.
+- **Evaluación:** un espacio propio en el modo de desarrollo para Detalle técnico, Otro módulo, M6 simulado y Demostración, separado de la app como pide la spec 083.
+
+M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema visual, su marco y su aviso de cambios sin guardar, sin crear otros.
+
+## Usuarios
+- **Operador:** busca un cliente por su UUID, revisa su estado y sus bloqueos, y crea o levanta bloqueos. Entra con Keycloak (modo real) o con una identidad simulada (modo de desarrollo).
+- **Persona con los roles CLIENTE y OPERADOR:** pasa de un espacio al otro con el selector de la spec 083, que la 119 ubica en el encabezado.
+- **Evaluador o integrante del grupo:** en el modo de desarrollo, usa las herramientas para mirar pedidos, simular otro módulo y M6, y correr la demostración.
+
+## Historias de usuario
+- HU-1. Como operador, quiero ver el nombre del cliente que busqué para no bloquear a la persona equivocada.
+- HU-2. Como operador, quiero confirmar cada bloqueo y cada levantamiento viendo un resumen para no hacer uno por error.
+- HU-3. Como evaluador, quiero las herramientas en un espacio aparte para distinguir de un vistazo qué es de la app y qué es interno.
+
+## Requisitos funcionales
+- RF-2.6.83.2: CUANDO un OPERADOR consulta un UUID, EL SISTEMA muestra los datos permitidos del cliente y sus bloqueos, permite crear o levantar bloqueos con confirmación y motivo, y actualiza el estado mostrado tras una operación exitosa.
+- RF-2.6.155.1: CUANDO un OPERADOR consulta un UUID, EL SISTEMA muestra en la ficha el `nombre` y el `apellido` que devuelve `obtenerCliente`, el estado de cuenta de `obtenerEstadoCuenta` y el historial paginado de `listarBloqueos`, y no muestra teléfono, fecha de nacimiento, direcciones, preferencias ni viajes.
+- RF-2.6.155.2: SI `obtenerCliente` falla y `obtenerEstadoCuenta` responde, ENTONCES EL SISTEMA muestra la ficha sin el nombre, con el error y «Reintentar» en su lugar, y sigue permitiendo operar sobre los bloqueos.
+- RF-2.6.155.3: CUANDO el OPERADOR completa el formulario de bloqueo y elige «Bloquear», EL SISTEMA abre un diálogo con el nombre del cliente (o su UUID si no se pudo obtener), el motivo y la fecha de fin o «hasta que se levante», y llama a `crearBloqueo` solo si confirma, con la `Idempotency-Key` del formulario.
+- RF-2.6.155.4: CUANDO el OPERADOR elige «Levantar» en un bloqueo vigente, EL SISTEMA abre un diálogo con el motivo del bloqueo y un campo para el motivo del levantamiento, y llama a `levantarBloqueo` solo si confirma con un motivo válido.
+- RF-2.6.155.5: SI el OPERADOR cancela uno de los diálogos de RF-2.6.155.3 o RF-2.6.155.4, ENTONCES EL SISTEMA no llama a M2 y conserva lo escrito en el formulario de bloqueo.
+- RF-2.6.155.6: SI M2 rechaza un bloqueo o un levantamiento (`400`, `404`, `409` de bloqueo ya levantado, `422` o `503`), ENTONCES EL SISTEMA lo muestra en el diálogo con el mensaje de M2, nunca informa éxito y, ante `409`, vuelve a pedir el estado y los bloqueos.
+
+## Requisitos no funcionales
+- RNF-02.155.1: EL SISTEMA cambia solo el panel (`panel/`): no modifica `contrato/`, `src/` ni `migraciones/`, y no agrega paquetes npm.
+- RNF-07.155.1: EL SISTEMA verifica esta spec con pruebas unitarias de su lógica, pruebas de integración de la pantalla del operador y del espacio de evaluación, y pruebas de navegador en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, sin desplazamiento horizontal ni violaciones serias o críticas de axe en Operador, Detalle técnico, Otro módulo, M6 simulado y Demostración; las pruebas de las specs 071, 072, 083 y 119 siguen en verde.
+- RNF-12.155.1: MIENTRAS el panel funciona en modo real, EL SISTEMA no muestra el acceso «Evaluación» ni registra las rutas de Otro módulo, M6 simulado y Demostración (RNF-12.83.7 de la spec 083); Detalle técnico sigue disponible como lo dejó la 083.
+- RNF-15.155.1: EL SISTEMA aplica a la pantalla del operador la barra lateral bordó, el encabezado y los componentes de la spec 119, con el aviso de cambios sin guardar (RNF-15.119.4) en el formulario de bloqueo y en el diálogo de levantamiento.
+- RNF-15.155.2: MIENTRAS el panel funciona en modo de desarrollo, EL SISTEMA muestra al pie de la barra lateral un acceso «Evaluación» que abre un espacio con su propia barra lateral en gris grafito, la etiqueta «Evaluación», las herramientas que corresponden a la identidad simulada y un enlace «Volver a la app».
+- RNF-15.155.3: EL SISTEMA mantiene en el espacio de evaluación el selector de tema, el menú del teléfono de RNF-15.119.1 y un contraste de texto de al menos 4,5:1 en claro y oscuro.
+- RNF-19.155.1: EL SISTEMA no pone en la URL el UUID consultado por el operador ni datos del cliente, y no muestra en la ficha datos personales que no sean el nombre y el apellido.
+- RNF-20.155.1: EL SISTEMA documenta en `panel/DESIGN.md` el espacio de evaluación y la pantalla del operador, y en `panel/PRODUCT.md` la separación entre la app y la evaluación.
+
+## Contrato y dependencias
+- Operaciones del contrato que usa el panel (ya implementadas en M2, sin cambios): `obtenerCliente`, `obtenerEstadoCuenta`, `listarBloqueos`, `crearBloqueo` (con `Idempotency-Key`) y `levantarBloqueo` en el operador; Otro módulo usa `obtenerEstadoCuenta` con el rol SERVICIO.
+- Operaciones de otros módulos que consume: ninguna. M6 simulado y Demostración usan el M6 simulado del panel, como hoy.
+- Depende de la spec 119 (#156): sistema visual, marco, encabezado y aviso de cambios sin guardar.
+
+## Casos límite
+- El UUID no corresponde a ningún cliente: `obtenerCliente` y `obtenerEstadoCuenta` responden `404`; la ficha dice «No hay un cliente con ese UUID.» y no ofrece bloquear, como hoy.
+- `obtenerCliente` falla pero el estado y los bloqueos cargan: la ficha muestra el UUID en lugar del nombre, con «Reintentar», y el diálogo de bloqueo nombra al cliente por su UUID (RF-2.6.155.2, RF-2.6.155.3).
+- Nombre y apellido de 100 caracteres cada uno: la ficha y el diálogo los recortan con puntos suspensivos, con el nombre completo disponible para lectores de pantalla, sin desbordar a 360 píxeles.
+- Motivo de 500 caracteres en el resumen del diálogo: se muestra completo con salto de línea, sin desbordar.
+- Dos operadores levantan el mismo bloqueo: el segundo recibe `409`; el diálogo lo dice y la lista se actualiza (RF-2.6.155.6).
+- El operador confirma un bloqueo, M2 no responde y reintenta: se reutiliza la misma `Idempotency-Key`, como hoy, y queda un solo bloqueo.
+- Cuenta sin bloqueos vigentes: se ofrece bloquear y la lista muestra el historial (o «Este cliente nunca tuvo bloqueos.», como hoy).
+- El operador escribió un motivo y navega a otra sección: se aplica el aviso de cambios sin guardar de la 119.
+- Identidad simulada SERVICIO: entra directo al espacio de evaluación, en Otro módulo, porque es su única pantalla; «Volver a la app» no aparece porque no tiene pantallas de app.
+- Identidad simulada CONDUCTOR: el espacio de evaluación muestra las herramientas generales (Detalle técnico, M6 simulado, Demostración), como hoy.
+- Se abre por URL una ruta de evaluación en modo real: «Acceso no permitido», como en la 083.
+
+## Fuera de alcance
+- Búsqueda de clientes por nombre y tabla general de clientes: el contrato no las tiene.
+- Mostrar al operador teléfono, fecha de nacimiento, direcciones, preferencias o viajes del cliente.
+- Cambiar qué hacen las herramientas de evaluación (casos de la demostración, control del M6 simulado, consultas de otro módulo): solo cambia su presentación y su ubicación.
+- Recorrido integral, capturas finales y documentación de uso: #120.
+- Cambios en M2, en su contrato o en su base, y paquetes npm nuevos.
+
+## Criterios de finalización
+- La pantalla del operador muestra nombre, apellido, estado y bloqueos, y bloquear y levantar pasan por un diálogo con resumen; cancelar no llama a M2.
+- En el modo de desarrollo, «Evaluación» abre su espacio grafito con las herramientas según la identidad y «Volver a la app»; en el modo real no aparece.
+- Las pruebas de navegador pasan en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, para Operador y las cuatro herramientas.
+- `npm test`, `npm run panel:navegador`, `npm run front:keycloak`, lint, build y `node scripts/spec-check.mjs` en verde, incluidas las pruebas de las specs 071, 072, 083 y 119.
+- `panel/DESIGN.md` y `panel/PRODUCT.md` describen el operador y el espacio de evaluación.
+
+## Decisiones
+- La ficha del operador muestra nombre, apellido, estado de cuenta y bloqueos. Decidido por Lautaro el 2026-11-28: el nombre sirve para confirmar que es la persona correcta, y lo demás no hace falta para decidir un bloqueo (RNF-19). Alternativas descartadas: el perfil completo, que muestra datos personales que la tarea no usa, y dejarla como hoy, que obliga a bloquear conociendo solo un UUID.
+- Bloquear y levantar pasan por un diálogo con resumen, el que ya se usa para eliminar direcciones. Al levantar, el motivo se escribe dentro del diálogo, en un solo paso. Decidido por Lautaro el 2026-11-28. Alternativa descartada: confirmar solo al bloquear.
+- El espacio de evaluación es aparte, con barra lateral grafito y acceso «Evaluación» al pie de la barra de la app, como en la maqueta de #119. Decidido por Lautaro el 2026-11-28: separa lo interno de la app, como pide el issue y como separó la 083. Alternativa descartada: mantener el grupo «Herramientas» en el mismo menú.
+- Las herramientas siguen dependiendo de la identidad simulada, como hoy: Otro módulo necesita el rol SERVICIO y M6 simulado carga los viajes del cliente de la sesión. Cambiar eso sería cambiar qué hacen, y queda fuera de alcance.
+- El UUID consultado sigue en el estado de la pantalla y no en la URL, como hoy (RNF-19.155.1).
+- Las reglas nuevas llevan `.155.`; RF-2.6.83.2 se conserva tal como lo dejó la división del PR #118.
+
+## Dudas abiertas
+Ninguna.
