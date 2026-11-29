@@ -107,6 +107,7 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
       await promisify(execFile)('docker', ['build', '-t', 'm2-telemetria-prueba:local', '.'], { timeout: 300000 });
       contenedor = await new GenericContainer('m2-telemetria-prueba:local')
         .withEnvironment(config as Record<string, string>)
+        .withExtraHosts([{ host: 'host.docker.internal', ipAddress: 'host-gateway' }])
         .withExposedPorts(puertoApi)
         .start();
     } else {
@@ -182,6 +183,7 @@ it('la imagen se detiene en menos de 10 s con destino OTLP caído', async () => 
   const contenedor = await new GenericContainer('m2-telemetria-prueba:local')
     .withEnvironment({ ...entorno(bd.toString(), puertoApi), OTEL_EXPORTER_OTLP_ENDPOINT: 'http://host.docker.internal:1',
       M2_URL_M6: `http://host.docker.internal:${puertoM6}`, M2_TIEMPO_MODULOS_MS: '20000', M2_REINTENTOS_MODULOS: '0' } as Record<string, string>)
+    .withExtraHosts([{ host: 'host.docker.internal', ipAddress: 'host-gateway' }])
     .withExposedPorts(puertoApi)
     .start();
   let detenido = false;
