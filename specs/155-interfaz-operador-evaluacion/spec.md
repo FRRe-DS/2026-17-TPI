@@ -1,6 +1,6 @@
 # Spec 155 — Interfaz rediseñada del operador y espacio de evaluación
 
-Estado: borrador
+Estado: aprobada
 Issue: #155
 Etapa: TP3
 Responsable: @sandobaitt
@@ -39,7 +39,7 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 ## Requisitos no funcionales
 - RNF-02.155.1: EL SISTEMA cambia solo el panel (`panel/`): no modifica `contrato/`, `src/` ni `migraciones/`, y no agrega paquetes npm.
 - RNF-07.155.1: EL SISTEMA verifica esta spec con pruebas unitarias de su lógica, pruebas de integración de la pantalla del operador y del espacio de evaluación, y pruebas de navegador en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, sin desplazamiento horizontal, con controles de al menos 44 px y sin violaciones serias o críticas de axe en Operador, Detalle técnico, Otro módulo, M6 simulado y Demostración; las pruebas de las specs 071, 072, 083 y 119 siguen en verde.
-- RNF-12.155.1: MIENTRAS el panel funciona en modo real, EL SISTEMA no muestra el acceso «Evaluación» ni registra las rutas de Otro módulo, M6 simulado y Demostración, que siguen solo en el proceso de desarrollo (RNF-12.83.7 de la spec 083); Detalle técnico queda como hoy, un elemento al pie de la barra lateral de la app.
+- RNF-12.155.1: MIENTRAS el panel funciona en modo real, EL SISTEMA no muestra el acceso «Evaluación» ni registra las rutas de Otro módulo, M6 simulado y Demostración, que siguen solo en el proceso de desarrollo (RNF-12.83.7 de la spec 083); Detalle técnico queda como lo dejó la spec 083: sin enlace en la barra lateral, se abre solo por su dirección.
 - RNF-15.155.1: EL SISTEMA aplica a la pantalla del operador la barra lateral bordó, el encabezado y los componentes de la spec 119, con el aviso de cambios sin guardar (RNF-15.119.4) en el formulario de bloqueo y en el diálogo de levantamiento. Los diálogos de bloqueo y levantamiento se usan con teclado como el de eliminar direcciones: el foco entra al diálogo, Escape cancela y el foco vuelve al botón que lo abrió.
 - RNF-15.155.2: MIENTRAS el panel funciona en modo de desarrollo, EL SISTEMA muestra al pie de la barra lateral un acceso «Evaluación» que abre un espacio con su propia barra lateral en gris grafito, la etiqueta «Evaluación», las herramientas que corresponden a la identidad simulada y un enlace «Volver a la app».
 - RNF-15.155.3: EL SISTEMA mantiene en el espacio de evaluación el selector de tema, el menú del teléfono de RNF-15.119.1 y un contraste de texto de al menos 4,5:1 en claro y oscuro.
@@ -89,7 +89,7 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 - El UUID consultado sigue en el estado de la pantalla y no en la URL, como hoy (RNF-19.155.1).
 - Cuando un bloqueo falla con respuesta de M2, la `Idempotency-Key` se renueva; cuando queda sin respuesta, se conserva y solo se puede reintentar con los mismos datos. Decidido por Lautaro el 2026-11-29: con respuesta, M2 no guardó nada y conservar la clave haría que una corrección diera `422`; sin respuesta, M2 pudo guardarlo y una clave nueva podría duplicarlo. Alternativa descartada: conservar siempre la clave, como hoy.
 - El diálogo muestra el nombre completo, con salto de línea, y solo la ficha lo recorta. Decidido por Lautaro el 2026-11-29: el diálogo existe para confirmar que es la persona correcta (HU-1), y un nombre recortado puede esconder la diferencia.
-- En el modo real, Detalle técnico queda como hoy, un elemento al pie de la barra lateral de la app, sin espacio de evaluación. Decidido por Lautaro el 2026-11-29: no tiene sentido un espacio aparte con una sola herramienta.
+- En el modo real, Detalle técnico queda como lo dejó la spec 083 (083/T13 oculta el grupo «Herramientas»): sin enlace en la barra lateral y sin espacio de evaluación, solo por su dirección. Decidido por Lautaro el 2026-11-29: no cambia nada del modo real, y un espacio aparte con una sola herramienta no tiene sentido. Alternativa descartada: agregar el enlace al pie de la barra, que lo mostraría a cualquier usuario real.
 - Las reglas nuevas llevan `.155.`; RF-2.6.83.2 se conserva tal como lo dejó la división del PR #118.
 
 ## Dudas abiertas
