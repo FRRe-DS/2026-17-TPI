@@ -11,7 +11,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
 - [ ] **T1. Tokens grafito y menú separado de las herramientas.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
   - Hecho cuando: `estilos/variables.css` define los siete tokens `--evaluacion-*` en claro y en oscuro, y `contraste.test.ts` comprueba al menos 4,5:1 entre el texto y el fondo de la barra, entre el texto secundario (`--evaluacion-suave`) y el fondo, y entre el elemento activo y su texto, en los dos temas.
     - `logica/menu.ts` exporta `menuDe` (sin «Herramientas»; el SERVICIO sin grupo), `herramientasDe` (`[]` sin sesión), `esEvaluacion` y `entradaDeEvaluacion`.
-    - `menu.test.ts` lo comprueba para los cuatro roles, sin sesión y para todas las pantallas. Se reescriben con `menuDe` o `herramientasDe` sus cuatro pruebas que esperan herramientas en `menuDe`, nombradas por título en el plan (Pruebas): la del CLIENTE con las herramientas, la del OPERADOR, SERVICIO y CONDUCTOR, «toda pantalla … está en algún menú» y la de la «Demostración» de la 072/T14, más el `it.each(ROLES)` de la pantalla de inicio en su menú (líneas 50-53).
+    - `menu.test.ts` lo comprueba para los cuatro roles, sin sesión y para todas las pantallas. Se reescriben con `menuDe` o `herramientasDe` sus cuatro pruebas que esperan herramientas en `menuDe`, nombradas por título en el plan (Pruebas): la del CLIENTE con las herramientas, la del OPERADOR, SERVICIO y CONDUCTOR, «toda pantalla … está en algún menú» y la de la «Demostración» de la 072/T14, más el `it.each(ROLES)` de la pantalla de inicio en su menú (líneas 51-54).
     - `otro-modulo.test.ts:23-28` busca Otro módulo en `herramientasDe('SERVICIO')`.
     - `menu-lateral.tsx` usa `menuDe`, deja de filtrar «Herramientas» en el modo real y, en el modo de desarrollo, sigue mostrando `herramientasDe(rol)` al final hasta T2. Así ninguna pantalla queda sin enlace entre tareas.
 - [ ] **T2. Barra lateral con la variante de evaluación.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
@@ -57,7 +57,8 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
 - [ ] **T6. Bloquear con diálogo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5
   - Hecho cuando: `DialogoConfirmar` acepta `mensajeDelError`, `textoEsperando` y `trasElError`, y `Campo` acepta `deshabilitado`, todos sin cambios para quien no los pasa.
     - El diálogo de bloqueo dice «Bloqueando…» mientras espera, y con `'cancelar'` el foco pasa a «Cancelar».
-    - `logica/foco.ts` exporta `destinoDelFoco`, y `foco.test.ts` comprueba con objetos simulados que salta los que no están en la página y los deshabilitados, y que devuelve el último cuando los demás fallan.
+    - `Formulario` acepta `refDelTitulo` (su `<h2>` con `tabIndex={-1}`), sin cambios para quien no lo pasa.
+    - `logica/foco.ts` exporta `destinoDelFoco`, y `foco.test.ts` comprueba con objetos simulados que salta los que no están en pantalla (desconectados u ocultos) y los deshabilitados, y que devuelve el último cuando los demás fallan.
     - `NuevoBloqueo` usa `usarBloqueoNuevo`:
       - «Bloquear cliente» abre el diálogo con el nombre completo y el resumen;
       - en `incierto` los campos quedan deshabilitados, y al cerrar el diálogo el formulario muestra el aviso de RF-2.6.155.11 con su «Reintentar», que recibe el foco;
@@ -87,13 +88,14 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
   - Hecho cuando: `rediseno.test.ts` suma Operador con un cliente consultado y las cuatro herramientas en el espacio de evaluación. En 360, 768, 1280 y 1440 px, en claro y oscuro, comprueba que no hay desplazamiento horizontal, que los controles miden 44 px y que axe no marca violaciones serias ni críticas, también con los dos diálogos abiertos.
     - `navegador/operador.test.ts` ya tiene los casos de T6 y T7; esta tarea suma solo que la identidad recorta 100 + 100 caracteres sin desborde a 360 px y que la URL no lleva el UUID consultado.
     - Si una herramienta no cumple el contraste o los 44 px, se ajusta su CSS en esta tarea.
-- [ ] **T9. Modo real del operador y de la evaluación.** RNF-12.155.1, RF-2.6.155.1, RF-2.6.155.3, RF-2.6.83.2
+- [ ] **T9. Modo real del operador y de la evaluación.** RNF-12.155.1, RF-2.6.155.1, RF-2.6.155.3, RF-2.6.83.2, RNF-15.155.5
   - Hecho cuando: una prueba de `pruebas/front-keycloak/` comprueba con `operador1`:
     - la identidad con nombre y apellido;
     - un bloqueo confirmado en el diálogo, que aparece en el historial;
     - que la barra no tiene «Evaluación» ni enlaces a herramientas;
     - que `#/otro-modulo`, `#/m6-simulado` y `#/demostracion` dan «Acceso no permitido»;
-    - que `#/detalle-tecnico` abre sin enlace en la barra.
+    - que `#/detalle-tecnico` abre sin enlace en la barra;
+    - que, si la sesión vence (`401` fabricado con `route.fulfill`) con el diálogo de bloqueo abierto, al cerrarlo el foco queda en el título «Bloquear al cliente» (RNF-15.155.5).
 
     `npm run front:keycloak` en verde.
 - [ ] **T10. Documentación y cierre.** RNF-20.155.1, RNF-02.155.1
