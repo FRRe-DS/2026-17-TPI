@@ -1,10 +1,11 @@
 # Infraestructura de Despliegue en Azure Container Apps — M2 Clientes (Grupo 17)
-# Compatible con Azure Container Apps Express Environments (Azure for Students):
-#   1. aci-datos-g17 (PostgreSQL 18 para M2 en 5432, Redis 8.6.8 para caché en 6379, PostgreSQL 16 para M6 en 5433)
-#   2. keycloak      (quay.io/keycloak/keycloak:26.8.2, ingress externo HTTPS -> 8080, con ds-2026-realm-realm.json del repo)
-#   3. m6-viajes     (ghcr.io/frre-ds/m6-viajes:latest del Grupo 5, ingress externo HTTPS -> 3000, conectado a PostgreSQL 16 y validando el token HS256 de servicio de M2)
-#   4. m2-api        (ghcr.io/frre-ds/2026-17-tpi-api, ingress externo HTTPS -> 8082, modo jwks para clientes, token de servicio HS256 hacia M6 G5, Redis, auto-escalado y OTel)
-#   5. m2-panel      (ghcr.io/frre-ds/2026-17-tpi-panel, ingress externo HTTPS -> 8083, modo oidc contra Keycloak y m2-api)
+# Arquitectura con aislamiento de red privada (VNet):
+#   1. vnet-m2-g17    (10.0.0.0/16 con snet-aca 10.0.0.0/23 para Container Apps y snet-datos 10.0.2.0/24 para bases de datos)
+#   2. aci-datos-g17  (ip_address_type = "Private" en snet-datos: PostgreSQL 18 de M2 en 5432, Redis 8.6.8 en 6379, PostgreSQL 16 de M6 en 5433 y PostgreSQL 18 de Keycloak en 5434)
+#   3. keycloak       (quay.io/keycloak/keycloak:26.8.2 en modo producción kc.sh start --import-realm con KC_DB=postgres y realm generado por jsondecode/jsonencode sin secretos ni claves del repo)
+#   4. m6-viajes      (ghcr.io/frre-ds/m6-viajes:sha-2df04db del Grupo 5, ingress HTTPS -> 3000, conectado por IP privada a PostgreSQL 16)
+#   5. m2-api         (ghcr.io/frre-ds/2026-17-tpi-api, ingress HTTPS -> 8082, modo jwks, token de servicio HS256 hacia M6 G5, Redis y PostgreSQL 18 por IP privada, auto-escalado y OTel)
+#   6. m2-panel       (ghcr.io/frre-ds/2026-17-tpi-panel, ingress HTTPS -> 8083, modo oidc contra Keycloak y m2-api)
 
 locals {
   prefijo = "m2-${var.grupo}"
@@ -23,6 +24,49 @@ resource "azurerm_resource_group" "m2" {
   tags     = local.etiquetas
 }
 
+# ---------------------------------------------------------------------------
+# 1. Red virtual privada (VNet) con dos subredes: Container Apps y Bases de Datos
+# ---------------------------------------------------------------------------
+resource "azurerm_virtual_network" "m2" {
+  name                = "vnet-${local.prefijo}"
+  location            = azurerm_resource_group.m2.location
+  resource_group_name = azurerm_resource_group.m2.name
+  address_space       = ["10.0.0.0/16"]
+  tags                = local.etiquetas
+}
+
+resource "azurerm_subnet" "aca" {
+  name                 = "snet-aca"
+  resource_group_name  = azurerm_resource_group.m2.name
+  virtual_network_name = azurerm_virtual_network.m2.name
+  address_prefixes     = ["10.0.0.0/23"]
+
+  delegation {
+    name = "aca-delegation"
+
+    service_delegation {
+      name    = "Microsoft.App/environments"
+      actions = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
+    }
+  }
+}
+
+resource "azurerm_subnet" "datos" {
+  name                 = "snet-datos"
+  resource_group_name  = azurerm_resource_group.m2.name
+  virtual_network_name = azurerm_virtual_network.m2.name
+  address_prefixes     = ["10.0.2.0/24"]
+
+  delegation {
+    name = "aci-delegation"
+
+    service_delegation {
+      name    = "Microsoft.ContainerInstance/containerGroups"
+      actions = ["Microsoft.Network/virtualNetworks/subnets/action"]
+    }
+  }
+}
+
 # Log Analytics Workspace: recolecta métricas de contenedores y logs para Azure Monitor
 resource "azurerm_log_analytics_workspace" "m2" {
   name                = "law-${local.prefijo}"
@@ -33,44 +77,99 @@ resource "azurerm_log_analytics_workspace" "m2" {
   tags                = local.etiquetas
 }
 
-# Entorno compartido de Azure Container Apps
+# Entorno compartido de Azure Container Apps conectado a la subred snet-aca
 resource "azurerm_container_app_environment" "m2" {
   name                       = "cae-${local.prefijo}"
   location                   = azurerm_resource_group.m2.location
   resource_group_name        = azurerm_resource_group.m2.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.m2.id
-  tags                       = local.etiquetas
+  infrastructure_subnet_id   = azurerm_subnet.aca.id
+
+  workload_profile {
+    name                  = "Consumption"
+    workload_profile_type = "Consumption"
+  }
+
+  tags = local.etiquetas
+}
+
+# Secretos aleatorios generados para las cuentas de servicio del realm en la nube (nunca usa los secretos del repositorio público)
+resource "random_password" "keycloak_client_secrets" {
+  length  = 32
+  special = false
 }
 
 locals {
   keycloak_origin = "https://keycloak.${azurerm_container_app_environment.m2.default_domain}"
   m2_panel_origin = "https://m2-panel.${azurerm_container_app_environment.m2.default_domain}"
 
-  # Reutiliza el realm de keycloak/ds-2026-realm-realm.json sin duplicarlo en el repo, agregando el origen público de m2-panel
-  # en Azure a las URLs permitidas del cliente OIDC m2-front.
-  realm_json = replace(
-    replace(
-      replace(
-        file("${path.module}/../../keycloak/ds-2026-realm-realm.json"),
-        "\"redirectUris\": [\"http://localhost:8083/*\", \"http://127.0.0.1:8083/*\"]",
-        "\"redirectUris\": [\"http://localhost:8083/*\", \"http://127.0.0.1:8083/*\", \"${local.m2_panel_origin}/*\"]"
-      ),
-      "\"webOrigins\": [\"http://localhost:8083\", \"http://127.0.0.1:8083\"]",
-      "\"webOrigins\": [\"http://localhost:8083\", \"http://127.0.0.1:8083\", \"${local.m2_panel_origin}\"]"
-    ),
-    "\"post.logout.redirect.uris\": \"http://localhost:8083/*##http://127.0.0.1:8083/*\"",
-    "\"post.logout.redirect.uris\": \"http://localhost:8083/*##http://127.0.0.1:8083/*##${local.m2_panel_origin}/*\""
-  )
+  # Decodifica estructuradamente el realm del repositorio (sin usar replace() sobre texto JSON)
+  realm_base = jsondecode(file("${path.module}/../../keycloak/ds-2026-realm-realm.json"))
+
+  # Reemplaza todos los secretos de clientes confidenciales por un secreto aleatorio y configura las URLs HTTPS de m2-front
+  clientes_servicio = [
+    for c in local.realm_base.clients : merge(c, {
+      secret = random_password.keycloak_client_secrets.result
+    })
+    if try(c.secret, null) != null
+  ]
+
+  clientes_publicos_otros = [
+    for c in local.realm_base.clients : c
+    if try(c.secret, null) == null && c.clientId != "m2-front"
+  ]
+
+  clientes_front = [
+    for c in local.realm_base.clients : merge(c, {
+      redirectUris = ["${local.m2_panel_origin}/*"]
+      webOrigins   = [local.m2_panel_origin]
+      attributes = merge(try(c.attributes, {}), {
+        "post.logout.redirect.uris" = "${local.m2_panel_origin}/*"
+      })
+    })
+    if c.clientId == "m2-front"
+  ]
+
+  realm_clients = concat(local.clientes_servicio, local.clientes_publicos_otros, local.clientes_front)
+
+  # Conserva las cuentas de servicio (que no tienen contraseña) y solo incluye usuarios de demo si se definió var.keycloak_demo_password en terraform.tfvars
+  usuarios_servicio = [
+    for u in local.realm_base.users : u
+    if try(u.serviceAccountClientId, null) != null
+  ]
+
+  usuarios_demo = var.keycloak_demo_password == "" ? [] : [
+    for u in local.realm_base.users : merge(u, {
+      credentials = [
+        {
+          type      = "password"
+          value     = var.keycloak_demo_password
+          temporary = false
+        }
+      ]
+    })
+    if contains(["cliente1", "operador1", "cliente-operador1"], try(u.username, ""))
+  ]
+
+  realm_json = jsonencode(merge(local.realm_base, {
+    clients = local.realm_clients
+    users   = concat(local.usuarios_servicio, local.usuarios_demo)
+  }))
 }
 
 # ---------------------------------------------------------------------------
-# 1. Bases de datos y caché (PostgreSQL 18 para M2 + Redis 8.6.8 + PostgreSQL 16 para M6)
+# 2. Bases de datos y caché en subred privada (ip_address_type = "Private")
+#    - postgres-m2       (5432): exclusiva de M2 Clientes
+#    - redis             (6379): exclusiva de M2 Clientes (caché de estado de cuenta)
+#    - postgres-m6       (5433): exclusiva de M6 Viajes
+#    - postgres-keycloak (5434): exclusiva de Keycloak 26
 # ---------------------------------------------------------------------------
 resource "azurerm_container_group" "datos" {
   name                = "aci-datos-${var.grupo}"
   location            = azurerm_resource_group.m2.location
   resource_group_name = azurerm_resource_group.m2.name
-  ip_address_type     = "Public"
+  ip_address_type     = "Private"
+  subnet_ids          = [azurerm_subnet.datos.id]
   os_type             = "Linux"
   restart_policy      = "Always"
   tags                = local.etiquetas
@@ -114,10 +213,11 @@ resource "azurerm_container_group" "datos" {
   }
 
   container {
-    name   = "postgres-m6"
-    image  = "docker.io/library/postgres:16.15"
-    cpu    = "0.5"
-    memory = "1.0"
+    name     = "postgres-m6"
+    image    = "docker.io/library/postgres:16.15"
+    cpu      = "0.5"
+    memory   = "1.0"
+    commands = ["docker-entrypoint.sh", "postgres", "-p", "5433"]
 
     environment_variables = {
       POSTGRES_USER = var.postgres_m6_user
@@ -134,16 +234,40 @@ resource "azurerm_container_group" "datos" {
       protocol = "TCP"
     }
   }
+
+  container {
+    name     = "postgres-keycloak"
+    image    = "docker.io/library/postgres:18.6"
+    cpu      = "0.5"
+    memory   = "1.0"
+    commands = ["docker-entrypoint.sh", "postgres", "-p", "5434"]
+
+    environment_variables = {
+      POSTGRES_USER = var.keycloak_db_user
+      POSTGRES_DB   = "keycloak"
+      PGPORT        = "5434"
+    }
+
+    secure_environment_variables = {
+      POSTGRES_PASSWORD = var.keycloak_db_password
+    }
+
+    ports {
+      port     = 5434
+      protocol = "TCP"
+    }
+  }
 }
 
 # ---------------------------------------------------------------------------
-# 2. Keycloak 26.8.2 (M1 Identidad - importa keycloak/ds-2026-realm-realm.json)
+# 3. Keycloak 26.8.2 en modo producción (kc.sh start --import-realm + KC_DB=postgres)
 # ---------------------------------------------------------------------------
 resource "azurerm_container_app" "keycloak" {
   name                         = "keycloak"
   container_app_environment_id = azurerm_container_app_environment.m2.id
   resource_group_name          = azurerm_resource_group.m2.name
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
   tags                         = local.etiquetas
 
   secret {
@@ -154,6 +278,11 @@ resource "azurerm_container_app" "keycloak" {
   secret {
     name  = "kc-admin-password"
     value = var.keycloak_admin_password
+  }
+
+  secret {
+    name  = "kc-db-password"
+    value = var.keycloak_db_password
   }
 
   template {
@@ -167,12 +296,28 @@ resource "azurerm_container_app" "keycloak" {
       memory  = "1.5Gi"
       command = ["/bin/bash", "-c"]
       args = [
-        "mkdir -p /opt/keycloak/data/import && printf 'import java.io.*;import java.util.*;import java.util.zip.*;public class U{public static void main(String[]a)throws Exception{try(var i=new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(System.getenv(\"REALM_GZ_B64\"))));var o=new FileOutputStream(a[0])){i.transferTo(o);}}}' > /tmp/U.java && java /tmp/U.java /opt/keycloak/data/import/ds-2026-realm-realm.json && exec /opt/keycloak/bin/kc.sh start-dev --import-realm"
+        "mkdir -p /opt/keycloak/data/import && printf 'import java.io.*;import java.util.*;import java.util.zip.*;public class U{public static void main(String[]a)throws Exception{try(var i=new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(System.getenv(\"REALM_GZ_B64\"))));var o=new FileOutputStream(a[0])){i.transferTo(o);}}}' > /tmp/U.java && java /tmp/U.java /opt/keycloak/data/import/ds-2026-realm-realm.json && exec /opt/keycloak/bin/kc.sh start --import-realm"
       ]
 
       env {
         name        = "REALM_GZ_B64"
         secret_name = "realm-gz-b64"
+      }
+      env {
+        name  = "KC_DB"
+        value = "postgres"
+      }
+      env {
+        name  = "KC_DB_URL"
+        value = "jdbc:postgresql://${azurerm_container_group.datos.ip_address}:5434/keycloak"
+      }
+      env {
+        name  = "KC_DB_USERNAME"
+        value = var.keycloak_db_user
+      }
+      env {
+        name        = "KC_DB_PASSWORD"
+        secret_name = "kc-db-password"
       }
       env {
         name  = "KC_BOOTSTRAP_ADMIN_USERNAME"
@@ -215,16 +360,21 @@ resource "azurerm_container_app" "keycloak" {
       latest_revision = true
     }
   }
+
+  depends_on = [
+    azurerm_container_group.datos
+  ]
 }
 
 # ---------------------------------------------------------------------------
-# 3. Módulo 6 (Viajes) — Imagen real publicada en GHCR (Grupo 5 con HS256 / PostgreSQL 16)
+# 4. Módulo 6 (Viajes) — Imagen del Grupo 5 fijada a tag sha inmutable
 # ---------------------------------------------------------------------------
 resource "azurerm_container_app" "m6_viajes" {
   name                         = "m6-viajes"
   container_app_environment_id = azurerm_container_app_environment.m2.id
   resource_group_name          = azurerm_resource_group.m2.name
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
   tags                         = local.etiquetas
 
   secret {
@@ -303,13 +453,14 @@ resource "azurerm_container_app" "m6_viajes" {
 }
 
 # ---------------------------------------------------------------------------
-# 4. M2 Clientes API (Grupo 17) + Redis + Keycloak RS256 + Token servicio HS256 a M6 G5 + Auto-escalado + OTel
+# 5. M2 Clientes API (Grupo 17) + Redis + Keycloak RS256 + Token servicio HS256 a M6 G5 + Auto-escalado + OTel
 # ---------------------------------------------------------------------------
 resource "azurerm_container_app" "m2_api" {
   name                         = "m2-api"
   container_app_environment_id = azurerm_container_app_environment.m2.id
   resource_group_name          = azurerm_resource_group.m2.name
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
   tags                         = local.etiquetas
 
   secret {
@@ -439,13 +590,14 @@ resource "azurerm_container_app" "m2_api" {
 }
 
 # ---------------------------------------------------------------------------
-# 5. M2 Clientes Panel Web (Grupo 17 - modo OIDC con PKCE contra Keycloak)
+# 6. M2 Clientes Panel Web (Grupo 17 - modo OIDC con PKCE contra Keycloak)
 # ---------------------------------------------------------------------------
 resource "azurerm_container_app" "m2_panel" {
   name                         = "m2-panel"
   container_app_environment_id = azurerm_container_app_environment.m2.id
   resource_group_name          = azurerm_resource_group.m2.name
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
   tags                         = local.etiquetas
 
   template {

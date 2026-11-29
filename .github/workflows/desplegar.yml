@@ -52,18 +52,27 @@ jobs:
           INPUT_MIN_REP: ${{ inputs.min_replicas }}
           INPUT_MAX_REP: ${{ inputs.max_replicas }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             TAG="${INPUT_TAG:-latest}"
             RG="${INPUT_RG:-rg-m2-g17}"
             MIN_REP="${INPUT_MIN_REP:-1}"
             MAX_REP="${INPUT_MAX_REP:-3}"
+            echo "stale=false" >> "$GITHUB_OUTPUT"
           else
+            MAIN_SHA=$(git ls-remote "https://github.com/${REPO}.git" refs/heads/main | cut -f1)
+            if [ -n "$MAIN_SHA" ] && [ "$HEAD_SHA" != "$MAIN_SHA" ]; then
+              echo "stale=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::El commit ${HEAD_SHA} ya fue superado por ${MAIN_SHA} en main; se omite este despliegue."
+              exit 0
+            fi
             SHORT_SHA="${HEAD_SHA:0:7}"
             TAG="sha-${SHORT_SHA}"
             RG="rg-m2-g17"
             MIN_REP=""
             MAX_REP=""
+            echo "stale=false" >> "$GITHUB_OUTPUT"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "rg=${RG}" >> "$GITHUB_OUTPUT"
@@ -73,6 +82,7 @@ jobs:
 
       - name: Verificar credenciales de Azure
         id: creds
+        if: steps.params.outputs.stale != 'true'
         env:
           AZURE_CREDS_PRESENT: ${{ secrets.AZURE_CREDENTIALS != '' }}
         run: |
@@ -85,7 +95,7 @@ jobs:
 
       - name: Login en Azure
         if: steps.creds.outputs.enabled == 'true'
-        uses: azure/login@v2.3.0
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
@@ -95,11 +105,18 @@ jobs:
         env:
           RG: ${{ steps.params.outputs.rg }}
         run: |
-          if az containerapp show --name m2-api --resource-group "$RG" >/dev/null 2>&1; then
+          set +e
+          ERR=$(az containerapp show --name m2-api --resource-group "$RG" 2>&1 >/dev/null)
+          CODE=$?
+          set -e
+          if [ "$CODE" -eq 0 ]; then
             echo "active=true" >> "$GITHUB_OUTPUT"
-          else
+          elif echo "$ERR" | grep -qiE "ResourceNotFound|ResourceGroupNotFound"; then
             echo "active=false" >> "$GITHUB_OUTPUT"
             echo "::notice::El grupo de recursos ${RG} está apagado actualmente (terraform destroy); se omite la actualización de contenedores."
+          else
+            echo "::error::Error al consultar el estado de m2-api en Azure: ${ERR}"
+            exit 1
           fi
 
       - name: Actualizar contenedor m2-api en Azure Container Apps

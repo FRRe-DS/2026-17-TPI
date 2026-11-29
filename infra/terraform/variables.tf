@@ -16,21 +16,21 @@ variable "region" {
 }
 
 variable "m2_api_image" {
-  description = "Imagen de la API de M2 publicada en GHCR."
+  description = "Imagen de la API de M2 publicada en GHCR (fijar sha-<commit> para mediciones reproducibles)."
   type        = string
   default     = "ghcr.io/frre-ds/2026-17-tpi-api:latest"
 }
 
 variable "m2_panel_image" {
-  description = "Imagen del Panel web de M2 publicada en GHCR."
+  description = "Imagen del Panel web de M2 publicada en GHCR (fijar sha-<commit> para mediciones reproducibles)."
   type        = string
   default     = "ghcr.io/frre-ds/2026-17-tpi-panel:latest"
 }
 
 variable "m6_image" {
-  description = "Imagen publicada en GHCR del Módulo 6 (Viajes) con el que se integra M2 (Grupo 5: ghcr.io/frre-ds/m6-viajes:latest)."
+  description = "Imagen publicada en GHCR del Módulo 6 (Viajes) del Grupo 5, fijada a un tag sha inmutable."
   type        = string
-  default     = "ghcr.io/frre-ds/m6-viajes:latest"
+  default     = "ghcr.io/frre-ds/m6-viajes:sha-2df04db"
 }
 
 variable "m6_puerto" {
@@ -65,6 +65,18 @@ variable "postgres_m6_password" {
   sensitive   = true
 }
 
+variable "keycloak_db_user" {
+  description = "Usuario de PostgreSQL 18 para la base de datos de Keycloak."
+  type        = string
+  default     = "keycloak"
+}
+
+variable "keycloak_db_password" {
+  description = "Contraseña de PostgreSQL 18 para la base de datos de Keycloak (sensible, se define en terraform.tfvars)."
+  type        = string
+  sensitive   = true
+}
+
 variable "redis_password" {
   description = "Contraseña de Redis 8.6.8 para la caché de estado de cuenta de M2 (sensible, se define en terraform.tfvars)."
   type        = string
@@ -72,7 +84,7 @@ variable "redis_password" {
 }
 
 variable "keycloak_admin_user" {
-  description = "Usuario administrador de la consola de Keycloak."
+  description = "Usuario administrador de Keycloak."
   type        = string
   default     = "admin"
 }
@@ -80,6 +92,13 @@ variable "keycloak_admin_user" {
 variable "keycloak_admin_password" {
   description = "Contraseña de administrador de Keycloak (sensible, se define en terraform.tfvars)."
   type        = string
+  sensitive   = true
+}
+
+variable "keycloak_demo_password" {
+  description = "Contraseña privada para los usuarios de demostración en la nube (cliente1, operador1, cliente-operador1). Si queda vacía, no se importa ningún usuario humano en el realm."
+  type        = string
+  default     = ""
   sensitive   = true
 }
 
