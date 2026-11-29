@@ -12,7 +12,7 @@
   - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen un pedido con plantilla de ruta y fetch saliente sin URL concreta ni encabezados.
 - [ ] **T6. Instrumentar PostgreSQL y runtime.** RNF-14.133.3, RNF-19.133.1
   - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen una consulta y métricas de heap, sin SQL ni valores.
-- [ ] **T7. Registrar bloqueos.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.10
+- [x] **T7. Registrar bloqueos.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.10
   - Hecho cuando: pruebas/integracion/telemetria.test.ts prueba con Postgres creación única, repetición/concurrencia, 422 por clave reutilizada, 4xx y exclusión 5xx, sin cambiar reglas.
 - [x] **T8. Registrar consultas de estado.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.8
   - Hecho cuando: pruebas/integracion/telemetria.test.ts verifica cada lectura exitosa incluso desde caché y rechazos 4xx, sin contar 5xx.

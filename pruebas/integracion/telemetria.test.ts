@@ -50,6 +50,15 @@ it('calificaciones concurrentes e idempotentes cuentan una sola creación', asyn
     .rejects.toMatchObject({ codigo: 422 });
   expect(contadores.calificacionesRegistradas.add).toHaveBeenLastCalledWith(1, { resultado: 'rechazada' });
 });
+it('bloqueos cuentan 404 de negocio, pero no errores de infraestructura', async () => {
+  await expect(crearBloqueo(pool, cache, operador, randomUUID(), randomUUID(), { motivo: 'Prueba' }))
+    .rejects.toMatchObject({ codigo: 404 });
+  expect(contadores.bloqueosCreados.add).toHaveBeenCalledWith(1, { resultado: 'rechazado' });
+  const caida: CacheEstadoCuenta = { ...cache, invalidar: async () => { throw new Error('Infraestructura'); } };
+  await expect(crearBloqueo(pool, caida, operador, cliente, randomUUID(), { motivo: 'Prueba' }))
+    .rejects.toThrow('Infraestructura');
+  expect(contadores.bloqueosCreados.add).toHaveBeenCalledTimes(1);
+});
 it('cada lectura desde caché cuenta y un error inesperado no cuenta rechazo', async () => {
   const estado = await obtenerEstadoCuenta(pool, cache, identidad, ['CLIENTE'], cliente);
   const copia: CacheEstadoCuenta = { ...cache, leer: async () => estado };
