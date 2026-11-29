@@ -1,0 +1,33 @@
+# Guía — Spec 155 Interfaz rediseñada del operador y espacio de evaluación
+
+## Visión general
+Se escribe al validar (T10).
+
+## Tareas
+
+### T1 — Tokens grafito y menú separado de las herramientas · commit `155/T1`
+- Qué cambió:
+  - `panel/cliente/src/estilos/variables.css`: siete tokens nuevos, `--evaluacion`, `--evaluacion-hover`, `--evaluacion-texto`, `--evaluacion-suave`, `--evaluacion-regla`, `--evaluacion-activo` y `--evaluacion-activo-texto`, en el claro (`:root`) y en el oscuro (`:root[data-tema='oscuro']`). Tienen los mismos papeles que los `--lateral-*` de la 119, pero en gris grafito. Todavía nada los usa: la barra grafito llega en T2.
+  - `panel/cliente/src/logica/menu.ts`:
+    - `menuDe(rol)` devuelve solo el menú de la app. Ya no tiene el grupo «Herramientas», y el SERVICIO devuelve `[]`, porque su única pantalla, Otro módulo, es una herramienta.
+    - `herramientasDe(rol)` (nueva): para el SERVICIO, Otro módulo («Consultar estado de cuenta») y después Detalle técnico, M6 simulado y Demostración; para los otros tres roles, solo esas tres; sin sesión, `[]`.
+    - `esEvaluacion(pantalla)` (nueva): verdadera para las cuatro herramientas. Acepta también `raiz` y `no-encontrada`, porque T2 la llama con `ruta.pantalla`.
+    - `entradaDeEvaluacion(rol)` (nueva): la primera herramienta del rol. Es adonde va a llevar el acceso «Evaluación» de T2.
+  - `panel/cliente/src/componentes/menu-lateral.tsx`: arma la lista de grupos con `menuDe(rol)` y, solo en el modo de desarrollo, suma al final un grupo «Herramientas» con `herramientasDe(rol)`. Desaparece el filtro por título que tenía en la línea 75 para el modo real.
+- Por qué así:
+  - El plan pide separar la app de la evaluación (RNF-15.155.2) sin dejar ninguna pantalla sin enlace entre tareas. Por eso el grupo «Herramientas» sigue apareciendo en la barra de desarrollo hasta que T2 lo reemplace por el espacio grafito. Ya no sale de `menuDe`, sino de `herramientasDe`.
+  - En el modo real la barra queda igual que antes (RNF-12.155.1): `menuDe` no trae herramientas, y `herramientasDe` no se consulta. Antes se lograba filtrando el grupo por su título; ahora no hace falta filtrar nada.
+  - El SERVICIO pierde su grupo «Otro módulo». En desarrollo sigue viendo «Consultar estado de cuenta», primera del grupo «Herramientas», y su inicio sigue siendo `otro-modulo` (`rutas.ts:90`), que no cambia.
+  - Los grises: el fondo es un gris azulado oscuro en los dos temas, y el elemento activo es claro en el tema claro y medio en el oscuro, como la bordó. Los contrastes calculados son de 7,8:1 a 15:1, todos por encima de 4,5:1 (RNF-15.155.3).
+- Cómo se conecta: `MenuLateral` lo sigue montando `Marco` en los dos modos, con `rol`, `ruta` y `modoReal`. `inicioDe` y `permiteRutaReal` no cambian.
+- Tests:
+  - `pruebas/panel/unitarias/menu.test.ts`:
+    - Se reescriben cinco pruebas de la 072, la 083 y la 119 que esperaban herramientas en `menuDe`. Sus títulos nuevos son: «el CLIENTE ve su cuenta, empezando por Inicio (spec 119, T6), sin las herramientas (spec 155)»; «el OPERADOR ve los bloqueos; el SERVICIO, ningún grupo; el CONDUCTOR, el perfil (spec 155)»; «la pantalla de inicio de %s está en su menú o en sus herramientas, y «Ingresar» no»; «toda pantalla, salvo «Calificar» (se llega desde el historial), está en algún menú o en las herramientas de algún rol»; y «la «Demostración» está en las herramientas de los cuatro roles y no sin sesión (spec 072, T14; spec 155)».
+    - «ninguna etiqueta se repite» mira también dentro de las herramientas.
+    - Nuevas: ningún rol tiene «Herramientas» en `menuDe`; `herramientasDe` por rol y sin sesión; ninguna herramienta repite una pantalla del menú de la app; `esEvaluacion` para todas las pantallas, la raíz y una ruta no encontrada; `entradaDeEvaluacion` para los cuatro roles.
+  - `pruebas/panel/unitarias/otro-modulo.test.ts:23-31`: «Consultar estado de cuenta» está en `herramientasDe('SERVICIO')` y `menuDe('SERVICIO')` es `[]`.
+  - `pruebas/panel/unitarias/contraste.test.ts`: suma los pares de la barra grafito con los mismos papeles que la bordó. Exige 4,5:1 para el texto sobre el fondo y sobre el hover, para `--evaluacion-suave` sobre el fondo y para el texto del elemento activo; exige 3:1 para el texto como anillo de foco. `--evaluacion-regla` queda como decorativo.
+  - `npm test` (6213), `npm run panel:navegador` (298), `npm run front:keycloak` (5), lint y build en verde. Ninguna prueba de navegador dependía del grupo «Otro módulo» del SERVICIO.
+- Para mirar con atención:
+  - El grupo «Herramientas» que dibuja `menu-lateral.tsx` en desarrollo es provisorio. T2 lo reemplaza por el acceso «Evaluación» al pie y la variante grafito, y ahí desaparece ese título.
+  - `esEvaluacion` convierte `ruta.pantalla` a `Pantalla` para consultar el conjunto. Con `raiz` o `no-encontrada` el resultado es `false`, y la prueba lo cubre.

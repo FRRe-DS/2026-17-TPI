@@ -8,7 +8,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
 
 ## Espacio de evaluación
 
-- [ ] **T1. Tokens grafito y menú separado de las herramientas.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
+- [x] **T1. Tokens grafito y menú separado de las herramientas.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
   - Hecho cuando: `estilos/variables.css` define los siete tokens `--evaluacion-*` en claro y en oscuro, y `contraste.test.ts` comprueba al menos 4,5:1 entre el texto y el fondo de la barra, entre el texto secundario (`--evaluacion-suave`) y el fondo, y entre el elemento activo y su texto, en los dos temas.
     - `logica/menu.ts` exporta `menuDe` (sin «Herramientas»; el SERVICIO sin grupo), `herramientasDe` (`[]` sin sesión), `esEvaluacion` y `entradaDeEvaluacion`.
     - `menu.test.ts` lo comprueba para los cuatro roles, sin sesión y para todas las pantallas. Se reescriben con `menuDe` o `herramientasDe` sus cuatro pruebas que esperan herramientas en `menuDe`, nombradas por título en el plan (Pruebas): la del CLIENTE con las herramientas, la del OPERADOR, SERVICIO y CONDUCTOR, «toda pantalla … está en algún menú» y la de la «Demostración» de la 072/T14, más el `it.each(ROLES)` de la pantalla de inicio en su menú (líneas 51-54).

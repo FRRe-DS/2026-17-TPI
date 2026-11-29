@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { marcadaEn, menuDe } from '../logica/menu.js';
+import { herramientasDe, marcadaEn, menuDe, type GrupoDeMenu } from '../logica/menu.js';
 import { claveDeRuta, enlace, type Pantalla, type Rol, type Ruta } from '../rutas.js';
 import { IconoDeMenu } from './iconos-menu.js';
 import estilos from './menu-lateral.module.css';
@@ -19,6 +19,10 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
   // El menú abierto en el teléfono se cierra solo al cambiar de ruta, también con «atrás».
   const abierto = abiertoEn === claveDeRuta(ruta);
   const marcada = marcadaEn(ruta);
+  // Hasta que la T2 de la spec 155 arme el espacio de evaluación, en el modo de desarrollo las herramientas siguen al final de la
+  // barra, así ninguna pantalla queda sin enlace. En el modo real no aparecen (RNF-12.155.1).
+  const herramientas = modoReal ? [] : herramientasDe(rol);
+  const grupos: GrupoDeMenu[] = herramientas.length === 0 ? menuDe(rol) : [...menuDe(rol), { titulo: 'Herramientas', elementos: herramientas }];
 
   // Al pasar a 960 px o más (rotar el teléfono, agrandar la ventana) el menú desplegable se cierra: queda la barra lateral.
   useEffect(() => {
@@ -72,7 +76,7 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
         </button>
       </div>
       <nav id={idMenu} aria-label="Pantallas" className={abierto ? `${estilos.menu} ${estilos.abierto}` : estilos.menu}>
-        {menuDe(rol).filter(grupo => !modoReal || grupo.titulo !== 'Herramientas').map((grupo, indice) => (
+        {grupos.map((grupo, indice) => (
           <section key={grupo.titulo} className={estilos.seccion} aria-labelledby={`${idMenu}-${indice}`}>
             <h2 id={`${idMenu}-${indice}`} className={estilos.titulo}>
               {grupo.titulo}
