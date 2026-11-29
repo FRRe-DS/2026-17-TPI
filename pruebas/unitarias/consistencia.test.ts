@@ -232,9 +232,9 @@ describe('Dockerfile (RNF-04.1, RNF-04.2)', () => {
     expect(ejecucion.some((linea) => /^RUN\s.*\bnpm\s+ci\b.*--omit=dev\b/.test(linea))).toBe(true);
   });
 
-  it('corre con el usuario node y arranca con node dist/servidor.js en forma exec', () => {
+  it('corre con el usuario node y precarga la telemetría en forma exec', () => {
     expect(dockerfile.filter((linea) => /^USER\s/i.test(linea))).toEqual(['USER node']);
-    expect(dockerfile.at(-1)).toBe('CMD ["node", "dist/servidor.js"]');
+    expect(dockerfile.at(-1)).toBe('CMD ["node", "--import", "./dist/telemetria.js", "dist/servidor.js"]');
   });
 
   it('la imagen de ejecución lleva dist, contrato y migraciones', () => {
