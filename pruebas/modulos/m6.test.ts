@@ -476,15 +476,21 @@ describe('crearM6: el pedido de viajes a M6 y la lectura de su respuesta (007/T4
         encabezados: { 'Content-Type': 'application/problem+json', 'Retry-After': reintentarDespues },
       });
 
-      // Sin esto, las dos pruebas que siguen pasarían también si el simulado no mandara el Retry-After del 429 demorado.
-      it('el M6 simulado manda el 429 con su Retry-After aunque demore el cuerpo', async () => {
+      // Sin esto, las dos pruebas que siguen pasarían también si el simulado no mandara el Retry-After del 429 demorado, o si lo
+      // mandara junto con el cuerpo: entonces el intento se cortaría antes de recibir los encabezados y no se probaría el caso de
+      // T18, encabezados recibidos y cuerpo que no llega.
+      it('el M6 simulado manda el 429 con su Retry-After antes del cuerpo demorado', async () => {
         serv.responderCon(limiteDemorado('12'));
 
+        const inicio = performance.now();
         const respuesta = await fetch(serv.url);
+        const hastaLosEncabezados = performance.now() - inicio;
         await respuesta.body?.cancel();
 
         expect(respuesta.status).toBe(429);
         expect(respuesta.headers.get('retry-after')).toBe('12');
+        // `fetch` resuelve con los encabezados; si llegaran con el cuerpo, tardaría por lo menos la demora del cuerpo.
+        expect(hastaLosEncabezados).toBeLessThan(TIEMPO_MS * 4);
       });
 
       it('seguido de un 429 completo: 503 con el Retry-After del segundo y dos pedidos', async () => {

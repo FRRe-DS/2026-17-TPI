@@ -241,3 +241,9 @@ npm test && npm run contrato:test
 - Por qué así: son los hallazgos de la revisión independiente (subagente `reviewer`, veredicto APROBADO), todos opcionales.
 - Tests: `npm test` (6074), lint, `npm run contrato:test` (20/20 operaciones, 3558 casos sin fallas) y `spec-check` en verde. El revisor corrió además `pruebas/modulos/m6.test.ts` 24 veces, 18 de ellas de a 6 en paralelo para cargar la máquina: 142 de 142 en todas.
 - Para mirar con atención: la 007 queda `implementada` acá y no en la `fix/142`, que sigue con 008, 081, 071 y 107.
+
+### T18 (corrección tras la revisión de la PR #157) · commit `007/T18`
+- Qué cambió: en `pruebas/modulos/m6.test.ts`, la prueba de control (1) de T18 ahora mide cuánto tarda `fetch` en resolver y exige que sea menos que la demora del cuerpo (800 ms). Con eso vuelve a llamarse «… antes del cuerpo demorado», porque ahora sí comprueba el orden. `src/` no cambia.
+- Por qué así: lo marcó Codacy en la PR. Si el simulado mandara los encabezados junto con el cuerpo, por ejemplo sin `res.flushHeaders()`, las pruebas (2) y (3) seguirían en verde: el intento se cortaría antes de recibir los encabezados y no se probaría el caso de T18, que es encabezados recibidos y cuerpo que no llega. Fue la razón por la que V4 sacó «antes» del nombre.
+- Tests: con `res.flushHeaders()` comentado, la prueba (1) da rojo (824 ms contra 800). Con el simulado tal cual, `pruebas/modulos/m6.test.ts` da 142 de 142. `npm test`, lint y `spec-check` en verde.
+- Para mirar con atención: el límite es la demora del cuerpo y no el tiempo del intento (200 ms), para que la prueba no dependa de que la máquina conteste rápido (#136).
