@@ -1,13 +1,22 @@
 # Tareas — Spec 133 Telemetría OpenTelemetry hacia Grafana Cloud
 
-- [x] **T1. Instalar dependencias exactas de OpenTelemetry y agregar configuración/privacidad OTLP en `config.ts` y `logs.ts` con tests.** RNF-01.1, RNF-06, RNF-19
-  - Hecho cuando: `package.json` tiene versiones exactas sin `^`, `cargarConfig` valida `OTEL_EXPORTER_OTLP_ENDPOINT`, `secretosDeConfig` oculta `OTEL_EXPORTER_OTLP_HEADERS` y los tests unitarios pasan.
-
-- [x] **T2. Implementar `src/telemetria.ts` (OTLP/HTTP + auto-instrumentación + shutdown) e integrarlo en `src/servidor.ts` respetando logs Pino y comentarios.** RNF-16.1, RNF-16.2, RNF-16.3, RNF-14
-  - Hecho cuando: sin endpoint no inicializa SDK remoto, con endpoint inicia `NodeSDK`, no hay `console.log`/`console.error`, los comentarios originales de `servidor.ts` siguen presentes y los tests unitarios pasan.
-
-- [x] **T3. Instrumentar las tres métricas de dominio de M2 (`m2_bloqueos_creados_total`, `m2_estado_cuenta_consultas_total`, `m2_calificaciones_registradas_total`) con tests.** RNF-16.4
-  - Hecho cuando: `crearBloqueo`, `obtenerEstadoCuenta` y `calificarConductor` registran sus contadores sin alterar respuestas ni errores, cubierto por tests.
-
-- [x] **T4. Actualizar `docker-compose.yml` con variables OTLP opcionales, completar `guia.md` y ejecutar validación completa.** RNF-06, RNF-20
-  - Hecho cuando: `docker-compose.yml` pasa variables OTLP sin secretos ni servicios de monitoreo locales, `guia.md` documenta la configuración de Grafana Cloud y `npm test`, `npm run lint`, `npm run build` y `node scripts/spec-check.mjs` pasan en verde.
+- [ ] **T1. Configurar dependencias y secretos.** RNF-06.133.1, RNF-19.133.1
+  - Hecho cuando: lista exacta del plan instalada y pruebas/unitarias/telemetria.test.ts verifica secretos ocultos.
+- [ ] **T2. Acotar el cierre.** RNF-14.133.9, RNF-14.133.5
+  - Hecho cuando: pruebas/unitarias/telemetria.test.ts verifica timeout 800 ms y cierre SDK 1000 ms; salir espera antes de process.exit y descarta pendientes al vencer; total con drenaje HTTP de 8 s bajo 10 s.
+- [ ] **T3. Validar preload y hook ESM.** RNF-14.133.1, RNF-14.133.2, RNF-06.133.2
+  - Hecho cuando: pruebas/unitarias/orden-telemetria.test.ts verifica endpoint inválido antes del SDK, modo sin endpoint y hook antes del servicio.
+- [ ] **T4. Instrumentar Redis.** RNF-14.133.3, RNF-19.133.1
+  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP spans del proceso real y de la imagen con redis@6.3.1 sin claves/argumentos; incompatibilidad exige sdd-change.
+- [ ] **T5. Instrumentar HTTP y Fastify.** RNF-14.133.3, RNF-19.133.1
+  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen un pedido con plantilla de ruta y fetch saliente sin URL concreta ni encabezados.
+- [ ] **T6. Instrumentar PostgreSQL y runtime.** RNF-14.133.3, RNF-19.133.1
+  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen una consulta y métricas de heap, sin SQL ni valores.
+- [ ] **T7. Registrar bloqueos.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.10
+  - Hecho cuando: pruebas/integracion/telemetria.test.ts prueba con Postgres creación única, repetición/concurrencia, 422 por clave reutilizada, 4xx y exclusión 5xx, sin cambiar reglas.
+- [ ] **T8. Registrar consultas de estado.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.8
+  - Hecho cuando: pruebas/integracion/telemetria.test.ts verifica cada lectura exitosa incluso desde caché y rechazos 4xx, sin contar 5xx.
+- [ ] **T9. Registrar calificaciones.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.10
+  - Hecho cuando: pruebas/integracion/telemetria.test.ts prueba con Postgres creación única, repetición/concurrencia, 422 por clave reutilizada, 4xx y exclusión 5xx, sin cambiar reglas.
+- [ ] **T10. Integrar y validar.** RNF-20.133.1, RNF-06.133.1
+  - Hecho cuando: guía, Compose e imagen con preload; npm test (unitarias e integracion), lint, build y spec-check verdes; pruebas/integracion/telemetria-exportacion.test.ts compila dist, prueba el proceso y la imagen contra receptor OTLP/HTTP falso y comprueba parada con destino caído bajo 10 s.

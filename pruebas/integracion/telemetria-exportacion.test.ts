@@ -1,0 +1,154 @@
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { promisify } from 'node:util';
+import { GenericContainer, type StartedTestContainer } from 'testcontainers';
+import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { entorno, puertoLibre } from '../ayudas/arranque.js';
+
+let redis: StartedTestContainer;
+beforeAll(async () => {
+  execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json']);
+  redis = await new GenericContainer('redis:8.6.8-alpine').withExposedPorts(6379).start();
+}, 120000);
+afterAll(async () => { await redis?.stop(); });
+
+it('ESM real produce HTTP/Fastify, pg, Redis y heap; filtra datos antes de exportar', () => {
+  const programa = `
+import { register } from 'node:module';
+register('@opentelemetry/instrumentation/hook.mjs', import.meta.url);
+const { crearInstrumentaciones, limpiarSpan } = await import('./dist/telemetria.js');
+const { NodeSDK } = await import('@opentelemetry/sdk-node');
+const { InMemorySpanExporter, SimpleSpanProcessor } = await import('@opentelemetry/sdk-trace');
+const { InMemoryMetricExporter, PeriodicExportingMetricReader, AggregationTemporality } = await import('@opentelemetry/sdk-metrics');
+const trazas = new InMemorySpanExporter();
+const metricas = new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE);
+const lector = new PeriodicExportingMetricReader({ exporter: metricas });
+const exportador = { export: (spans, cb) => trazas.export(spans.map(limpiarSpan), cb), shutdown: async () => {} };
+const sdk = new NodeSDK({ autoDetectResources: false, spanProcessors: [new SimpleSpanProcessor({ exporter: exportador })],
+  metricReaders: [lector], instrumentations: crearInstrumentaciones() });
+sdk.start();
+const { default: Fastify } = await import('fastify');
+const { Client } = await import('pg');
+const { createClient } = await import('redis');
+const bd = new Client({ connectionString: process.env.PRUEBA_BD });
+await bd.connect();
+const redis = createClient({ url: process.env.PRUEBA_REDIS });
+await redis.connect();
+const app = Fastify();
+app.get('/clientes/:id', async () => {
+  await bd.query('SELECT $1::text', ['secreto-sql']);
+  await redis.set('m2:estado-cuenta:c:secreto-cliente:0', 'secreto-valor');
+  await redis.get('m2:estado-cuenta:c:secreto-cliente:0');
+  return { ok: true };
+});
+await app.listen({ port: 0, host: '127.0.0.1' });
+const puerto = app.server.address().port;
+await fetch('http://127.0.0.1:' + puerto + '/clientes/secreto-cliente?token=secreto-query', { headers: { Authorization: 'Bearer secreto-token' } });
+await app.close();
+await bd.end();
+await redis.quit();
+await lector.forceFlush();
+const spans = trazas.getFinishedSpans();
+const nombres = metricas.getMetrics().flatMap(r => r.scopeMetrics.flatMap(s => s.metrics.map(m => m.descriptor.name)));
+console.log(JSON.stringify({ scopes: [...new Set(spans.map(s => s.instrumentationScope.name))],
+  spans: spans.map(s => ({ name: s.name, attributes: s.attributes, events: s.events, status: s.status })), nombres }));
+await sdk.shutdown();
+`;
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('OTEL_')));
+  const salida = execFileSync(process.execPath, ['--input-type=module', '-e', programa], {
+    env: { ...env, PRUEBA_BD: inject('urlBd'), PRUEBA_REDIS: `redis://${redis.getHost()}:${redis.getMappedPort(6379)}` },
+    encoding: 'utf8', timeout: 20000,
+  });
+  const datos = JSON.parse(salida.trim()) as { scopes: string[]; spans: { attributes: Record<string, unknown> }[]; nombres: string[] };
+  expect(datos.scopes).toEqual(expect.arrayContaining(['@fastify/otel', '@opentelemetry/instrumentation-pg', '@opentelemetry/instrumentation-redis', '@opentelemetry/instrumentation-undici']));
+  expect(datos.spans.some(s => s.attributes['http.route'] === '/clientes/:id')).toBe(true);
+  expect(datos.nombres.some(n => n.includes('memory') || n.includes('heap'))).toBe(true);
+  expect(salida).not.toContain('secreto-');
+}, 30000);
+
+it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async (modo) => {
+  const mensajes: { ruta: string; cuerpo: string }[] = [];
+  const receptor = createServer((req, res) => {
+    const partes: Buffer[] = [];
+    req.on('data', (parte: Buffer) => partes.push(parte));
+    req.on('end', () => {
+      mensajes.push({ ruta: req.url ?? '', cuerpo: Buffer.concat(partes).toString('utf8') });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{}');
+    });
+  });
+  await new Promise<void>(resolve => receptor.listen(0, '0.0.0.0', resolve));
+  const puertoReceptor = (receptor.address() as AddressInfo).port;
+  const puertoApi = await puertoLibre();
+  const host = modo === 'imagen' ? 'host.docker.internal' : '127.0.0.1';
+  const bd = new URL(inject('urlBd'));
+  if (modo === 'imagen') bd.hostname = host;
+  const config = {
+    ...entorno(bd.toString(), puertoApi),
+    M2_URL_REDIS: `redis://${host}:${redis.getMappedPort(6379)}`,
+    OTEL_EXPORTER_OTLP_ENDPOINT: `http://${host}:${puertoReceptor}`,
+    OTEL_SERVICE_NAME: `prueba-${modo}`,
+    OTEL_BSP_SCHEDULE_DELAY: '500',
+  };
+  let contenedor: StartedTestContainer | undefined;
+  let proceso: ReturnType<typeof spawn> | undefined;
+  let salida = '';
+  try {
+    if (modo === 'imagen') {
+      await promisify(execFile)('docker', ['build', '-t', 'm2-telemetria-prueba:local', '.'], { timeout: 300000 });
+      contenedor = await new GenericContainer('m2-telemetria-prueba:local')
+        .withEnvironment(config as Record<string, string>)
+        .withExposedPorts(puertoApi)
+        .start();
+    } else {
+      const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('OTEL_')));
+      proceso = spawn(process.execPath, ['--import', './dist/telemetria.js', 'dist/servidor.js'], { env: { ...env, ...config } });
+      proceso.stdout?.on('data', (chunk: Buffer) => { salida += chunk.toString(); });
+      proceso.stderr?.on('data', (chunk: Buffer) => { salida += chunk.toString(); });
+    }
+    const puerto = contenedor ? contenedor.getMappedPort(puertoApi) : puertoApi;
+    const limite = Date.now() + 75000;
+    let sana = false;
+    while (Date.now() < limite && !sana) {
+      try { sana = (await fetch(`http://127.0.0.1:${puerto}/health`)).ok; } catch { /* Arrancando. */ }
+      if (!sana) await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    expect(sana, salida).toBe(true);
+    await fetch(`http://127.0.0.1:${puerto}/health?secreto-query=valor`, { headers: { authorization: 'Bearer secreto-token' } });
+    while (Date.now() < limite && (!mensajes.some(m => m.ruta === '/v1/traces') || !mensajes.some(m => m.ruta === '/v1/metrics'))) {
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    expect(mensajes.map(m => m.ruta)).toEqual(expect.arrayContaining(['/v1/traces', '/v1/metrics']));
+    for (const mensaje of mensajes) {
+      expect(() => JSON.parse(mensaje.cuerpo)).not.toThrow();
+      expect(mensaje.cuerpo).not.toContain('secreto-');
+    }
+    expect(mensajes.find(m => m.ruta === '/v1/traces')?.cuerpo).toContain('/health');
+  } finally {
+    if (contenedor) await contenedor.stop();
+    if (proceso && proceso.exitCode === null) {
+      proceso.kill();
+      await new Promise<void>(resolve => { proceso!.once('exit', () => resolve()); setTimeout(resolve, 3000); });
+    }
+    await new Promise<void>(resolve => receptor.close(() => resolve()));
+  }
+}, 360000);
+
+it('el SDK con destino caído se cierra dentro del presupuesto restante al drenaje HTTP', () => {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('OTEL_')));
+  const salida = execFileSync(process.execPath, ['--input-type=module', '-e', `
+const { inicializarTelemetria, obtenerMetricasModulo } = await import('./dist/telemetria.js');
+const cerrar = inicializarTelemetria();
+obtenerMetricasModulo().bloqueosCreados.add(1, { resultado: 'creado' });
+const inicio = performance.now();
+await new Promise(resolve => setTimeout(resolve, 8000));
+await cerrar();
+console.log('DURACION=' + (performance.now() - inicio));
+process.exit(0);
+`], { env: { ...env, OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:1', OTEL_METRIC_EXPORT_INTERVAL: '60000' },
+    encoding: 'utf8', timeout: 15000 });
+  const duracion = Number(salida.match(/DURACION=(\d+(?:\.\d+)?)/)?.[1]);
+  expect(duracion).toBeGreaterThanOrEqual(8000);
+  expect(duracion).toBeLessThan(10000);
+}, 20000);

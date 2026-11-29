@@ -89,7 +89,7 @@ const claveDeTokens: Regla<string> = {
 // La URL de otro módulo: http o https, con una dirección válida y sin usuario ni contraseña, que `fetch` rechaza copiando la
 // URL entera en su error, y ese error llegaría al log como causa del 503 (RNF-19). Se guarda sin la barra final, porque el
 // cliente le suma rutas que empiezan con una.
-const urlHttp: Regla<string> = {
+export const urlHttp: Regla<string> = {
   motivo: 'no es una URL http:// o https:// sin usuario ni contraseña',
   convertir: (texto) => {
     if (!/^https?:\/\//i.test(texto) || !URL.canParse(texto)) return undefined;

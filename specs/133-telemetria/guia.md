@@ -32,7 +32,7 @@
 - Por qué así: RNF-16.4 reemplaza métricas ajenas al módulo por contadores propios de M2 Clientes con resultado explícito (`creado`/`rechazado`, `exitosa`/`rechazada`, `creada`/`rechazada`).
 - Cómo se conecta: usan `obtenerMetricasModulo()` de `src/telemetria.ts` vía `@opentelemetry/api`.
 - Tests: `pruebas/unitarias/clientes.test.ts`, `pruebas/unitarias/calificaciones.test.ts` y `pruebas/unitarias/telemetria.test.ts`.
-- Para mirar con atención: si la operación falla antes o durante la transacción, el bloque `catch` registra el rechazo y relanza el error original sin alterarlo.
+- Para mirar con atención: el catch cuenta solo Problema 4xx y relanza el error original; 5xx no incrementan rechazo. Las creaciones se cuentan después del COMMIT únicamente si se ejecutó el alta, nunca al repetir su respuesta.
 
 ### T4 — Docker Compose y validación · commit `133/T4`
 - Qué cambió: `docker-compose.yml` reenvía `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` y `OTEL_SERVICE_NAME` al servicio `m2` sin secretos ni contenedores locales de monitoreo; se completó esta guía.
@@ -40,3 +40,16 @@
 - Cómo se conecta: `docker compose` interpola variables del entorno o `.env` hacia el contenedor `m2`.
 - Tests: `npm run lint`, `npm run build`, `vitest run --project unitarias` y `node scripts/spec-check.mjs`.
 - Para mirar con atención: nunca commitear `.env` con el token de Grafana Cloud.
+
+## Correcciones de revisión 6100395508
+
+- Preload real en Dockerfile con --import; validación urlHttp compartida antes del SDK y hook ESM antes de cargar el servicio.
+- Instrumentaciones explícitas del plan; @fastify/otel en registro automático y Redis obligatorio con serializador de solo comando.
+- Exportación limitada a 800 ms y cierre SDK limitado a 1000 ms. El callback salir de servidor.ts espera ese cierre antes de process.exit: con drenaje HTTP de 8 s, presupuesto total de 9 s.
+- limpiarSpan filtra nombre, atributos, recursos, eventos, links y descripciones; las vistas de métricas conservan resultado y atributos técnicos permitidos.
+- Sin cambios a restricciones, transacciones ni respuestas del dominio. La bandera local creada observa que se ejecutó el alta, y solo se usa después del COMMIT para sumar el contador.
+- pruebas/integracion/telemetria.test.ts: PostgreSQL real, concurrencia/idempotencia de bloqueos y calificaciones, rechazo 422 y lecturas de estado desde caché; errores inesperados no suman rechazo.
+- pruebas/integracion/telemetria-exportacion.test.ts: proceso ESM, Fastify real, fetch, PostgreSQL y Redis en contenedores, exportadores de memoria, plantilla de ruta, heap y privacidad. Comprueba cierre SDK con destino caído tras simular el presupuesto de drenaje HTTP (8 s).
+- Revisión 6100543400: receptor OTLP/HTTP falso verifica trazas y métricas JSON del servicio real con --import y de la imagen OCI. Compila dist antes de correr; comprueba /health y ausencia de valores centinela. El lector explícito usa 60 s por defecto, por eso ambas ejecuciones esperan una exportación periódica. La comprobación de Redis, PostgreSQL y heap por separado sigue usando instrumentaciones en proceso de prueba; falta verificar esos spans en el servicio y la imagen con tráfico de dominio.
+- Verificación: build, lint y spec-check pasan; 205 pruebas unitarias seleccionadas y pruebas nuevas de integración. npm test completo: 6005 pasan y 76 fallan (75 por rutas file URL del panel en Windows, una validación temporal de bloqueo del repositorio). No se corrigieron fuera de alcance.
+- Implementación local, sin commit ni push de estos ajustes mientras se revisa la spec.

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { limpiarSecretos, secretosDeConfig } from '../../src/logs.js';
-import { inicializarTelemetria, obtenerMetricasModulo } from '../../src/telemetria.js';
+import { cerrarConLimite, inicializarTelemetria, obtenerMetricasModulo } from '../../src/telemetria.js';
 
 describe('telemetría: privacidad de credenciales OTLP (spec 133, RNF-19)', () => {
   it('secretosDeConfig incluye la cabecera OTLP y el token para ocultarlos en logs', () => {
@@ -18,6 +18,23 @@ describe('telemetría: privacidad de credenciales OTLP (spec 133, RNF-19)', () =
 });
 
 describe('inicializarTelemetria (spec 133, RNF-16.2)', () => {
+  it('rechaza endpoint inválido antes del SDK sin revelar el valor', () => {
+    expect(() => inicializarTelemetria({ OTEL_EXPORTER_OTLP_ENDPOINT: 'ftp://secreto@destino' }))
+      .toThrow('OTEL_EXPORTER_OTLP_ENDPOINT: URL HTTP(S) sin credenciales requerida');
+  });
+  it('limita el cierre a 1000 ms aunque el SDK no termine', async () => {
+    vi.useFakeTimers();
+    try {
+      let termino = false;
+      const cierre = cerrarConLimite(() => new Promise<void>(() => {})).then(() => { termino = true; });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(termino).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await cierre;
+      expect(termino).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
   it('sin OTEL_EXPORTER_OTLP_ENDPOINT no inicializa SDK remoto y devuelve undefined', () => {
     expect(inicializarTelemetria({})).toBeUndefined();
     expect(inicializarTelemetria({ OTEL_EXPORTER_OTLP_ENDPOINT: '   ' })).toBeUndefined();

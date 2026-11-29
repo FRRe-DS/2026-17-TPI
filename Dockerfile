@@ -20,4 +20,4 @@ COPY --from=construccion /app/contrato ./contrato
 COPY migraciones ./migraciones
 USER node
 # Forma exec, para que la señal de parada llegue a Node (RNF-04.5).
-CMD ["node", "dist/servidor.js"]
+CMD ["node", "--import", "./dist/telemetria.js", "dist/servidor.js"]

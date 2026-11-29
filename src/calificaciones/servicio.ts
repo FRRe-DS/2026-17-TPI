@@ -1,3 +1,4 @@
+import { Problema } from '../errores.js';
 import { randomUUID } from 'node:crypto';
 import type { Identidad } from '../auth/tokens.js';
 import { buscarRespuesta, conIdempotencia, type RespuestaIdempotente, type SolicitudIdempotente } from '../bd/idempotencia.js';
@@ -64,7 +65,6 @@ export async function calificarConductor(
 
     const guardada = await buscarRespuesta(consultar, solicitud);
     if (guardada !== null) {
-      metricas.calificacionesRegistradas.add(1, { resultado: 'creada' });
       return guardada;
     }
     await exigirPerfil(consultar, cliente);
@@ -73,7 +73,6 @@ export async function calificarConductor(
       // corresponde su respuesta y no el 409.
       const confirmada = await buscarRespuesta(consultar, solicitud);
       if (confirmada !== null) {
-        metricas.calificacionesRegistradas.add(1, { resultado: 'creada' });
         return confirmada;
       }
       throw new CalificacionDuplicada();
@@ -85,6 +84,7 @@ export async function calificarConductor(
     if (viaje.conductorId === undefined) throw new ViajeNoCompletado();
     const { conductorId } = viaje;
 
+    let creada = false;
     const respuesta = await conIdempotencia(pool, solicitud, async (consultarEnTransaccion) => {
       const calificacion = await repositorio.crearCalificacion(consultarEnTransaccion, cliente, randomUUID(), {
         viajeId,
@@ -92,16 +92,17 @@ export async function calificarConductor(
         puntaje: datos.puntaje,
         ...(datos.comentario === undefined ? {} : { comentario: datos.comentario }),
       });
+      creada = true;
       return {
         estado: 201,
         ubicacion: `/api/v1/clientes/${cliente}/calificaciones/${calificacion.calificacionId}`,
         cuerpo: calificacion,
       };
     });
-    metricas.calificacionesRegistradas.add(1, { resultado: 'creada' });
+    if (creada) metricas.calificacionesRegistradas.add(1, { resultado: 'creada' });
     return respuesta;
   } catch (error) {
-    metricas.calificacionesRegistradas.add(1, { resultado: 'rechazada' });
+    if (error instanceof Problema && error.codigo >= 400 && error.codigo < 500) metricas.calificacionesRegistradas.add(1, { resultado: 'rechazada' });
     throw error;
   }
 }

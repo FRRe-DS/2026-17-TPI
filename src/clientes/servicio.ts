@@ -1,3 +1,4 @@
+import { Problema } from '../errores.js';
 import { randomUUID } from 'node:crypto';
 import type { Identidad } from '../auth/tokens.js';
 import { conIdempotencia, type RespuestaIdempotente } from '../bd/idempotencia.js';
@@ -155,7 +156,7 @@ export async function obtenerEstadoCuenta(
     metricas.consultasEstadoCuenta.add(1, { resultado: 'exitosa' });
     return estado;
   } catch (error) {
-    metricas.consultasEstadoCuenta.add(1, { resultado: 'rechazada' });
+    if (error instanceof Problema && error.codigo >= 400 && error.codigo < 500) metricas.consultasEstadoCuenta.add(1, { resultado: 'rechazada' });
     throw error;
   }
 }
@@ -189,18 +190,20 @@ export async function crearBloqueo(
       clave,
       huella: { cuerpo: datos, ruta: { clienteId: cliente } },
     };
+    let creada = false;
     const respuesta = await conIdempotencia(pool, solicitud, async (consultar) => {
       const bloqueo = await repositorio.crearBloqueo(consultar, cliente, randomUUID(), enUtc, identidad.sub);
+      creada = true;
       return { estado: 201, ubicacion: `/api/v1/clientes/${cliente}/bloqueos/${bloqueo.bloqueoId}`, cuerpo: bloqueo };
     });
     // `conIdempotencia` vuelve después del COMMIT: la base ya confirmó. Un error (404, 422) sale antes y no toca la copia
     // (RF-2.6.6.2). Una repetición de la misma clave también invalida: no hace daño, y cubre el caso de que la primera haya
     // confirmado sin llegar a invalidar.
     await cache.invalidar(cliente);
-    metricas.bloqueosCreados.add(1, { resultado: 'creado' });
+    if (creada) metricas.bloqueosCreados.add(1, { resultado: 'creado' });
     return respuesta;
   } catch (error) {
-    metricas.bloqueosCreados.add(1, { resultado: 'rechazado' });
+    if (error instanceof Problema && error.codigo >= 400 && error.codigo < 500) metricas.bloqueosCreados.add(1, { resultado: 'rechazado' });
     throw error;
   }
 }
