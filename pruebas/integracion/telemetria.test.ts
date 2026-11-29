@@ -59,6 +59,17 @@ it('bloqueos cuentan 404 de negocio, pero no errores de infraestructura', async 
     .rejects.toThrow('Infraestructura');
   expect(contadores.bloqueosCreados.add).toHaveBeenCalledTimes(1);
 });
+it('calificaciones cuentan 404 de negocio, pero no errores de infraestructura', async () => {
+  const m6: M6 = { listarViajes: vi.fn(), obtenerViaje: async () => null };
+  const datos = { viajeId: randomUUID(), puntaje: 5 };
+  await expect(calificarConductor(pool, m6, identidad, ['CLIENTE'], cliente, randomUUID(), datos, 'prueba'))
+    .rejects.toMatchObject({ codigo: 404 });
+  expect(contadores.calificacionesRegistradas.add).toHaveBeenCalledWith(1, { resultado: 'rechazada' });
+  const caida: M6 = { ...m6, obtenerViaje: async () => { throw new Error('Infraestructura'); } };
+  await expect(calificarConductor(pool, caida, identidad, ['CLIENTE'], cliente, randomUUID(), datos, 'prueba'))
+    .rejects.toThrow('Infraestructura');
+  expect(contadores.calificacionesRegistradas.add).toHaveBeenCalledTimes(1);
+});
 it('cada lectura desde caché cuenta y un error inesperado no cuenta rechazo', async () => {
   const estado = await obtenerEstadoCuenta(pool, cache, identidad, ['CLIENTE'], cliente);
   const copia: CacheEstadoCuenta = { ...cache, leer: async () => estado };
