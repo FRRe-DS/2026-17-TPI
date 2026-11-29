@@ -1,7 +1,57 @@
 # Guía — Spec 119 Interfaz rediseñada del cliente
 
 ## Visión general
-Se escribe al validar (T10).
+- **Qué se construyó.** La parte del cliente del panel cambia de «Verde ciudad» a la identidad bordó y marfil de la maqueta de #119. Suma un Inicio, que pasa a ser la entrada del cliente, y un marco con barra lateral, menú para el teléfono y selector de tema claro u oscuro. Antes de perder lo escrito en un formulario, la app pregunta. Las operaciones, las validaciones y M2 no cambian: todo el trabajo está en `panel/` y en sus pruebas.
+- **Recorrido: el cliente abre el panel con sesión.**
+  1. `main.tsx` llama a `iniciarTema` (`hooks/usar-tema.ts`). Esa función lee `panel.tema` con `leerTema` (`logica/tema.ts`) y pone `data-tema` en `<html>` antes del primer render.
+  2. `App` (`app.tsx`, modo de desarrollo) o `AppReal` (`app-real.tsx`, Keycloak) resuelven el hash con `usarRuta`, que llama a `resolver` (`rutas.ts`). La raíz lleva a `inicioDe('CLIENTE')`, que es `inicio`.
+  3. `Marco` (`componentes/marco.tsx`) dibuja tres partes:
+     - `MenuLateral`, con las secciones, sus íconos y `SelectorTema`.
+     - `Encabezado`, con las iniciales y el nombre que publica `perfilActual`.
+     - `GuardiaDeNavegacion`.
+  4. `Inicio` (`pantallas/inicio.tsx`) pide el perfil a través de `cargasDeInicio(api, sub)` (`logica/inicio.ts`). `api.obtenerCliente` hace `GET /api/v1/clientes/{id}`, y el servidor del panel lo reenvía a M2 (`panel/servidor/proxy.ts`). Con un `404` dibuja `SinPerfil` y no pide nada más.
+  5. Con perfil, `CargasDeInicio` pide a la vez `obtenerEstadoCuenta` y `listarHistorialViajes` con `size=5`, cada uno con su `usarCarga`. `SeccionesDeInicio` dibuja la franja de estado, «Últimos viajes» (con la `FilaDeViaje` de Mis viajes) y «Tu cuenta». Si M6 no contesta, solo la sección de viajes muestra el `503` con su `Retry-After`.
+  6. Supongamos que la persona escribe en un formulario y toca el menú, «atrás» o «Cerrar sesión». `GuardiaDeNavegacion` frena la salida y abre «Hay cambios sin guardar», con el estado de `logica/guardia.ts`. Si confirma, la guardia no borra las marcas: deja un pase de un solo uso para el cambio de dirección que provoca la acción. Así, un formulario que sigue montado vuelve a preguntar en la salida siguiente.
+- **Mapa** (archivos de `panel/cliente/src/` salvo que se diga otra cosa):
+
+  | Archivo | Responsabilidad | Requisito |
+  |---|---|---|
+  | `estilos/variables.css`, `logica/tema.ts`, `hooks/usar-tema.ts`, `componentes/selector-tema.tsx` | Paleta, tema por `data-tema` y elección guardada | RNF-15.83.1, RNF-15.119.2 |
+  | `tipografia/`, `estilos/tipografia.css` | Inter servida por el panel, con su OFL | RNF-15.119.3, RNF-15.119.6 |
+  | `componentes/menu-lateral.tsx`, `componentes/iconos-menu.tsx`, `logica/menu.ts` | Barra lateral y menú del teléfono | RNF-15.119.1 |
+  | `componentes/encabezado.tsx`, `logica/iniciales.ts`, `logica/perfil-actual.ts` | Iniciales, nombre y selector de espacio | RNF-15.119.7 |
+  | `logica/inicio.ts`, `pantallas/inicio.tsx`, `componentes/marca-de-icono.tsx` | Inicio | RF-2.1.83.4, RF-2.1.119.3, RF-2.4.83.2 |
+  | `rutas.ts`, `logica/permisos-reales.ts` | Inicio como entrada, en los dos modos | RF-2.1.119.2 |
+  | `logica/guardia.ts`, `hooks/usar-guardia.ts`, `componentes/guardia-de-navegacion.tsx` | Aviso de cambios sin guardar | RF-2.1.83.5, RNF-15.119.4 |
+  | Las pantallas de la cuenta en `pantallas/`, y `componentes/titulo.tsx` | El diseño nuevo sin cambiar operaciones ni validaciones | RF-2.1.119.1, de RF-2.2.83.1 a RF-2.6.83.1 |
+  | `pruebas/panel/navegador/rediseno.test.ts` | Cuatro anchos, dos temas, axe, la fuente y lo que se guarda | RNF-07.119.1, RNF-15.119.8, RNF-19.119.1 |
+  | `pruebas/front-keycloak/navegador.ts` (`medirEnAnchosYTemas`) | Lo mismo para el primer perfil y el encabezado de doble rol, que solo existen en el modo real | RNF-07.119.1, RF-2.1.119.1 |
+  | `panel/DESIGN.md`, `panel/PRODUCT.md` | La identidad, documentada | RNF-20.119.1 |
+
+- **Decisiones clave** (spec y plan, Decisiones):
+  - La maqueta es una referencia adaptada. Lo que M2 no entrega no se muestra: ni fechas ni puntajes en los viajes. Se descartó copiarla exacta, que pedía cambiar el contrato.
+  - El tema va por el atributo `data-tema` y no por `prefers-color-scheme`. Así hay un solo bloque oscuro, que vale tanto para el sistema como para la elección.
+  - La fuente se copió al panel con `npm pack`, sin paquete npm (RNF-02.119.1). Se descartó seguir con `system-ui`.
+  - En el teléfono hay un menú desplegable y no una barra inferior.
+  - Un formulario cuenta como «sucio» cuando lo escrito difiere de lo cargado, no cuando habría algo para mandar a M2 (T7).
+  - Sin perfil, Inicio explica cómo crearlo y muestra el `404`, por decisión de Lautaro (T5).
+- **Conceptos.**
+  - `useSyncExternalStore`: el tema, el nombre del encabezado y la guardia viven fuera de React y avisan a quien los mira.
+  - Fase de captura: la guardia oye el clic y el `hashchange` antes que el resto, y `stopImmediatePropagation` evita que `usarRuta` cambie de pantalla.
+  - Pase de un solo uso: lo deja la acción confirmada y lo consume el primer `hashchange`, que solo pasa sin preguntar si va a ese destino.
+  - `font-display: swap` y `unicode-range` en `@font-face`.
+  - axe-core y el impacto de cada violación (`serious`, `critical`).
+- **Cómo probarlo.**
+  1. Levantar todo con `docker compose --profile panel up -d --build --wait`.
+  2. Abrir `http://localhost:8083` y tocar «Entrar como cliente nuevo»: se entra a Inicio.
+  3. Para ver que el servidor sirve la ruta: `curl -sI http://localhost:8083/inicio` responde `200` con `text/html`.
+  4. Pruebas: `npm test`, `npm run panel:navegador` y `npm run front:keycloak`.
+- **Preguntas de comprobación.**
+  1. ¿Por qué Inicio no pide el estado de cuenta ni los viajes cuando el perfil da `404`, y dónde se ve en el código?
+  2. ¿Qué pasa si `localStorage` tira error al guardar el tema?
+  3. ¿Por qué la guardia escucha `hashchange` en fase de captura, y por qué confirmar deja un pase en vez de borrar las marcas?
+  4. ¿Por qué Inicio y Mis viajes muestran «Calificado» sin puntaje?
+  5. ¿Qué prueba demuestra que, si falta la fuente propia, el diseño no se rompe?
 
 ## Tareas
 
