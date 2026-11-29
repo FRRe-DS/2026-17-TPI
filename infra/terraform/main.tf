@@ -95,13 +95,13 @@ resource "azurerm_container_app_environment" "m2" {
 
 # Secretos aleatorios generados para las cuentas de servicio del realm en la nube (nunca usa los secretos del repositorio público)
 resource "random_password" "keycloak_client_secrets" {
-    for_each = toset([
-          for c in local.realm_base.clients : c.clientId
-              if try(c.secret, null) != null
-    ])
+  for_each = toset([
+    for c in local.realm_base.clients : c.clientId
+    if try(c.secret, null) != null
+  ])
 
-      length  = 32
-        special = false
+  length  = 32
+  special = false
 }
 
 locals {
