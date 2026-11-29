@@ -78,7 +78,7 @@ Todo cambio nace de un issue de GitHub; `NNN` es su número con tres dígitos (e
 `main` está protegida en GitHub:
 - Nadie pushea a `main`: todo entra por PR.
 - Para mergear hacen falta los checks `specs`, `contrato`, `build-test` y `contract-test` en verde, y todas las conversaciones del PR resueltas.
-- También hace falta una aprobación. Los PR los aprueba el integrador (@sandobaitt), y los del integrador, el suplente (@agustinpagno).
+- También hace falta una aprobación. Los PR los aprueba el integrador (@sandobaitt), y los del integrador, uno de los suplentes (@agustinpagno o @Emilicake). GitHub deja aprobar cualquier PR a los tres porque figuran en `CODEOWNERS`, pero los suplentes solo aprueban los del integrador.
 - Si agregas commits después de la aprobación, se cae y hay que pedirla de nuevo.
 - Se mergea con merge commit o con rebase. Squash está desactivado porque mezcla los commits de cada tarea. La rama se borra sola al mergear.
 - El merge del PR de spec es la aprobación de la spec: antes de ese merge no se escribe código.

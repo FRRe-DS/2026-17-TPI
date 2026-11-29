@@ -27,7 +27,7 @@ Si dos fuentes se contradicen, para y pregunta.
 - Implementación: rama `impl/NNN-slug` desde `main`, una tarea por commit `NNN/Tn: …`, validación `NNN/V: …`. PR "Impl NNN: …".
 - Cambio chico sin requisito nuevo: rama `fix/NNN-slug`, commit `NNN: …`, guía en `docs/guias/NNN-slug.md`. PR "Fix NNN: …".
 - Contrato: rama `contrato/NNN-slug`, con ADR. Nunca desde otra rama.
-- Nadie pushea a `main`. Toda PR la aprueba el integrador (@sandobaitt); las suyas, el suplente (@agustinpagno). Antes de cada PR: `node scripts/spec-check.mjs --rama <rama> --base origin/main`.
+- Nadie pushea a `main`. Toda PR la aprueba el integrador (@sandobaitt); las suyas, uno de los suplentes (@agustinpagno o @Emilicake). Antes de cada PR: `node scripts/spec-check.mjs --rama <rama> --base origin/main`.
 - Una vez por clon: `git config core.hooksPath .githooks` (el hook bloquea el push a `main` y valida la rama).
 - Una spec por rama. No toques archivos de otra spec en curso sin avisar en su issue.
 
