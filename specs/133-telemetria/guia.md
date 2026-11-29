@@ -9,6 +9,12 @@
 
 ## Tareas
 
+Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su numeración no coincide con las diez tareas aprobadas. La trazabilidad con el plan aprobado comienza aquí:
+
+### T1 aprobada — Dependencias y secretos
+- `de22813` incorporó la configuración y el ocultamiento de secretos; `ca44c48` ajustó la lista de dependencias a la spec aprobada.
+- La lista y las versiones de `package.json` coinciden con el plan. `pruebas/unitarias/telemetria.test.ts` verifica que se oculten la cabecera OTLP y el token; `pruebas/unitarias/config.test.ts` cubre la configuración. Ejecutadas juntas: 204 pruebas aprobadas.
+
 ### Corrección del orden de arranque
 - `servidor.ts` carga `arranque.ts` después de iniciar OpenTelemetry: así los contadores de los servicios se crean con el proveedor activo.
 - `pruebas/unitarias/orden-telemetria.test.ts` comprueba ese orden. Sin endpoint la telemetría sigue desactivada.

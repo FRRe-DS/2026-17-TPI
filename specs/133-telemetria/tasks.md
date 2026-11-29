@@ -1,6 +1,6 @@
 # Tareas — Spec 133 Telemetría OpenTelemetry hacia Grafana Cloud
 
-- [ ] **T1. Configurar dependencias y secretos.** RNF-06.133.1, RNF-19.133.1
+- [x] **T1. Configurar dependencias y secretos.** RNF-06.133.1, RNF-19.133.1
   - Hecho cuando: lista exacta del plan instalada y pruebas/unitarias/telemetria.test.ts verifica secretos ocultos.
 - [ ] **T2. Acotar el cierre.** RNF-14.133.9, RNF-14.133.5
   - Hecho cuando: pruebas/unitarias/telemetria.test.ts verifica timeout 800 ms y cierre SDK 1000 ms; salir espera antes de process.exit y descarta pendientes al vencer; total con drenaje HTTP de 8 s bajo 10 s.
