@@ -1,6 +1,6 @@
 # Spec 133 — Telemetría OpenTelemetry hacia Grafana Cloud
 
-Estado: aprobada
+Estado: implementada
 Issue: #133
 Etapa: TP3
 Responsable: @chrgomez y @adrinikcevich
