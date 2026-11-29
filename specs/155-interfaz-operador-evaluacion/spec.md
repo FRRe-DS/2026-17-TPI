@@ -28,16 +28,19 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 - RF-2.6.83.2: CUANDO un OPERADOR consulta un UUID, EL SISTEMA muestra los datos permitidos del cliente y sus bloqueos, permite crear o levantar bloqueos con confirmación y motivo, y actualiza el estado mostrado tras una operación exitosa.
 - RF-2.6.155.1: CUANDO un OPERADOR consulta un UUID, EL SISTEMA muestra en la ficha el `nombre` y el `apellido` que devuelve `obtenerCliente`, el estado de cuenta de `obtenerEstadoCuenta` y el historial paginado de `listarBloqueos`, y no muestra teléfono, fecha de nacimiento, direcciones, preferencias ni viajes.
 - RF-2.6.155.2: SI `obtenerCliente` falla y `obtenerEstadoCuenta` responde, ENTONCES EL SISTEMA muestra la ficha sin el nombre, con el error y «Reintentar» en su lugar, y sigue permitiendo operar sobre los bloqueos.
-- RF-2.6.155.3: CUANDO el OPERADOR completa el formulario de bloqueo y elige «Bloquear», EL SISTEMA abre un diálogo con el nombre del cliente (o su UUID si no se pudo obtener), el motivo y la fecha de fin o «hasta que se levante», y llama a `crearBloqueo` solo si confirma, con la `Idempotency-Key` del formulario.
+- RF-2.6.155.3: CUANDO el OPERADOR completa el formulario de bloqueo y elige «Bloquear», EL SISTEMA abre un diálogo con el nombre del cliente (o su UUID si no se pudo obtener), el motivo y la fecha de fin o «hasta que se levante», y llama a `crearBloqueo` solo si confirma, con la `Idempotency-Key` del formulario. El diálogo muestra el nombre y el apellido completos, con salto de línea, sin recortarlos.
 - RF-2.6.155.4: CUANDO el OPERADOR elige «Levantar» en un bloqueo vigente, EL SISTEMA abre un diálogo con el motivo del bloqueo y un campo para el motivo del levantamiento, y llama a `levantarBloqueo` solo si confirma con un motivo válido.
 - RF-2.6.155.5: SI el OPERADOR cancela uno de los diálogos de RF-2.6.155.3 o RF-2.6.155.4, ENTONCES EL SISTEMA no llama a M2 y conserva lo escrito en el formulario de bloqueo.
-- RF-2.6.155.6: SI M2 rechaza un bloqueo o un levantamiento (`400`, `404`, `409` de bloqueo ya levantado, `422` o `503`), ENTONCES EL SISTEMA lo muestra en el diálogo con el mensaje de M2, nunca informa éxito y, ante `409`, vuelve a pedir el estado y los bloqueos.
+- RF-2.6.155.6: SI M2 rechaza un bloqueo (`400`, `404`, `422` o `503`), ENTONCES EL SISTEMA lo muestra en el diálogo con el mensaje de M2 y nunca informa éxito.
+- RF-2.6.155.7: SI M2 rechaza un levantamiento (`400`, `404`, `409` de bloqueo ya levantado o `503`), ENTONCES EL SISTEMA lo muestra en el diálogo con el mensaje de M2, nunca informa éxito y, ante `404` o `409`, vuelve a pedir el estado y los bloqueos.
+- RF-2.6.155.8: SI `crearBloqueo` falla con una respuesta de M2, ENTONCES EL SISTEMA descarta la `Idempotency-Key`, porque M2 no guardó nada, y usa una nueva en el próximo envío, aunque el OPERADOR haya cambiado el motivo o la fecha.
+- RF-2.6.155.9: SI `crearBloqueo` queda sin respuesta (tiempo agotado o sin conexión), ENTONCES EL SISTEMA conserva la `Idempotency-Key` y el diálogo ofrece solo «Reintentar» con los mismos datos, sin dejar cambiarlos, porque M2 pudo haber registrado el bloqueo (RNF-08).
 
 ## Requisitos no funcionales
 - RNF-02.155.1: EL SISTEMA cambia solo el panel (`panel/`): no modifica `contrato/`, `src/` ni `migraciones/`, y no agrega paquetes npm.
-- RNF-07.155.1: EL SISTEMA verifica esta spec con pruebas unitarias de su lógica, pruebas de integración de la pantalla del operador y del espacio de evaluación, y pruebas de navegador en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, sin desplazamiento horizontal ni violaciones serias o críticas de axe en Operador, Detalle técnico, Otro módulo, M6 simulado y Demostración; las pruebas de las specs 071, 072, 083 y 119 siguen en verde.
-- RNF-12.155.1: MIENTRAS el panel funciona en modo real, EL SISTEMA no muestra el acceso «Evaluación» ni registra las rutas de Otro módulo, M6 simulado y Demostración (RNF-12.83.7 de la spec 083); Detalle técnico sigue disponible como lo dejó la 083.
-- RNF-15.155.1: EL SISTEMA aplica a la pantalla del operador la barra lateral bordó, el encabezado y los componentes de la spec 119, con el aviso de cambios sin guardar (RNF-15.119.4) en el formulario de bloqueo y en el diálogo de levantamiento.
+- RNF-07.155.1: EL SISTEMA verifica esta spec con pruebas unitarias de su lógica, pruebas de integración de la pantalla del operador y del espacio de evaluación, y pruebas de navegador en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, sin desplazamiento horizontal, con controles de al menos 44 px y sin violaciones serias o críticas de axe en Operador, Detalle técnico, Otro módulo, M6 simulado y Demostración; las pruebas de las specs 071, 072, 083 y 119 siguen en verde.
+- RNF-12.155.1: MIENTRAS el panel funciona en modo real, EL SISTEMA no muestra el acceso «Evaluación» ni registra las rutas de Otro módulo, M6 simulado y Demostración, que siguen solo en el proceso de desarrollo (RNF-12.83.7 de la spec 083); Detalle técnico queda como hoy, un elemento al pie de la barra lateral de la app.
+- RNF-15.155.1: EL SISTEMA aplica a la pantalla del operador la barra lateral bordó, el encabezado y los componentes de la spec 119, con el aviso de cambios sin guardar (RNF-15.119.4) en el formulario de bloqueo y en el diálogo de levantamiento. Los diálogos de bloqueo y levantamiento se usan con teclado como el de eliminar direcciones: el foco entra al diálogo, Escape cancela y el foco vuelve al botón que lo abrió.
 - RNF-15.155.2: MIENTRAS el panel funciona en modo de desarrollo, EL SISTEMA muestra al pie de la barra lateral un acceso «Evaluación» que abre un espacio con su propia barra lateral en gris grafito, la etiqueta «Evaluación», las herramientas que corresponden a la identidad simulada y un enlace «Volver a la app».
 - RNF-15.155.3: EL SISTEMA mantiene en el espacio de evaluación el selector de tema, el menú del teléfono de RNF-15.119.1 y un contraste de texto de al menos 4,5:1 en claro y oscuro.
 - RNF-19.155.1: EL SISTEMA no pone en la URL el UUID consultado por el operador ni datos del cliente, y no muestra en la ficha datos personales que no sean el nombre y el apellido.
@@ -51,10 +54,12 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 ## Casos límite
 - El UUID no corresponde a ningún cliente: `obtenerCliente` y `obtenerEstadoCuenta` responden `404`; la ficha dice «No hay un cliente con ese UUID.» y no ofrece bloquear, como hoy.
 - `obtenerCliente` falla pero el estado y los bloqueos cargan: la ficha muestra el UUID en lugar del nombre, con «Reintentar», y el diálogo de bloqueo nombra al cliente por su UUID (RF-2.6.155.2, RF-2.6.155.3).
-- Nombre y apellido de 100 caracteres cada uno: la ficha y el diálogo los recortan con puntos suspensivos, con el nombre completo disponible para lectores de pantalla, sin desbordar a 360 píxeles.
+- Nombre y apellido de 100 caracteres cada uno: la ficha los recorta con puntos suspensivos, con el nombre completo disponible para lectores de pantalla; el diálogo los muestra completos con salto de línea (RF-2.6.155.3). Ninguno desborda a 360 píxeles.
 - Motivo de 500 caracteres en el resumen del diálogo: se muestra completo con salto de línea, sin desbordar.
-- Dos operadores levantan el mismo bloqueo: el segundo recibe `409`; el diálogo lo dice y la lista se actualiza (RF-2.6.155.6).
-- El operador confirma un bloqueo, M2 no responde y reintenta: se reutiliza la misma `Idempotency-Key`, como hoy, y queda un solo bloqueo.
+- Dos operadores levantan el mismo bloqueo: el segundo recibe `409`; el diálogo lo dice y la lista se actualiza (RF-2.6.155.7).
+- El operador confirma un bloqueo, M2 no responde y reintenta: se reutiliza la misma `Idempotency-Key` con los mismos datos y queda un solo bloqueo (RF-2.6.155.9).
+- M2 rechaza un bloqueo (por ejemplo, `400` por una fecha inválida), el operador corrige la fecha y vuelve a confirmar: va con una `Idempotency-Key` nueva y M2 no responde `422` (RF-2.6.155.8).
+- La sesión vence con un diálogo abierto (`401`): se maneja como hoy en la spec 083 y nunca se informa éxito.
 - Cuenta sin bloqueos vigentes: se ofrece bloquear y la lista muestra el historial (o «Este cliente nunca tuvo bloqueos.», como hoy).
 - El operador escribió un motivo y navega a otra sección: se aplica el aviso de cambios sin guardar de la 119.
 - Identidad simulada SERVICIO: entra directo al espacio de evaluación, en Otro módulo, porque es su única pantalla; «Volver a la app» no aparece porque no tiene pantallas de app.
@@ -72,6 +77,7 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 - La pantalla del operador muestra nombre, apellido, estado y bloqueos, y bloquear y levantar pasan por un diálogo con resumen; cancelar no llama a M2.
 - En el modo de desarrollo, «Evaluación» abre su espacio grafito con las herramientas según la identidad y «Volver a la app»; en el modo real no aparece.
 - Las pruebas de navegador pasan en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, para Operador y las cuatro herramientas.
+- Corregir un bloqueo rechazado no da `422`, y reintentar uno sin respuesta no lo duplica.
 - `npm test`, `npm run panel:navegador`, `npm run front:keycloak`, lint, build y `node scripts/spec-check.mjs` en verde, incluidas las pruebas de las specs 071, 072, 083 y 119.
 - `panel/DESIGN.md` y `panel/PRODUCT.md` describen el operador y el espacio de evaluación.
 
@@ -81,6 +87,9 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 - El espacio de evaluación es aparte, con barra lateral grafito y acceso «Evaluación» al pie de la barra de la app, como en la maqueta de #119. Decidido por Lautaro el 2026-11-28: separa lo interno de la app, como pide el issue y como separó la 083. Alternativa descartada: mantener el grupo «Herramientas» en el mismo menú.
 - Las herramientas siguen dependiendo de la identidad simulada, como hoy: Otro módulo necesita el rol SERVICIO y M6 simulado carga los viajes del cliente de la sesión. Cambiar eso sería cambiar qué hacen, y queda fuera de alcance.
 - El UUID consultado sigue en el estado de la pantalla y no en la URL, como hoy (RNF-19.155.1).
+- Cuando un bloqueo falla con respuesta de M2, la `Idempotency-Key` se renueva; cuando queda sin respuesta, se conserva y solo se puede reintentar con los mismos datos. Decidido por Lautaro el 2026-11-29: con respuesta, M2 no guardó nada y conservar la clave haría que una corrección diera `422`; sin respuesta, M2 pudo guardarlo y una clave nueva podría duplicarlo. Alternativa descartada: conservar siempre la clave, como hoy.
+- El diálogo muestra el nombre completo, con salto de línea, y solo la ficha lo recorta. Decidido por Lautaro el 2026-11-29: el diálogo existe para confirmar que es la persona correcta (HU-1), y un nombre recortado puede esconder la diferencia.
+- En el modo real, Detalle técnico queda como hoy, un elemento al pie de la barra lateral de la app, sin espacio de evaluación. Decidido por Lautaro el 2026-11-29: no tiene sentido un espacio aparte con una sola herramienta.
 - Las reglas nuevas llevan `.155.`; RF-2.6.83.2 se conserva tal como lo dejó la división del PR #118.
 
 ## Dudas abiertas
