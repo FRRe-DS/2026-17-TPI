@@ -138,7 +138,7 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
       headers: { authorization: autorizacion },
     });
     expect(historial.status).toBe(200);
-    while (Date.now() < limite && (!mensajes.some(m => m.ruta === '/v1/traces') || !mensajes.some(m => m.ruta === '/v1/metrics'))) {
+    while (Date.now() < limite && (!mensajes.some(m => m.ruta === '/v1/traces' && m.cuerpo.includes('/health')) || !mensajes.some(m => m.ruta === '/v1/metrics'))) {
       await new Promise(resolve => setTimeout(resolve, 200));
     }
     expect(mensajes.map(m => m.ruta)).toEqual(expect.arrayContaining(['/v1/traces', '/v1/metrics']));
@@ -146,8 +146,8 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
       expect(() => JSON.parse(mensaje.cuerpo)).not.toThrow();
       expect(mensaje.cuerpo).not.toContain('secreto-');
     }
-    expect(mensajes.find(m => m.ruta === '/v1/traces')?.cuerpo).toContain('/health');
     const trazas = mensajes.filter(m => m.ruta === '/v1/traces').map(m => m.cuerpo).join(' ');
+    expect(trazas).toContain('/health');
     expect(trazas).toContain('@opentelemetry/instrumentation-redis');
     expect(trazas).toContain('@opentelemetry/instrumentation-pg');
     expect(trazas).toContain('@opentelemetry/instrumentation-undici');

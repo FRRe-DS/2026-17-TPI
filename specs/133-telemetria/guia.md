@@ -42,6 +42,7 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 ### T5 aprobada — HTTP y Fastify
 - `ca44c48` incorporó la instrumentación y el filtro. Esta tarea añadió una consulta de historial contra M6 simulado en el proceso y la imagen.
 - `pruebas/integracion/telemetria-exportacion.test.ts`: 4 pruebas aprobadas; verifica la plantilla de ruta, el span de Undici y que no aparezcan el identificador ni la autorización de prueba.
+- En WSL se detectó que el primer lote puede contener spans de Redis antes que `/health`; la comprobación espera la traza y revisa todos los lotes recibidos.
 
 ### T2 aprobada — Cierre acotado
 - `ca44c48` implementó límites y espera antes de `process.exit`. Esta tarea agregó pruebas de las opciones de exportación y del orden de salida.
