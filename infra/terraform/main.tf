@@ -95,8 +95,13 @@ resource "azurerm_container_app_environment" "m2" {
 
 # Secretos aleatorios generados para las cuentas de servicio del realm en la nube (nunca usa los secretos del repositorio público)
 resource "random_password" "keycloak_client_secrets" {
-  length  = 32
-  special = false
+    for_each = toset([
+          for c in local.realm_base.clients : c.clientId
+              if try(c.secret, null) != null
+    ])
+
+      length  = 32
+        special = false
 }
 
 locals {
@@ -109,7 +114,7 @@ locals {
   # Reemplaza todos los secretos de clientes confidenciales por un secreto aleatorio y configura las URLs HTTPS de m2-front
   clientes_servicio = [
     for c in local.realm_base.clients : merge(c, {
-      secret = random_password.keycloak_client_secrets.result
+      secret = random_password.keycloak_client_secrets[c.clientId].result
     })
     if try(c.secret, null) != null
   ]

@@ -22,3 +22,8 @@ output "keycloak_url" {
   description = "URL pública HTTPS de Keycloak (usuario: cliente1 / pass: cliente1-contrasena-de-desarrollo, operador1 / pass: operador1-contrasena-de-desarrollo)."
   value       = "https://${azurerm_container_app.keycloak.ingress[0].fqdn}"
 }
+
+output "keycloak_client_secrets" {
+    value     = { for k, v in random_password.keycloak_client_secrets : k => v.result }
+      sensitive = true
+}
