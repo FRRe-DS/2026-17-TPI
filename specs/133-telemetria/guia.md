@@ -43,10 +43,10 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 - `ca44c48` incorporó la instrumentación y el filtro. Esta tarea añadió una consulta de historial contra M6 simulado en el proceso y la imagen.
 - `pruebas/integracion/telemetria-exportacion.test.ts`: 4 pruebas aprobadas; verifica la plantilla de ruta, el span de Undici y que no aparezcan el identificador ni la autorización de prueba.
 
-### T2 pendiente — Cierre acotado
+### T2 aprobada — Cierre acotado
 - `ca44c48` implementó límites y espera antes de `process.exit`. Esta tarea agregó pruebas de las opciones de exportación y del orden de salida.
 - `pruebas/unitarias/telemetria.test.ts`: 7 pruebas aprobadas, incluidos 800 ms por exportador y límite de 1000 ms. `pruebas/integracion/telemetria-exportacion.test.ts` verificó el presupuesto con drenaje simulado de 8 s y, por separado, la parada de la imagen real con OTLP inaccesible en menos de 10 s.
-- Falta comprobar ambos extremos juntos en la imagen real: drenaje de una solicitud en curso y cierre del SDK con destino inaccesible dentro del plazo total.
+- La imagen real también se detuvo con una consulta a M6 en curso, drenaje de al menos 7,5 s y destino OTLP inaccesible, con salida 0 y duración total menor a 10 s.
 
 ### Corrección del orden de arranque
 - `servidor.ts` carga `arranque.ts` después de iniciar OpenTelemetry: así los contadores de los servicios se crean con el proveedor activo.

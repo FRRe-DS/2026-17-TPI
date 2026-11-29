@@ -171,26 +171,47 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
 
 it('la imagen se detiene en menos de 10 s con destino OTLP caído', async () => {
   await promisify(execFile)('docker', ['build', '-t', 'm2-telemetria-prueba:local', '.'], { timeout: 300000 });
+  let aviso!: () => void;
+  const recibida = new Promise<void>(resolve => { aviso = resolve; });
+  const m6 = createServer(() => { aviso(); });
+  await new Promise<void>(resolve => m6.listen(0, '0.0.0.0', resolve));
+  const puertoM6 = (m6.address() as AddressInfo).port;
   const puertoApi = await puertoLibre();
   const bd = new URL(inject('urlBd'));
   bd.hostname = 'host.docker.internal';
   const contenedor = await new GenericContainer('m2-telemetria-prueba:local')
-    .withEnvironment({ ...entorno(bd.toString(), puertoApi), OTEL_EXPORTER_OTLP_ENDPOINT: 'http://host.docker.internal:1' } as Record<string, string>)
+    .withEnvironment({ ...entorno(bd.toString(), puertoApi), OTEL_EXPORTER_OTLP_ENDPOINT: 'http://host.docker.internal:1',
+      M2_URL_M6: `http://host.docker.internal:${puertoM6}`, M2_TIEMPO_MODULOS_MS: '20000', M2_REINTENTOS_MODULOS: '0' } as Record<string, string>)
     .withExposedPorts(puertoApi)
     .start();
   let detenido = false;
   try {
     const puerto = contenedor.getMappedPort(puertoApi);
     await vi.waitFor(async () => expect((await fetch(`http://127.0.0.1:${puerto}/health`)).ok).toBe(true), { timeout: 30000 });
+    const cliente = randomUUID();
+    const autorizacion = `Bearer ${armarToken({ claims: { sub: cliente } })}`;
+    const alta = await fetch(`http://127.0.0.1:${puerto}/api/v1/clientes`, {
+      method: 'POST', headers: { authorization: autorizacion, 'idempotency-key': randomUUID(), 'content-type': 'application/json' },
+      body: JSON.stringify({ nombre: 'Prueba', apellido: 'Prueba', telefono: '+5493624987654', fechaNacimiento: '1990-05-17' }),
+    });
+    expect(alta.status).toBe(201);
+    const consulta = fetch(`http://127.0.0.1:${puerto}/api/v1/clientes/${cliente}/viajes`, {
+      headers: { authorization: autorizacion },
+    }).catch(() => undefined);
+    await Promise.race([recibida, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('M6 no recibió la solicitud')), 10000))]);
     const inicio = performance.now();
     await promisify(execFile)('docker', ['stop', '--time', '10', contenedor.getId()]);
     const duracion = performance.now() - inicio;
     detenido = true;
     const { stdout } = await promisify(execFile)('docker', ['inspect', '--format', '{{.State.ExitCode}}', contenedor.getId()]);
     expect(stdout.trim()).toBe('0');
+    expect(duracion).toBeGreaterThanOrEqual(7500);
     expect(duracion).toBeLessThan(10000);
+    await consulta;
   } finally {
     if (!detenido) await contenedor.stop();
+    m6.closeAllConnections();
+    await new Promise<void>(resolve => m6.close(() => resolve()));
   }
 }, 360000);
 
