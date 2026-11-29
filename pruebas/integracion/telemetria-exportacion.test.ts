@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { promisify } from 'node:util';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
-import { afterAll, beforeAll, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, expect, inject, it, vi } from 'vitest';
 import { entorno, puertoLibre } from '../ayudas/arranque.js';
 import { armarToken } from '../ayudas/tokens.js';
 
@@ -166,6 +166,31 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
       await new Promise<void>(resolve => { proceso!.once('exit', () => resolve()); setTimeout(resolve, 3000); });
     }
     await new Promise<void>(resolve => receptor.close(() => resolve()));
+  }
+}, 360000);
+
+it('la imagen se detiene en menos de 10 s con destino OTLP caído', async () => {
+  await promisify(execFile)('docker', ['build', '-t', 'm2-telemetria-prueba:local', '.'], { timeout: 300000 });
+  const puertoApi = await puertoLibre();
+  const bd = new URL(inject('urlBd'));
+  bd.hostname = 'host.docker.internal';
+  const contenedor = await new GenericContainer('m2-telemetria-prueba:local')
+    .withEnvironment({ ...entorno(bd.toString(), puertoApi), OTEL_EXPORTER_OTLP_ENDPOINT: 'http://host.docker.internal:1' } as Record<string, string>)
+    .withExposedPorts(puertoApi)
+    .start();
+  let detenido = false;
+  try {
+    const puerto = contenedor.getMappedPort(puertoApi);
+    await vi.waitFor(async () => expect((await fetch(`http://127.0.0.1:${puerto}/health`)).ok).toBe(true), { timeout: 30000 });
+    const inicio = performance.now();
+    await promisify(execFile)('docker', ['stop', '--time', '10', contenedor.getId()]);
+    const duracion = performance.now() - inicio;
+    detenido = true;
+    const { stdout } = await promisify(execFile)('docker', ['inspect', '--format', '{{.State.ExitCode}}', contenedor.getId()]);
+    expect(stdout.trim()).toBe('0');
+    expect(duracion).toBeLessThan(10000);
+  } finally {
+    if (!detenido) await contenedor.stop();
   }
 }, 360000);
 

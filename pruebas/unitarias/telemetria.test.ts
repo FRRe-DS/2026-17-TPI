@@ -17,6 +17,52 @@ describe('telemetría: privacidad de credenciales OTLP (spec 133, RNF-19)', () =
   });
 });
 
+it('configura ambos exportadores con un límite de 800 ms', async () => {
+  vi.resetModules();
+  const opciones: unknown[] = [];
+  vi.doMock('@opentelemetry/exporter-metrics-otlp-http', () => ({ OTLPMetricExporter: class {
+    constructor(opcion: unknown) { opciones.push(opcion); }
+  } }));
+  vi.doMock('@opentelemetry/exporter-trace-otlp-http', () => ({ OTLPTraceExporter: class {
+    constructor(opcion: unknown) { opciones.push(opcion); }
+  } }));
+  vi.doMock('@opentelemetry/sdk-node', () => ({ NodeSDK: class {
+    start() {}
+    async shutdown() {}
+  } }));
+  try {
+    const modulo = await import('../../src/telemetria.js');
+    const cerrar = modulo.inicializarTelemetria({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://localhost:4318' });
+    expect(opciones).toEqual([{ timeoutMillis: 800 }, { timeoutMillis: 800 }]);
+    await cerrar?.();
+  } finally {
+    vi.doUnmock('@opentelemetry/exporter-metrics-otlp-http');
+    vi.doUnmock('@opentelemetry/exporter-trace-otlp-http');
+    vi.doUnmock('@opentelemetry/sdk-node');
+  }
+});
+
+it('espera el cierre de telemetría antes de salir', async () => {
+  vi.resetModules();
+  let resolver!: () => void;
+  const cierre = new Promise<void>(resolve => { resolver = resolve; });
+  const salirProceso = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+  vi.spyOn(process, 'on').mockImplementation(() => process);
+  vi.doMock('../../src/telemetria.js', () => ({ inicializarTelemetria: () => () => cierre }));
+  vi.doMock('../../src/arranque.js', () => ({ arrancar: async (_env: unknown, salir: (codigo: number) => void) => { salir(0); } }));
+  try {
+    await import('../../src/servidor.js');
+    expect(salirProceso).not.toHaveBeenCalled();
+    resolver();
+    await cierre;
+    await vi.waitFor(() => expect(salirProceso).toHaveBeenCalledExactlyOnceWith(0));
+  } finally {
+    vi.restoreAllMocks();
+    vi.doUnmock('../../src/telemetria.js');
+    vi.doUnmock('../../src/arranque.js');
+  }
+});
+
 describe('inicializarTelemetria (spec 133, RNF-16.2)', () => {
   it('rechaza endpoint inválido antes del SDK sin revelar el valor', () => {
     expect(() => inicializarTelemetria({ OTEL_EXPORTER_OTLP_ENDPOINT: 'ftp://secreto@destino' }))
