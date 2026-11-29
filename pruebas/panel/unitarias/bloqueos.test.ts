@@ -9,6 +9,7 @@ import {
   falloDeBloqueo,
   LARGO_MAXIMO_MOTIVO,
   mensajeDeBloqueo,
+  nombreDelCliente,
   nombreParaConfirmar,
   resumenDeBloqueo,
   trasFalloDeLevantamiento,
@@ -139,6 +140,14 @@ describe('nombreParaConfirmar: a quién se bloquea (RF-2.6.155.3, RF-2.6.155.10)
 
     expect(nombreParaConfirmar({ nombre, apellido }, ID)).toBe(`${nombre} ${apellido}`);
     expect(nombreParaConfirmar({ nombre, apellido }, ID)).toHaveLength(201);
+  });
+});
+
+describe('nombreDelCliente: lo único del perfil que ve el operador (RF-2.6.155.1, RNF-19.155.1)', () => {
+  it('del perfil entero se queda con el nombre y el apellido, sin teléfono ni fecha de nacimiento', () => {
+    const perfil = { clienteId: ID, nombre: 'Ana', apellido: 'Gómez', telefono: '+5493624000000', fechaNacimiento: '1990-05-14' };
+
+    expect(nombreDelCliente(perfil)).toStrictEqual({ nombre: 'Ana', apellido: 'Gómez' });
   });
 });
 

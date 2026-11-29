@@ -93,3 +93,36 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - La falta de conexión y el `504` del panel llegan con el mismo error: `m2NoResponde` sirve para el `504`, el tiempo agotado y la conexión que no se abrió. Por eso la prueba «sin conexión» usa ese mismo error.
   - Un `2xx` ilegible al levantar da `'cancelar'`, como dice el plan y como hacía `sePuedeReintentar`. El levantamiento pudo aplicarse, y el diálogo no recarga la lista en ese caso. Es raro (M2 respondió bien y el cuerpo no se pudo leer), pero queda anotado por si T7 quiere recargar también ahí.
+
+### T4 — Identidad del cliente en la ficha · commit `155/T4`
+- Qué cambió:
+  - `panel/cliente/src/logica/bloqueos.ts`: tipo `NombreDelCliente` y función `nombreDelCliente(perfil)`, que se queda solo con `nombre` y `apellido`. `nombreParaConfirmar` pasa a recibir ese mismo tipo.
+  - `panel/cliente/src/componentes/identidad-del-cliente.tsx` + `.module.css` (nuevos): `IdentidadDelCliente` recibe `clienteId`, el `estado` de una carga y `alReintentar`, y dibuja:
+    - con el perfil: la etiqueta «Cliente consultado» y, debajo, nombre y apellido en una sola línea, con «…» por CSS (`white-space: nowrap`, `text-overflow: ellipsis`). El texto completo queda en el DOM;
+    - si falló: el UUID en su lugar, el error de M2 con «No se pudo obtener el nombre del cliente.» y «Reintentar», dentro de un `role="alert"`;
+    - mientras carga: «Cargando…» con `aria-busy`, del alto del nombre, para que la ficha no salte cuando llega.
+  - `panel/cliente/src/pantallas/operador.tsx`: `BloqueosDelCliente` carga el perfil con `usarCarga` y lo pasa por `nombreDelCliente` antes de guardarlo, y dibuja la identidad arriba de `FichaDeCuenta`. No la dibuja si la cuenta dio `404`, porque la ficha ya dice «No hay un cliente con ese UUID.».
+  - `panel/cliente/src/pantallas/operador.module.css`: `.operador` y `.cliente` pasan a `grid-template-columns: minmax(0, 1fr)`.
+- Por qué así:
+  - El perfil entero no entra al estado de React: la carga ya devuelve solo nombre y apellido (RF-2.6.155.1, RNF-19.155.1). Así el teléfono y la fecha de nacimiento no se pueden dibujar ni por error.
+  - La carga del perfil no depende de `version`: bloquear o levantar no cambia el nombre, y no hace falta volver a pedirlo.
+  - El perfil tiene su propia carga y su propio «Reintentar». Si falla, la ficha, el formulario y el historial siguen como hoy (RF-2.6.155.2), porque lo que decide si se muestran sigue siendo la cuenta.
+  - El nombre no se publica para el encabezado: `perfil-actual` es el nombre de quien usa el panel, y acá es el del cliente consultado.
+  - Una línea con «…» en lugar de dos con `line-clamp`: es lo más simple que no desborda, y el diálogo de bloqueo de T6 muestra el nombre entero (RF-2.6.155.10).
+  - `minmax(0, 1fr)`: con una columna implícita `auto`, cada grilla de la cadena (`.cliente` dentro de `.operador`) calcula su ancho mínimo con el contenido, y la línea sin cortes del nombre podría estirarlas a 360 px. Lo puse por ese razonamiento, sin probar antes la variante sin él; la prueba de valores máximos confirma que así no desborda.
+- Cómo se conecta: `NuevoBloqueo` todavía no usa el nombre. En T6, `BloqueosDelCliente` le pasa `perfil.estado.datos` (o `undefined` si no cargó) para `nombreParaConfirmar`.
+- Tests:
+  - `pruebas/panel/unitarias/bloqueos.test.ts`: `nombreDelCliente` con el perfil entero devuelve exactamente `{ nombre, apellido }`.
+  - `pruebas/panel/unitarias/componentes.test.ts`, bloque nuevo de `IdentidadDelCliente`:
+    - con el perfil entero, nombre y apellido sin teléfono ni fecha de nacimiento, y sin «Reintentar» ni alerta;
+    - con 100 + 100 caracteres, los dos completos en el HTML y sin «…» escrito, y el CSS con `text-overflow: ellipsis`;
+    - si falló, el UUID, «M2 no responde», `role="alert"` y «Reintentar» habilitado;
+    - mientras carga, `aria-busy` sin «Reintentar» ni UUID;
+    - ni `operador.tsx` ni el componente mencionan `perfil-actual`.
+  - `pruebas/panel/integracion/pantalla-operador.test.ts`, con M2 real: el OPERADOR lee el perfil ajeno y `nombreDelCliente` deja solo nombre y apellido; el perfil de un UUID que no existe da `404`, como la cuenta. La prueba del `404` de la cuenta sigue igual.
+  - `npm test` (6260), `npm run panel:navegador` (302), `npm run front:keycloak` (5), lint, build y `panel:build` en verde.
+  - La prueba de valores máximos de `navegador/estados.test.ts` ya consultaba como operador un cliente con nombre y apellido de 100 caracteres en los cuatro anchos: ahora pasa por la identidad y sigue sin desborde horizontal.
+- Para mirar con atención:
+  - `sesion.test.ts:40` de `front-keycloak` cuenta como «perfil propio» todo pedido a `/api/v1/clientes/0be00000…`. El cliente que consulta el operador ahí es `d0b00000…`, así que el pedido nuevo de la identidad no entra en ese filtro. Si alguien cambia esos UUID, la prueba va a fallar por la identidad.
+  - Con M2 detenido, la pantalla del operador muestra ahora dos «Reintentar» (identidad y cuenta) en lugar de uno. La prueba de `navegador/estados.test.ts` ya los toca de a uno.
+  - T8 mide el recorte a 360 px con su prueba propia; esta tarea no la adelanta.

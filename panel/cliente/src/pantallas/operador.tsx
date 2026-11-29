@@ -8,6 +8,7 @@ import { ErrorDeM2 } from '../componentes/error-de-m2.js';
 import { EstadoPantalla } from '../componentes/estado-pantalla.js';
 import { FichaDeCuenta } from '../componentes/ficha-de-cuenta.js';
 import { Campo, Formulario } from '../componentes/formulario.js';
+import { IdentidadDelCliente } from '../componentes/identidad-del-cliente.js';
 import { Paginacion } from '../componentes/paginacion.js';
 import { Titulo } from '../componentes/titulo.js';
 import { usarAccion } from '../hooks/usar-accion.js';
@@ -20,6 +21,7 @@ import {
   cuerpoDeLevantamiento,
   LARGO_MAXIMO_MOTIVO,
   mensajeDeBloqueo,
+  nombreDelCliente,
   validarBloqueo,
   validarLevantamiento,
   type CamposBloqueo,
@@ -56,7 +58,12 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
   const [pagina, setPagina] = useState(0);
   const recargar = () => setVersion((actual) => actual + 1);
 
+  // A quién se consulta (RF-2.6.155.1): solo el nombre y el apellido entran al estado. No depende de `version`, porque bloquear o
+  // levantar no cambia el nombre. No se publica para el encabezado, que sigue mostrando al operador (RNF-19.155.1).
+  const perfil = usarCarga(async (senal) => nombreDelCliente(await api.obtenerCliente(clienteId, { senal })), [api, clienteId]);
   const cuenta = usarCarga((senal) => api.obtenerEstadoCuenta(clienteId, { senal }), [api, clienteId, version]);
+  // Sin cliente (404), la ficha ya lo dice con «No hay un cliente con ese UUID.»: la identidad no repite el error.
+  const sinCliente = cuenta.estado.fase === 'error' && cuenta.estado.error.estado === 404;
   const historial = usarCarga(
     (senal) => api.listarBloqueos(clienteId, { page: pagina, size: TAMANO_DE_PAGINA }, { senal }),
     [api, clienteId, pagina, version],
@@ -106,6 +113,7 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
 
   return (
     <div className={estilos.cliente}>
+      {!sinCliente && <IdentidadDelCliente clienteId={clienteId} estado={perfil.estado} alReintentar={perfil.reintentar} />}
       <EstadoPantalla
         estado={cuenta.estado}
         vacio="No hay estado de cuenta para mostrar."

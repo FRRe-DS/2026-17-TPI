@@ -54,9 +54,15 @@ export function validarLevantamiento({ motivo }: { motivo: string }): { motivo?:
 
 export const cuerpoDeLevantamiento = ({ motivo }: { motivo: string }): LevantamientoBloqueo => ({ motivo: motivo.trim() });
 
+export type NombreDelCliente = { nombre: string; apellido: string };
+
+// Lo único del perfil que ve el operador (RF-2.6.155.1, RNF-19.155.1): la pantalla guarda esto y no el perfil entero, así el
+// teléfono y la fecha de nacimiento no llegan ni al estado de React.
+export const nombreDelCliente = ({ nombre, apellido }: NombreDelCliente): NombreDelCliente => ({ nombre, apellido });
+
 // A quién se bloquea, para el diálogo (RF-2.6.155.3, RF-2.6.155.10): nombre y apellido completos, sin recortar, porque el diálogo
 // existe para confirmar que es la persona correcta. Si no se pudo obtener el perfil, el UUID.
-export function nombreParaConfirmar(perfil: { nombre: string; apellido: string } | undefined, clienteId: string): string {
+export function nombreParaConfirmar(perfil: NombreDelCliente | undefined, clienteId: string): string {
   return perfil === undefined ? clienteId : `${perfil.nombre.trim()} ${perfil.apellido.trim()}`;
 }
 

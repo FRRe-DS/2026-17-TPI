@@ -32,7 +32,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
       - `falloDeBloqueo` con `400`, `401`, `403`, `404` y `422` (corregibles) y con `500`, `503`, el `504` del panel, sin conexión y un `201` ilegible (inciertos);
       - `trasFalloDeLevantamiento` con `400` (`'corregir'`), `404` y los dos `409` (`'cancelar'`), `503` y sin respuesta (`'reintentar'`);
       - el aviso de RF-2.6.155.12.
-- [ ] **T4. Identidad del cliente en la ficha.** RF-2.6.155.1, RF-2.6.155.2, RNF-19.155.1
+- [x] **T4. Identidad del cliente en la ficha.** RF-2.6.155.1, RF-2.6.155.2, RNF-19.155.1
   - Hecho cuando: `componentes/identidad-del-cliente.tsx` muestra el nombre y el apellido recortados con «…» por CSS, o el UUID con el error y «Reintentar».
     - `BloqueosDelCliente` carga `obtenerCliente` y la dibuja arriba de `FichaDeCuenta`, y con el perfil caído el estado y los bloqueos siguen operables.
     - No publica el nombre en `perfil-actual`.

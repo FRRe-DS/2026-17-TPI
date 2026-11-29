@@ -1,5 +1,7 @@
+/* `minmax(0, 1fr)`: el nombre de la identidad va en una línea sin cortes y no puede estirar la columna (spec 155, T4). */
 .operador {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--e-3);
   max-width: 56rem;
   margin-top: var(--e-4);
@@ -7,6 +9,7 @@
 
 .cliente {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--e-3);
 }
 

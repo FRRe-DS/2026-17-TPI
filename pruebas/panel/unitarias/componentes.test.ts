@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -37,6 +38,7 @@ async function componente(archivo: string, nombre: string): Promise<Cualquiera> 
 }
 const dibujar = (tipo: Cualquiera, props: Record<string, unknown>, ...hijos: ReactNode[]) => renderToStaticMarkup(createElement(tipo, props, ...hijos));
 const nada = () => undefined;
+const leer = (archivo: string) => readFileSync(new URL(`../../../panel/cliente/src/${archivo}`, import.meta.url), 'utf8');
 
 describe('modeloBoton: el botón que envía (RNF-15.2, RF-2.5.15)', () => {
   it('quieto, habilitado y con su texto', () => {
@@ -330,5 +332,57 @@ describe('ErrorDeM2 con la frase de la pantalla (T26, RF-2.5.16)', () => {
     const Error = await componente('error-de-m2.tsx', 'ErrorDeM2');
 
     expect(dibujar(Error, { error })).not.toContain('Ya calificaste');
+  });
+});
+
+describe('IdentidadDelCliente: a quién consulta el operador (spec 155, T4; RF-2.6.155.1, RF-2.6.155.2, RNF-19.155.1)', () => {
+  const ID = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
+  const identidad = async (estado: EstadoCarga<unknown>) =>
+    dibujar(await componente('identidad-del-cliente.tsx', 'IdentidadDelCliente'), { clienteId: ID, estado, alReintentar: nada });
+
+  it('con el perfil, el nombre y el apellido; ni teléfono ni fecha de nacimiento, aunque le llegue el perfil entero', async () => {
+    const perfil = { clienteId: ID, nombre: 'Ana', apellido: 'Gómez', telefono: '+5493624000000', fechaNacimiento: '1990-05-14' };
+
+    const html = await identidad({ fase: 'listo', datos: perfil, pedido: 1 });
+
+    expect(html).toContain('Ana');
+    expect(html).toContain('Gómez');
+    for (const dato of ['5493624000000', '1990-05-14', '1990']) expect(html).not.toContain(dato);
+    expect(html).not.toContain('Reintentar');
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it('con 100 + 100 caracteres, los dos completos en el DOM para los lectores: el «…» lo pone el CSS', async () => {
+    const nombre = 'N'.repeat(100);
+    const apellido = 'A'.repeat(100);
+
+    const html = await identidad({ fase: 'listo', datos: { nombre, apellido }, pedido: 1 });
+
+    expect(html).toContain(nombre);
+    expect(html).toContain(apellido);
+    expect(html).not.toContain('…');
+    expect(leer('componentes/identidad-del-cliente.module.css')).toMatch(/text-overflow:\s*ellipsis/);
+  });
+
+  it('si el perfil falló, el UUID en lugar del nombre, el error de M2 y «Reintentar» habilitado', async () => {
+    const html = await identidad({ fase: 'error', error: NO_RESPONDE, pedido: 1 });
+
+    expect(html).toContain(ID);
+    expect(html).toContain('M2 no responde');
+    expect(html).toContain('role="alert"');
+    expect(html).toMatch(/<button type="button"[^>]*><span[^>]*>Reintentar<\/span><\/button>/);
+    expect(html).not.toContain('disabled');
+  });
+
+  it('mientras carga, espera sin error ni «Reintentar»', async () => {
+    const html = await identidad({ fase: 'cargando', pedido: 1 });
+
+    expect(html).toContain('aria-busy="true"');
+    expect(html).not.toContain('Reintentar');
+    expect(html).not.toContain(ID);
+  });
+
+  it('el nombre consultado no se publica en el encabezado: ni la pantalla ni el componente usan `perfil-actual`', () => {
+    for (const archivo of ['pantallas/operador.tsx', 'componentes/identidad-del-cliente.tsx']) expect(leer(archivo)).not.toContain('perfil-actual');
   });
 });

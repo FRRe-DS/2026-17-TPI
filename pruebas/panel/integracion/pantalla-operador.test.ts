@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ErrorDeApi } from '../../../panel/cliente/src/api/errores.js';
 import type { ApiM2 } from '../../../panel/cliente/src/api/m2.js';
-import { cuerpoDeBloqueo, cuerpoDeLevantamiento, mensajeDeBloqueo } from '../../../panel/cliente/src/logica/bloqueos.js';
+import { cuerpoDeBloqueo, cuerpoDeLevantamiento, mensajeDeBloqueo, nombreDelCliente } from '../../../panel/cliente/src/logica/bloqueos.js';
 import { CLIENTE_DE_EJEMPLO, cuerpoDeAlta } from '../../../panel/cliente/src/logica/campos-cliente.js';
 import { crearClaveDeIdempotencia } from '../../../panel/cliente/src/logica/clave-idempotencia.js';
 import { estadoDeBloqueo } from '../../../panel/cliente/src/logica/cuenta.js';
@@ -50,6 +50,21 @@ describe('buscar un cliente y ver su cuenta (RF-2.6.6)', () => {
 
   it('un UUID que no existe da 404', async () => {
     const error = await rechazo(operador().obtenerEstadoCuenta(randomUUID()));
+
+    expect(error.estado).toBe(404);
+  });
+
+  it('la identidad: el OPERADOR lee el perfil ajeno y la pantalla se queda solo con nombre y apellido (spec 155, RF-2.6.155.1)', async () => {
+    const { clienteId } = await clienteNuevo();
+
+    const perfil = await operador().obtenerCliente(clienteId);
+
+    expect(perfil.telefono).toBe(CLIENTE_DE_EJEMPLO.telefono);
+    expect(nombreDelCliente(perfil)).toStrictEqual({ nombre: CLIENTE_DE_EJEMPLO.nombre, apellido: CLIENTE_DE_EJEMPLO.apellido });
+  });
+
+  it('el perfil de un UUID que no existe también da 404, como la cuenta', async () => {
+    const error = await rechazo(operador().obtenerCliente(randomUUID()));
 
     expect(error.estado).toBe(404);
   });
