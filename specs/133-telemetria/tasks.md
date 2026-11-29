@@ -8,7 +8,7 @@
   - Hecho cuando: pruebas/unitarias/orden-telemetria.test.ts verifica endpoint inválido antes del SDK, modo sin endpoint y hook antes del servicio.
 - [x] **T4. Instrumentar Redis.** RNF-14.133.3, RNF-19.133.1
   - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP spans del proceso real y de la imagen con redis@6.3.1 sin claves/argumentos; incompatibilidad exige sdd-change.
-- [ ] **T5. Instrumentar HTTP y Fastify.** RNF-14.133.3, RNF-19.133.1
+- [x] **T5. Instrumentar HTTP y Fastify.** RNF-14.133.3, RNF-19.133.1
   - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen un pedido con plantilla de ruta y fetch saliente sin URL concreta ni encabezados.
 - [x] **T6. Instrumentar PostgreSQL y runtime.** RNF-14.133.3, RNF-19.133.1
   - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen una consulta y métricas de heap, sin SQL ni valores.

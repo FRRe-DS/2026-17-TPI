@@ -72,6 +72,11 @@ await sdk.shutdown();
 it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async (modo) => {
   const mensajes: { ruta: string; cuerpo: string }[] = [];
   const receptor = createServer((req, res) => {
+    if (req.url?.startsWith('/trips?')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ items: [], total: 0 }));
+      return;
+    }
     const partes: Buffer[] = [];
     req.on('data', (parte: Buffer) => partes.push(parte));
     req.on('end', () => {
@@ -89,6 +94,7 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
   const config = {
     ...entorno(bd.toString(), puertoApi),
     M2_URL_REDIS: `redis://${host}:${redis.getMappedPort(6379)}`,
+    M2_URL_M6: `http://${host}:${puertoReceptor}`,
     OTEL_EXPORTER_OTLP_ENDPOINT: `http://${host}:${puertoReceptor}`,
     OTEL_SERVICE_NAME: `prueba-${modo}`,
     OTEL_BSP_SCHEDULE_DELAY: '500',
@@ -128,6 +134,10 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
     const estado = `http://127.0.0.1:${puerto}/api/v1/clientes/${cliente}/estado-cuenta`;
     expect((await fetch(estado, { headers: { authorization: autorizacion } })).status).toBe(200);
     expect((await fetch(estado, { headers: { authorization: autorizacion } })).status).toBe(200);
+    const historial = await fetch(`http://127.0.0.1:${puerto}/api/v1/clientes/${cliente}/viajes`, {
+      headers: { authorization: autorizacion },
+    });
+    expect(historial.status).toBe(200);
     while (Date.now() < limite && (!mensajes.some(m => m.ruta === '/v1/traces') || !mensajes.some(m => m.ruta === '/v1/metrics'))) {
       await new Promise(resolve => setTimeout(resolve, 200));
     }
@@ -140,6 +150,8 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
     const trazas = mensajes.filter(m => m.ruta === '/v1/traces').map(m => m.cuerpo).join(' ');
     expect(trazas).toContain('@opentelemetry/instrumentation-redis');
     expect(trazas).toContain('@opentelemetry/instrumentation-pg');
+    expect(trazas).toContain('@opentelemetry/instrumentation-undici');
+    expect(trazas).toContain('/api/v1/clientes/:clienteId/estado-cuenta');
     const metricas = mensajes.filter(m => m.ruta === '/v1/metrics').map(m => m.cuerpo).join(' ');
     expect(metricas).toContain('v8js.memory.heap');
     expect(trazas).not.toContain(cliente);
