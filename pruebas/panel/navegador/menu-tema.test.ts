@@ -31,7 +31,7 @@ async function abrir(ancho: number, esquema: Esquema = 'light'): Promise<{ pagin
   return { pagina, errores };
 }
 
-// El cliente de estas pruebas no tiene perfil: Mi perfil lo pide, M2 responde 404 y la pantalla invita a crearlo. Ese 404 aparece
+// El cliente de estas pruebas no tiene perfil: Mi perfil lo pide, M2 responde 404 y la pantalla muestra ese error. Ese 404 aparece
 // en la consola del navegador y es lo esperado; cualquier otro error, no.
 const inesperados = (errores: string[]) => errores.filter((error) => !error.includes('status of 404'));
 
@@ -63,6 +63,19 @@ describe('el menú del teléfono, a 360 px (RNF-15.119.1)', () => {
     expect(await menu.getAttribute('aria-expanded')).toBe('false');
     expect(await enfocado(pagina)).toBe('Menú');
     expect(inesperados(errores)).toEqual([]);
+  });
+
+  it('Escape apenas abierto, con el foco todavía en «Menú», también lo cierra', async () => {
+    const { pagina } = await abrir(360);
+    const menu = pagina.getByRole('button', { name: 'Menú' });
+
+    await menu.focus();
+    await pagina.keyboard.press('Enter');
+    expect(await menu.getAttribute('aria-expanded')).toBe('true');
+    await pagina.keyboard.press('Escape');
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('false');
+    expect(await enfocado(pagina)).toBe('Menú');
   });
 
   it('elegir una sección cierra el menú y lleva a esa pantalla, con el foco en su título', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { marcadaEn, menuDe } from '../logica/menu.js';
 import { claveDeRuta, enlace, type Pantalla, type Rol, type Ruta } from '../rutas.js';
 import { IconoDeMenu } from './iconos-menu.js';
@@ -42,15 +42,17 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
   };
 
   // Elegir una sección cierra el menú. Si lleva a otra pantalla, el marco pone el foco en su título (RNF-15.3); si es la misma,
-  // no hay pantalla nueva y el foco vuelve a «Menú» (RNF-15.119.1).
-  const alElegir = (pantalla: Pantalla) => {
-    if (!abierto) return;
+  // no hay pantalla nueva y el foco vuelve a «Menú» (RNF-15.119.1). Si la guardia de cambios sin guardar frenó el clic, el menú
+  // queda abierto: al cancelar, el foco vuelve al enlace elegido, que sigue a la vista; al confirmar, lo cierra el cambio de ruta.
+  const alElegir = (evento: MouseEvent, pantalla: Pantalla) => {
+    if (!abierto || evento.defaultPrevented) return;
     if (claveDeRuta(ruta) === claveDeRuta({ pantalla })) cerrarYVolverAlBoton();
     else setAbiertoEn(undefined);
   };
 
   return (
-    <aside className={estilos.lateral}>
+    // Escape se escucha en todo el `aside`: el foco puede seguir en «Menú», que está fuera del `nav`, justo después de abrirlo.
+    <aside className={estilos.lateral} onKeyDown={cerrarConEscape}>
       <div className={estilos.barra}>
         <p className={estilos.marca}>
           <span className={estilos.modulo}>M2</span> <span className={estilos.nombre}>Clientes</span>
@@ -69,7 +71,7 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
           Menú
         </button>
       </div>
-      <nav id={idMenu} aria-label="Pantallas" className={abierto ? `${estilos.menu} ${estilos.abierto}` : estilos.menu} onKeyDown={cerrarConEscape}>
+      <nav id={idMenu} aria-label="Pantallas" className={abierto ? `${estilos.menu} ${estilos.abierto}` : estilos.menu}>
         {menuDe(rol).filter(grupo => !modoReal || grupo.titulo !== 'Herramientas').map((grupo, indice) => (
           <section key={grupo.titulo} className={estilos.seccion} aria-labelledby={`${idMenu}-${indice}`}>
             <h2 id={`${idMenu}-${indice}`} className={estilos.titulo}>
@@ -82,7 +84,7 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
                     href={enlace(pantalla)}
                     className={estilos.elemento}
                     aria-current={marcada === pantalla ? 'page' : undefined}
-                    onClick={() => alElegir(pantalla)}
+                    onClick={evento => alElegir(evento, pantalla)}
                   >
                     <IconoDeMenu pantalla={pantalla} className={estilos.iconoSeccion} />
                     {etiqueta}

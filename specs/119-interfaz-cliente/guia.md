@@ -328,3 +328,17 @@ Se escribe al validar (T10).
   - `npm test` (6182), lint, build, `npm run panel:navegador` (293) y `npm run front:keycloak` (5) en verde.
 - Para mirar con atención:
   - **Límite de «adelante»:** el `pushState` que deshace un «adelante» reemplaza la entrada siguiente. Si la persona cancela, ya no tiene adónde ir hacia adelante, y «atrás» la lleva a la pantalla a la que iba. Para conservar el historial entero habría que llevar la posición de cada entrada en `history.state`. RNF-15.119.4 no lo pide, así que no se hizo.
+
+### T3 (corrección tras la validación) — Escape desde «Menú» y el menú frente a la guardia · commit `119/T3`
+- Qué cambió en `componentes/menu-lateral.tsx`:
+  - El manejador de Escape pasa del `nav` al `aside`, que contiene también el botón «Menú». Ahora Escape cierra el menú aunque el foco siga en el botón, como queda justo después de abrirlo con Enter.
+  - `alElegir` recibe el evento del clic. Si la guardia de cambios sin guardar ya lo frenó (`defaultPrevented`), no cierra el menú.
+  - `pruebas/panel/navegador/menu-tema.test.ts`: se corrigió el comentario que decía que Mi perfil invita a crear el perfil; muestra el 404 de M2.
+- Por qué así (lo encontró el `reviewer` en `119/V`):
+  - **Escape:** RNF-15.119.1 pide que Escape cierre el menú. Con el manejador en el `nav`, eso solo pasaba si el foco ya estaba dentro de las secciones.
+  - **El clic frenado:** la guardia escucha el clic en fase de captura sobre `document` y corre antes que el `onClick` de React. Antes, el menú se cerraba aunque no se navegara. Al cancelar, el diálogo devolvía el foco a un enlace oculto, y el foco quedaba perdido (RNF-15.119.1, RNF-15.119.5). Ahora el menú sigue abierto: al cancelar, el foco vuelve al enlace elegido, que se ve; al confirmar, el cambio de ruta cierra el menú y el marco pone el foco en el título.
+- Tests:
+  - `pruebas/panel/navegador/menu-tema.test.ts`: abrir con Enter y pulsar Escape enseguida cierra el menú y deja el foco en «Menú».
+  - `pruebas/panel/navegador/guardia.test.ts`, a 360 px con el perfil editado: el clic en el menú pregunta; al cancelar, el menú sigue abierto, el foco está en «Direcciones» y lo escrito sigue. Al confirmar se llega a Direcciones con el menú cerrado y el foco en el título.
+  - Las dos fallaban con el código anterior.
+  - `npm test` (6182), lint, build, `npm run panel:navegador` (295) y `npm run front:keycloak` (5) en verde.

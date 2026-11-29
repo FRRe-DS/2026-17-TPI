@@ -25,8 +25,8 @@ afterEach(async () => {
   contexto = undefined;
 });
 
-async function abrir(clienteId: string, hash: string): Promise<{ pagina: Page; errores: string[] }> {
-  contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'light', sesion: { rol: 'CLIENTE', sub: clienteId } });
+async function abrir(clienteId: string, hash: string, ancho = 1280): Promise<{ pagina: Page; errores: string[] }> {
+  contexto = await abrirContexto(chrome, { ancho, esquema: 'light', sesion: { rol: 'CLIENTE', sub: clienteId } });
   const pagina = await contexto.newPage();
   const errores = juntarErrores(pagina);
   await irA(pagina, panel.origen, hash);
@@ -78,6 +78,34 @@ describe('aviso de cambios sin guardar (RNF-15.119.4)', () => {
     await dialogo(pagina).getByRole('button', { name: 'Salir sin guardar' }).click();
     await titulo(pagina, 'Direcciones frecuentes');
     expect(await hash(pagina)).toBe('#/direcciones');
+    expect(errores).toEqual([]);
+  });
+
+  it('en el menú del teléfono, el clic que frena la guardia no cierra el menú: al cancelar, el foco vuelve a la sección elegida', async () => {
+    // Spec 119, RNF-15.119.1 y RNF-15.119.4: si el menú se cerrara sin navegar, al cancelar el foco volvería a un enlace oculto.
+    const { clienteId } = await clienteConEjemplo(panel);
+    const { pagina, errores } = await abrir(clienteId, '#/perfil', 360);
+    const nombre = campo(pagina, 'Nombre');
+    await nombre.fill('Nombre sin guardar');
+    const botonMenu = pagina.getByRole('button', { name: 'Menú' });
+
+    await botonMenu.click();
+    await menu(pagina, 'Direcciones').click();
+    await dialogo(pagina).waitFor();
+    await dialogo(pagina).getByRole('button', { name: 'Cancelar' }).click();
+    await dialogo(pagina).waitFor({ state: 'hidden' });
+
+    expect(await botonMenu.getAttribute('aria-expanded')).toBe('true');
+    expect(await menu(pagina, 'Direcciones').isVisible()).toBe(true);
+    expect(await pagina.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Direcciones');
+    expect(await nombre.inputValue()).toBe('Nombre sin guardar');
+
+    // Confirmar navega y el menú se cierra con el cambio de ruta, con el foco en el título nuevo.
+    await menu(pagina, 'Direcciones').click();
+    await dialogo(pagina).getByRole('button', { name: 'Salir sin guardar' }).click();
+    await titulo(pagina, 'Direcciones frecuentes');
+    expect(await botonMenu.getAttribute('aria-expanded')).toBe('false');
+    await pagina.waitForFunction(() => document.activeElement?.tagName === 'H1');
     expect(errores).toEqual([]);
   });
 
