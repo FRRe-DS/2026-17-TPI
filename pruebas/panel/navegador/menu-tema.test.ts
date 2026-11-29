@@ -160,6 +160,48 @@ describe('el selector de tema (RNF-15.119.2)', () => {
     expect(inesperados(errores)).toEqual([]);
   });
 
+  it('sin elección, si el sistema cambia de esquema durante la visita, el tema lo sigue sin recargar', async () => {
+    const { pagina, errores } = await abrir(1280, 'light');
+    expect(await temaDeLaPagina(pagina)).toBe('claro');
+
+    await pagina.emulateMedia({ colorScheme: 'dark' });
+    await pagina.waitForFunction(() => document.documentElement.dataset.tema === 'oscuro');
+    expect(await pagina.getByRole('button', { name: 'Oscuro' }).getAttribute('aria-pressed')).toBe('true');
+
+    await pagina.emulateMedia({ colorScheme: 'light' });
+    await pagina.waitForFunction(() => document.documentElement.dataset.tema === 'claro');
+    expect(inesperados(errores)).toEqual([]);
+  });
+
+  it('con «Oscuro» elegido, si el sistema pasa a claro durante la visita, se mantiene la elección (spec, Casos límite)', async () => {
+    const { pagina } = await abrir(1280, 'dark');
+    await pagina.getByRole('button', { name: 'Oscuro' }).click();
+
+    await pagina.emulateMedia({ colorScheme: 'light' });
+    // Dos cuadros para que el cambio de esquema, si se aplicara, ya se hubiera aplicado.
+    await pagina.evaluate(() => new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo))));
+
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+    expect(await pagina.getByRole('button', { name: 'Oscuro' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('con el almacenamiento bloqueado, sigue al sistema, la elección se aplica en la visita y nada falla', async () => {
+    contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'dark', sesion: { rol: 'CLIENTE', sub: randomUUID() } });
+    // Como una ventana con los datos del sitio bloqueados: leer `localStorage` tira `SecurityError`.
+    await contexto.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Bloqueado', 'SecurityError'); } });
+    });
+    const pagina = await contexto.newPage();
+    const errores = juntarErrores(pagina);
+    await irA(pagina, panel.origen, '#/perfil');
+
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+    await pagina.getByRole('button', { name: 'Claro' }).click();
+    expect(await temaDeLaPagina(pagina)).toBe('claro');
+    expect(await pagina.getByRole('button', { name: 'Claro' }).getAttribute('aria-pressed')).toBe('true');
+    expect(inesperados(errores)).toEqual([]);
+  });
+
   it('en el teléfono el selector está dentro del menú', async () => {
     const { pagina } = await abrir(360, 'light');
 

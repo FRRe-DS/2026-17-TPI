@@ -342,3 +342,29 @@ Se escribe al validar (T10).
   - `pruebas/panel/navegador/guardia.test.ts`, a 360 px con el perfil editado: el clic en el menú pregunta; al cancelar, el menú sigue abierto, el foco está en «Direcciones» y lo escrito sigue. Al confirmar se llega a Direcciones con el menú cerrado y el foco en el título.
   - Las dos fallaban con el código anterior.
   - `npm test` (6182), lint, build, `npm run panel:navegador` (295) y `npm run front:keycloak` (5) en verde.
+
+### T10 (corrección tras la validación) — El primer perfil en los cuatro anchos y las pruebas que faltaban · commit `119/T10`
+- Qué cambió (solo pruebas):
+  - `pruebas/front-keycloak/navegador.ts`:
+    - `medirEnAnchosYTemas(pagina)` (nuevo) mide la pantalla que se ve en los cuatro anchos y en claro y oscuro: sin desplazamiento horizontal, sin controles de menos de 44×44 y sin violaciones serias o críticas de axe. Usa las ayudas de `pruebas/panel/ayudas/navegador.ts`.
+    - `completar(pagina, { medir: true })` la corre sobre el primer perfil ya escrito.
+  - `pruebas/front-keycloak/sesion.test.ts`, en la prueba de doble rol:
+    - Mide el alta del primer perfil.
+    - Mide Inicio con el encabezado completo: iniciales, nombre, selector «Espacio» y «Cerrar sesión».
+  - `pruebas/panel/navegador/inicio.test.ts`: con un nombre de 100 caracteres, el encabezado lo tiene entero en el DOM y en `title`. A 360 px lo recorta; a 1280 entra entero. En los dos anchos queda dentro de la ventana.
+  - `pruebas/panel/navegador/menu-tema.test.ts`:
+    - Sin elección, un cambio del esquema del sistema durante la visita cambia el tema sin recargar, en los dos sentidos.
+    - Con «Oscuro» elegido, que el sistema pase a claro no lo cambia (spec, Casos límite).
+    - Con `localStorage` bloqueado, el tema sigue al sistema, la elección se aplica en la visita y no hay errores.
+- Por qué así (lo encontró el `reviewer` en `119/V`):
+  - El primer perfil es una pantalla de cliente (spec, Criterios de finalización) y solo existe en el modo real. Por eso se mide en `front-keycloak` y no en `rediseno.test.ts`. RNF-07.119.1 y RF-2.1.119.1.
+  - La medición es opcional para no repetirla en las cinco altas de `front-keycloak`: alcanza con una.
+  - El tema se pone en `data-tema`, que es lo único que mira el CSS, así no queda una elección guardada en el contexto. El selector y su almacenamiento ya los prueba `menu-tema.test.ts`.
+  - Encabezado y nombre largo: el caso límite dice que el encabezado lo recorta. Solo hace falta cuando no entra, así que se exige el recorte a 360 y, en los dos anchos, que no se salga de la ventana.
+  - El encabezado de doble rol solo existe en el modo real. Es el más cargado (selector de espacio), y nada medía su desborde.
+- Tests:
+  - Las pruebas nuevas cubren comportamiento que ya estaba bien: pasaron sin cambiar código.
+  - `npm test` (6182), lint, build, `npm run panel:navegador` (298) y `npm run front:keycloak` (5, dos corridas) en verde.
+- Para mirar con atención:
+  - **Contraste a mitad de transición:** la primera corrida de `front-keycloak` marcó `color-contrast` en el primer ancho después de pasar a oscuro, en «Cerrar sesión» y en el fondo del contenido. `rediseno.test.ts` mide esos mismos elementos en oscuro a 360 px y pasa. El botón anima `color` pero no el fondo, que cambia de golpe, así que axe midió un color intermedio.
+  - Por eso la medición espera a que terminen las animaciones (`document.getAnimations()`) antes de medir. En `rediseno.test.ts` no pasa, porque ahí el tema queda puesto desde que carga la página.

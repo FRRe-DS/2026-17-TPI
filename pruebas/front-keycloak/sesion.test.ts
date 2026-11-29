@@ -1,6 +1,6 @@
 import { chromium, type Page } from 'playwright-core';
 import { it, expect } from 'vitest';
-import { ingresar, completar } from './navegador.js';
+import { ingresar, completar, medirEnAnchosYTemas } from './navegador.js';
 import { ORIGEN } from './entorno.js';
 import { USUARIO_DOBLE } from '../ayudas/realm.js';
 import { setTimeout as esperar } from 'node:timers/promises';
@@ -14,7 +14,7 @@ it('doble rol cambia espacio sin identidad nueva; operador actúa sin perfil pro
   try {
     const doble = await chrome.newContext();
     try {
-      const pagina = await doble.newPage(); await ingresar(pagina, 'cliente-operador1'); await completar(pagina);
+      const pagina = await doble.newPage(); await ingresar(pagina, 'cliente-operador1'); await completar(pagina, { medir: true });
       const cookie = (await doble.cookies(ORIGEN)).find(c => c.name === 'm2_sesion')!.value;
       // Con el perfil editado, cambiar de espacio pregunta (spec 119, RNF-15.119.4): cancelar deja el espacio y lo escrito.
       await pagina.goto(`${ORIGEN}/#/perfil`); await pagina.getByRole('heading', { name: 'Mi perfil', exact: true }).waitFor();
@@ -29,6 +29,10 @@ it('doble rol cambia espacio sin identidad nueva; operador actúa sin perfil pro
       expect((await doble.cookies(ORIGEN)).find(c => c.name === 'm2_sesion')!.value).toBe(cookie);
       await pagina.getByLabel('Espacio', { exact: true }).selectOption('CLIENTE');
       await pagina.getByRole('heading', { level: 1, name: /^Hola, / }).waitFor();
+      // El encabezado de doble rol (iniciales, nombre, selector de espacio y «Cerrar sesión») entra en cada ancho y tema (spec 119,
+      // RNF-15.119.7, RNF-15.83.1).
+      await pagina.getByLabel('Espacio', { exact: true }).waitFor();
+      await medirEnAnchosYTemas(pagina);
     } finally { await doble.close(); }
     const operador = await chrome.newContext();
     try {

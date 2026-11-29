@@ -105,6 +105,16 @@ describe('Inicio de un cliente con perfil (RF-2.1.83.4)', () => {
 
     expect(await titulo(pagina).textContent()).toBe(`Hola, ${largo}`);
     expect(await titulo(pagina).locator('span').evaluate((saludo) => saludo.scrollWidth > saludo.clientWidth)).toBe(true);
+    // El encabezado también lo recorta si no entra, con el nombre completo en el DOM y en `title` (spec, Casos límite; RNF-15.119.7).
+    const enEncabezado = pagina.locator('header').locator(`[title^="${largo}"]`);
+    await enEncabezado.waitFor();
+    expect(await enEncabezado.textContent()).toMatch(new RegExp(`^${largo} `));
+    const medida = await enEncabezado.evaluate((nombre) => ({
+      recortado: nombre.scrollWidth > nombre.clientWidth,
+      dentro: nombre.getBoundingClientRect().right <= document.documentElement.clientWidth,
+    }));
+    // A 360 px no entra y se recorta; a 1280 entra entero (unos 790 px). En los dos casos queda dentro de la ventana.
+    expect(medida).toEqual({ recortado: ancho === 360, dentro: true });
     expect(await desbordeHorizontal(pagina)).toBe(0);
     expect(errores).toEqual([]);
   });
