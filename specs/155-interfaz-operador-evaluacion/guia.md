@@ -126,3 +126,42 @@ Se escribe al validar (T10).
   - `sesion.test.ts:40` de `front-keycloak` cuenta como «perfil propio» todo pedido a `/api/v1/clientes/0be00000…`. El cliente que consulta el operador ahí es `d0b00000…`, así que el pedido nuevo de la identidad no entra en ese filtro. Si alguien cambia esos UUID, la prueba va a fallar por la identidad.
   - Con M2 detenido, la pantalla del operador muestra ahora dos «Reintentar» (identidad y cuenta) en lugar de uno. La prueba de `navegador/estados.test.ts` ya los toca de a uno.
   - T8 mide el recorte a 360 px con su prueba propia; esta tarea no la adelanta.
+
+### T5 — Controlador del alta de un bloqueo · commit `155/T5`
+- Qué cambió:
+  - `panel/cliente/src/logica/bloqueo-nuevo.ts` (nuevo), sin React:
+    - `crearBloqueoNuevo({ crear, alCrear, clave, ahora })` implementa las fases del plan: `editando`, `confirmando`, `esperando`, `rechazado`, `incierto` (con el diálogo abierto o cerrado) y `hecho`. Sus métodos son `cambiar`, `pedir`, `cancelar`, `reabrir`, `confirmar`, `reintentar` y `detener`.
+    - El estado es `{ fase, campos, erroresDeCampo, dialogoAbierto, camposTrabados, error?, aviso? }`. `camposTrabados` es verdadero en `incierto` y mientras espera un reintento; `aviso` es «Bloqueo registrado.» (`AVISO_BLOQUEO_REGISTRADO`) en `hecho` o el aviso de RF-2.6.155.12 en `editando`.
+    - `accionDelDialogo(estado)` da el `EstadoAccion` que recibe `DialogoConfirmar`, y `trasElErrorDelAlta(estado)` da `'reintentar'` en `incierto` y `'cancelar'` en `rechazado`. Las dos son para T6.
+  - `panel/cliente/src/hooks/usar-bloqueo-nuevo.ts` (nuevo): conecta el controlador con `useSyncExternalStore` y con `usarClaveDeIdempotencia`, usa las opciones del último render y, con la sesión vencida del modo real (`ContextoSesionEditable`), `confirmar` y `reintentar` no llaman a M2, como `usarAccion`. Ninguna pantalla lo usa todavía.
+  - `panel/cliente/src/logica/estados.ts`: exporta `comoErrorDeApi` y `esCancelacion`, que el controlador usa igual que `crearAccion`. No cambia lo que hacen.
+- Por qué así:
+  - `cambiar` y `pedir` solo valen en `editando` y `hecho`. En `incierto` no hacen nada, y eso es lo que traba los campos (RF-2.6.155.9): ni la pantalla puede mandar otro cuerpo con la clave que M2 pudo haber guardado.
+  - El `422` de clave reutilizada se mira antes que la regla de los `4xx`, también en un reintento: descarta la clave, recarga y vuelve a `editando` con el aviso y lo escrito (RF-2.6.155.12). Conservar lo escrito deja revisar el historial antes de decidir.
+  - Un `401` o un `403` solo cuentan como «corregibles» en el primer intento. En un reintento dejan `incierto`, porque M2 mira la sesión antes que la clave y no dicen nada del primer intento (RF-2.6.155.13).
+  - Un error que no es de M2 (un fallo del panel) sale como `estado: 0` y cae en `incierto`: si no se sabe qué pasó, se traba.
+  - Después del primer `pedir`, los errores de campo se recalculan al escribir, como hacía `NuevoBloqueo` con `intentado`.
+  - El estado no lleva `error` ni `aviso` cuando no hay: así las pruebas distinguen «sin error» de «error vacío».
+- Cómo se conecta: T6 reemplaza en `NuevoBloqueo` el `usarAccion` de hoy por `usarBloqueoNuevo({ crear: (campos, clave, senal) => api.crearBloqueo(clienteId, cuerpoDeBloqueo(campos), clave, { senal }), alCrear })`.
+- Tests:
+  - `pruebas/panel/unitarias/bloqueo-nuevo.test.ts` (nuevo, 43 casos), con un `crear` simulado y un reloj inyectado:
+    - editar, pedir con errores (sin llamar) y con datos válidos (diálogo abierto, sin llamar);
+    - `cancelar` desde el diálogo deja lo escrito y la clave, y mientras espera no cancela;
+    - `confirmar` manda los campos con la clave; un segundo `confirmar` mientras espera no llama otra vez; con la fecha vencida en el diálogo, vuelve a `editando` con el error y sin llamar; fuera del diálogo no hace nada;
+    - un éxito descarta la clave, vacía los campos, avisa y recarga; el siguiente bloqueo va con otra clave;
+    - `400`, `401`, `403`, `404` y `422` llevan a `rechazado`; `cancelar` vuelve a editar y el próximo envío lleva la misma clave;
+    - el `422` de clave reutilizada en el primer intento y en un reintento, y que el envío siguiente va con clave nueva;
+    - `500`, `503`, sin respuesta, un `201` ilegible y un error del panel llevan a `incierto`; ahí `cambiar` y `pedir` no tienen efecto; cerrar y reabrir; con el diálogo cerrado no se reintenta;
+    - `reintentar` manda lo mismo con la misma clave, no vuelve a validar, no se cancela mientras espera; `401` y `403` lo dejan `incierto`, otra respuesta incierta también, y otro `4xx` destraba;
+    - `detener` cancela el pedido y no avisa más; el estado conserva el mismo objeto si nada cambió;
+    - `accionDelDialogo` y `trasElErrorDelAlta` para cada fase.
+  - `pruebas/panel/integracion/pantalla-operador.test.ts`: la copia `formulario()` se reemplazó por `alta()`, que arma el controlador como lo va a armar la pantalla. Con M2 real:
+    - confirmar crea un solo bloqueo, avisa y recarga;
+    - dos `confirmar` seguidos mandan un solo pedido (antes «dos toques seguidos»);
+    - la respuesta perdida (`504` después de que M2 guardó) traba los campos y el reintento va con la misma clave (antes con `crearAccion`);
+    - un `503` después de que M2 guardó: el reintento recibe el mismo `bloqueoId` y queda una sola fila;
+    - un `422` de fecha vencida (el panel la aceptó con el reloj atrasado 48 horas), la corrección sin fecha va con la misma clave y M2 la registra.
+  - `npm test` (6306), lint, build y `panel:build` en verde. No corrí `panel:navegador` ni `front:keycloak`: ninguna pantalla cambia.
+- Para mirar con atención:
+  - Escribí la prueba unitaria antes del código, pero no la corrí en rojo hasta tener el módulo. La corrí después apartando `bloqueo-nuevo.ts`: falla porque no encuentra el módulo, y con él pasan los 43 casos.
+  - El `tsc` de `tsconfig.json` de la raíz marca errores de tipos en 20 archivos de prueba que ya estaban en `main`. Ninguno es de esta tarea, y no es un check de CI (`npm run build` usa `tsconfig.build.json`).

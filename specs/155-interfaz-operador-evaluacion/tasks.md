@@ -38,7 +38,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
     - No publica el nombre en `perfil-actual`.
     - `componentes.test.ts` comprueba los dos casos y que no aparecen ni el teléfono ni la fecha de nacimiento.
     - `pantalla-operador.test.ts` sigue en verde con el `404` de hoy.
-- [ ] **T5. Controlador del alta de un bloqueo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RF-2.6.83.2
+- [x] **T5. Controlador del alta de un bloqueo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RF-2.6.83.2
   - Hecho cuando: `logica/bloqueo-nuevo.ts` implementa las fases del plan (`editando`, `confirmando`, `esperando`, `rechazado`, `incierto` abierto y cerrado, `hecho`) con la clave de hoy y `ahora` inyectable, y `hooks/usar-bloqueo-nuevo.ts` lo conecta con React y con `usarClaveDeIdempotencia`. Ninguna pantalla lo usa todavía.
     - `bloqueo-nuevo.test.ts` comprueba con un `crear` simulado:
       - `cancelar` no llama y deja los campos;
