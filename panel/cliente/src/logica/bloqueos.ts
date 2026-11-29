@@ -2,7 +2,8 @@ import type { DatosDeError } from '../api/errores.js';
 import type { components } from '../generado/contrato.js';
 
 // Lo que hace la vista del operador (RF-2.6.6), sin React: buscar un cliente por su UUID, validar y armar el bloqueo y el
-// levantamiento, y dar el texto de cada rechazo de M2.
+// levantamiento, resumirlos para el diálogo de confirmación, decidir qué hacer después de cada falla y dar el texto de cada
+// rechazo de M2 (spec 155).
 
 type BloqueoNuevo = components['schemas']['BloqueoNuevo'];
 type LevantamientoBloqueo = components['schemas']['LevantamientoBloqueo'];
@@ -53,6 +54,40 @@ export function validarLevantamiento({ motivo }: { motivo: string }): { motivo?:
 
 export const cuerpoDeLevantamiento = ({ motivo }: { motivo: string }): LevantamientoBloqueo => ({ motivo: motivo.trim() });
 
+// A quién se bloquea, para el diálogo (RF-2.6.155.3, RF-2.6.155.10): nombre y apellido completos, sin recortar, porque el diálogo
+// existe para confirmar que es la persona correcta. Si no se pudo obtener el perfil, el UUID.
+export function nombreParaConfirmar(perfil: { nombre: string; apellido: string } | undefined, clienteId: string): string {
+  return perfil === undefined ? clienteId : `${perfil.nombre.trim()} ${perfil.apellido.trim()}`;
+}
+
+// El motivo y hasta cuándo, para el diálogo (RF-2.6.155.3). La fecha va como la escribió el operador en el campo
+// `datetime-local`, en su hora: es lo que confirma.
+export function resumenDeBloqueo({ motivo, hasta }: CamposBloqueo): { motivo: string; vigencia: string } {
+  const fin = hasta.trim();
+  return { motivo: motivo.trim(), vigencia: fin === '' ? 'Hasta que se levante' : `Hasta el ${fin.replace('T', ' ')}` };
+}
+
+// Si M2 pudo haber guardado el bloqueo que falló (RF-2.6.155.8, RF-2.6.155.9). Un `4xx` es «corregible»: M2 no guardó nada y
+// borró la reserva de la clave (`src/bd/idempotencia.ts`). Todo lo demás es «incierto»: sin respuesta (incluido el `504` del
+// panel), un `5xx`, que puede llegar con la base ya confirmada (`src/bd/transaccion.ts`), o un `2xx` que no se pudo leer. Decide
+// el código y no el `type`, porque casi todos los errores de M2 son `about:blank` (plan, Decisiones).
+export type FalloDeBloqueo = 'corregible' | 'incierto';
+export function falloDeBloqueo(error: DatosDeError): FalloDeBloqueo {
+  return !error.sinRespuesta && error.estado >= 400 && error.estado < 500 ? 'corregible' : 'incierto';
+}
+
+// Qué ofrece el diálogo de levantar después de un error (RF-2.6.155.7): «Reintentar» si M2 no contestó o falló por su cuenta,
+// corregir el motivo ante un `400` y solo «Cancelar» en el resto, porque volver a mandar lo mismo no cambia nada (un `404` o un
+// `409` de bloqueo ya levantado o ya vencido, que además recargan la lista).
+export type TrasElError = 'reintentar' | 'corregir' | 'cancelar';
+export function trasFalloDeLevantamiento(error: DatosDeError): TrasElError {
+  if (error.sinRespuesta || error.estado >= 500) return 'reintentar';
+  return error.estado === 400 ? 'corregir' : 'cancelar';
+}
+
+// El aviso de RF-2.6.155.12, en el formulario, cuando M2 responde que la clave ya se usó con otros datos.
+export const AVISO_CLAVE_REUTILIZADA = 'Ya había un bloqueo registrado con esta clave: revisá el historial antes de registrar otro.';
+
 // Lo que dice el panel de lo que M2 rechaza al bloquear o levantar. El resto no tiene texto propio y se ve el error de M2 completo.
 export function mensajeDeBloqueo(error: DatosDeError): string | undefined {
   if (error.estado === 404) return 'No se encontró el cliente o el bloqueo.';
@@ -60,8 +95,6 @@ export function mensajeDeBloqueo(error: DatosDeError): string | undefined {
   if (error.estado === 409 && error.type === '/errores/bloqueo-no-vigente') return 'Ese bloqueo ya venció por su fecha: no hace falta levantarlo.';
   if (error.estado === 422 && error.type === '/errores/bloqueo-vencido') return 'El fin del bloqueo tiene que ser posterior a ahora.';
   if (error.estado === 422 && error.type === '/errores/bloqueo-hasta-fuera-de-rango') return 'El fin del bloqueo tiene que ser anterior al año 10000.';
-  if (error.estado === 422 && error.type === '/errores/idempotencia-reutilizada') {
-    return 'Este bloqueo ya se registró con otros datos. Cerrá el formulario y abrilo de nuevo para registrar otro.';
-  }
+  if (error.estado === 422 && error.type === '/errores/idempotencia-reutilizada') return AVISO_CLAVE_REUTILIZADA;
   return undefined;
 }

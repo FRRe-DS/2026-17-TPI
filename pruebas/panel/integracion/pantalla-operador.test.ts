@@ -227,7 +227,7 @@ describe('la Idempotency-Key del formulario de bloqueo (RF-2.6.6)', () => {
     const error = await rechazo(op.crearBloqueo(clienteId, { motivo: 'Otro' }, clave));
 
     expect(error).toMatchObject({ estado: 422, type: '/errores/idempotencia-reutilizada' });
-    expect(mensajeDeBloqueo(error)).toContain('ya se registró con otros datos');
+    expect(mensajeDeBloqueo(error)).toBe('Ya había un bloqueo registrado con esta clave: revisá el historial antes de registrar otro.');
     expect((await op.listarBloqueos(clienteId)).totalElementos).toBe(1);
   });
 });

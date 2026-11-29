@@ -24,7 +24,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
 
 ## Operador
 
-- [ ] **T3. Lógica de la confirmación y de los errores.** RF-2.6.155.3, RF-2.6.155.6, RF-2.6.155.7, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.12
+- [x] **T3. Lógica de la confirmación y de los errores.** RF-2.6.155.3, RF-2.6.155.6, RF-2.6.155.7, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.12
   - Hecho cuando: `logica/bloqueos.ts` exporta `nombreParaConfirmar`, `resumenDeBloqueo`, `falloDeBloqueo` y `trasFalloDeLevantamiento`, y `mensajeDeBloqueo` da el aviso literal de RF-2.6.155.12 para el `422` de clave reutilizada; el caso de `bloqueos.test.ts:103` y la aserción de `pantalla-operador.test.ts:230` pasan a buscar ese aviso.
     - `bloqueos.test.ts` comprueba:
       - el nombre con perfil, sin perfil y con 100 + 100 caracteres;

@@ -67,3 +67,29 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - La primera prueba de navegador fallaba a veces: después de un clic en el menú, `esperarPantalla` daba por cargada la pantalla anterior, porque un cambio de hash no reinicia `networkidle`. Es la misma trampa que anota la guía de la 119 (T3). Ahora espera el título nuevo, y pasó tres veces seguidas.
   - **Fallo intermitente sin identificar:** una corrida de `npm test` dio `1 failed | 6229 passed` y no guardé la salida. Las dos siguientes, con salida guardada, dieron 6230 en verde. Ninguna prueba unitaria ni de integración depende de la barra salvo `espacio-evaluacion.test.ts`, que pasó en todas las corridas. Es el mismo tipo de fallo suelto que anotan `docs/guias/136-pruebas-inestables.md` y la guía de la 119.
+
+### T3 — Lógica de la confirmación y de los errores · commit `155/T3`
+- Qué cambió (`panel/cliente/src/logica/bloqueos.ts`, todo puro):
+  - `nombreParaConfirmar(perfil, clienteId)`: el nombre y el apellido completos, separados por un espacio y sin los espacios de los extremos. Sin perfil, el UUID. Recibe solo `nombre` y `apellido`, no el perfil entero (RNF-19.155.1).
+  - `resumenDeBloqueo(campos)`: `{ motivo, vigencia }`. El motivo va sin los espacios de los extremos; la vigencia es «Hasta el 2026-12-31 23:59» o «Hasta que se levante».
+  - `falloDeBloqueo(error)`: `'corregible'` para un `4xx` con respuesta; `'incierto'` para todo lo demás (sin respuesta, incluido el `504` del panel; un `5xx`; un `2xx` que no se pudo leer).
+  - `trasFalloDeLevantamiento(error)`: `'reintentar'` sin respuesta o con un `5xx`, `'corregir'` con un `400` y `'cancelar'` en el resto. Su tipo, `TrasElError`, es el que T6 usa para la prop `trasElError` de `DialogoConfirmar`.
+  - `AVISO_CLAVE_REUTILIZADA`: el texto literal de RF-2.6.155.12. `mensajeDeBloqueo` lo devuelve para el `422` `/errores/idempotencia-reutilizada`, en lugar del texto anterior («Este bloqueo ya se registró con otros datos…»).
+- Por qué así:
+  - El nombre no se recorta porque el diálogo sirve para confirmar que es la persona correcta (RF-2.6.155.10, Decisiones de la spec).
+  - La fecha del resumen es la del campo `datetime-local`, en la hora del operador, y no el instante UTC que viaja a M2: es lo que el operador escribió y lo que confirma. La lista de bloqueos sigue mostrando la hora UTC con `textoDeVigencia` (`logica/cuenta.ts`), como hoy.
+  - `falloDeBloqueo` decide por el código y no por el `type`, porque casi todos los errores de M2 son `about:blank` (plan, Decisiones). El `422` de clave reutilizada también sale «corregible»: su rama propia la mira antes el controlador de T5.
+  - `trasFalloDeLevantamiento` reemplaza a `sePuedeReintentar` de `pantallas/operador.tsx:36`, que T7 elimina. Da lo mismo para «Reintentar» y suma la diferencia entre corregir (`400`) y cancelar (`404`, `409`).
+- Cómo se conecta: todavía nada las usa. `nombreParaConfirmar` y `resumenDeBloqueo` los dibuja el diálogo de T6; `falloDeBloqueo` lo usa el controlador de T5; `trasFalloDeLevantamiento`, el diálogo de levantar de T7.
+- Tests:
+  - `pruebas/panel/unitarias/bloqueos.test.ts`:
+    - el nombre con perfil, sin perfil y con 100 + 100 caracteres;
+    - el resumen con fecha, sin fecha y con un motivo de 500 caracteres;
+    - `falloDeBloqueo` con `400`, `401`, `403`, `404` y `422` (también el de clave reutilizada) como corregibles, y con `500`, `503`, el `504` del panel, sin conexión y un `201` ilegible como inciertos;
+    - `trasFalloDeLevantamiento` con `400`, `404`, los dos `409`, `503` y sin conexión;
+    - el aviso literal, también a través de `mensajeDeBloqueo`. El caso de la línea 103 pasa a esperar ese texto.
+  - `pruebas/panel/integracion/pantalla-operador.test.ts:230`: el `422` de clave reutilizada contra M2 real da el aviso nuevo.
+  - `npm test` (6252), lint y build en verde. No corrí `panel:navegador` ni `front:keycloak`: la tarea no toca pantallas y ninguna prueba de navegador busca el texto anterior.
+- Para mirar con atención:
+  - La falta de conexión y el `504` del panel llegan con el mismo error: `m2NoResponde` sirve para el `504`, el tiempo agotado y la conexión que no se abrió. Por eso la prueba «sin conexión» usa ese mismo error.
+  - Un `2xx` ilegible al levantar da `'cancelar'`, como dice el plan y como hacía `sePuedeReintentar`. El levantamiento pudo aplicarse, y el diálogo no recarga la lista en ese caso. Es raro (M2 respondió bien y el cuerpo no se pudo leer), pero queda anotado por si T7 quiere recargar también ahí.
