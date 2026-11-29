@@ -463,6 +463,58 @@ describe('crearM6: el pedido de viajes a M6 y la lectura de su respuesta (007/T4
       // Un 429 es una respuesta de M6: la línea va como `info`, con su código (RNF-14.10).
       expect(lineas).toEqual([{ nivel: 'info', campos: expect.objectContaining({ modulo: 'M6', estado: 429, intentos: 2 }) }]);
     });
+
+    // Cambio del 2026-11-28 (#152; 007/T18). M2 decide con el cuerpo leído: un 429 cuyo cuerpo no termina de llegar dentro del
+    // tiempo del intento es un corte, aunque sus encabezados, con el Retry-After, ya hayan llegado. Se reintenta, y el
+    // Retry-After de ese intento no cuenta.
+    describe('un 429 cuyo cuerpo no llega a tiempo es un corte (RF-2.4.6, RF-2.4.15, RNF-13; 007/T18)', () => {
+      const limiteDemorado = (reintentarDespues: string): Comportamiento => ({
+        tipo: 'demora-cuerpo',
+        retardoMs: TIEMPO_MS * 4,
+        estado: 429,
+        cuerpo: errorDeM6(429, DEL_CUERPO),
+        encabezados: { 'Content-Type': 'application/problem+json', 'Retry-After': reintentarDespues },
+      });
+
+      // Sin esto, las dos pruebas que siguen pasarían también si el simulado no mandara el Retry-After del 429 demorado, o si lo
+      // mandara junto con el cuerpo: entonces el intento se cortaría antes de recibir los encabezados y no se probaría el caso de
+      // T18, encabezados recibidos y cuerpo que no llega.
+      it('el M6 simulado manda el 429 con su Retry-After antes del cuerpo demorado', async () => {
+        serv.responderCon(limiteDemorado('12'));
+
+        const inicio = performance.now();
+        const respuesta = await fetch(serv.url);
+        const hastaLosEncabezados = performance.now() - inicio;
+        await respuesta.body?.cancel();
+
+        expect(respuesta.status).toBe(429);
+        expect(respuesta.headers.get('retry-after')).toBe('12');
+        // `fetch` resuelve con los encabezados; si llegaran con el cuerpo, tardaría por lo menos la demora del cuerpo.
+        expect(hastaLosEncabezados).toBeLessThan(TIEMPO_MS * 4);
+      });
+
+      it('seguido de un 429 completo: 503 con el Retry-After del segundo y dos pedidos', async () => {
+        serv.responderCon([limiteDemorado('12'), limite('30')]);
+
+        const error = await fallaDe(listar(0, 20, { reintentarDespuesS: 7 }));
+
+        expect(error).toBeInstanceOf(ModuloNoDisponible);
+        expect(aProblema(error).encabezados['Retry-After']).toBe('30');
+        expect(serv.llamadas).toBe(2);
+        expect(inspect(error, { depth: 10 })).not.toContain(DEL_CUERPO);
+      });
+
+      it('dos veces: 503 con el valor configurado y dos pedidos', async () => {
+        serv.responderCon(limiteDemorado('12'));
+
+        const error = await fallaDe(listar(0, 20, { reintentarDespuesS: 7 }));
+
+        expect(error).toBeInstanceOf(ModuloNoDisponible);
+        expect(aProblema(error).encabezados['Retry-After']).toBe('7');
+        expect(serv.llamadas).toBe(2);
+        expect(inspect(error, { depth: 10 })).not.toContain(DEL_CUERPO);
+      });
+    });
   });
 });
 

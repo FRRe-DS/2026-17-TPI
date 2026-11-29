@@ -126,7 +126,7 @@ En cada pedido M2 se presenta con un token de servicio. Con `M2_URL_TOKENS_SERVI
 |---|---|
 | No contesta a tiempo, corta la conexión, responde `5xx` o algo que no es JSON | Reintenta a los 200 ms (una vez, salvo que se cambie `M2_REINTENTOS_MODULOS`). Si vuelve a fallar: `503` con `Retry-After` |
 | Responde `200` con una forma que M2 no puede leer | `503` con `Retry-After`, sin reintentar |
-| Limita los pedidos (`429`) | En el historial: `503`, sin reintentar, con el `Retry-After` que informa M6 si va de 1 a 3600 segundos y, si no, con el configurado. Al calificar también: `503` con el mismo `Retry-After`, sin reintentar y sin guardar nada, así que se puede repetir el mismo pedido con la misma clave |
+| Limita los pedidos (`429`) | En el historial: `503`, sin reintentar, con el `Retry-After` que informa M6 si va de 1 a 3600 segundos y, si no, con el configurado. Al calificar también: `503` con el mismo `Retry-After`, sin reintentar y sin guardar nada, así que se puede repetir el mismo pedido con la misma clave. Un `429` cuyo cuerpo no termina de llegar a tiempo cuenta como un corte: se reintenta como en la primera fila |
 | Responde `404` al pedirle un viaje | Al calificar: `404`, el viaje no existe |
 | Rechaza el pedido con otro `4xx` | `500`, sin reintentar: es un problema de configuración entre módulos, no del cliente |
 | Rechaza con `401` un token de servicio que M2 tenía guardado | Lo descarta, pide otro a Keycloak y repite una vez; si vuelve el `401`, `500` |

@@ -4,7 +4,8 @@ import { type AddressInfo } from 'node:net';
 export type Comportamiento =
   // `encabezados` se suma a los de la respuesta y puede reemplazar el Content-Type (lo usa el panel, spec 071).
   | { tipo: 'ok'; estado?: number; cuerpo?: unknown; encabezados?: Record<string, string> }
-  | { tipo: 'demora-cuerpo'; retardoMs: number; estado?: number; cuerpo?: unknown }
+  // `encabezados` se suma a los de la respuesta y sale antes de la demora (lo usa el `429` cuyo cuerpo no llega a tiempo, spec 007).
+  | { tipo: 'demora-cuerpo'; retardoMs: number; estado?: number; cuerpo?: unknown; encabezados?: Record<string, string> }
   // `encabezados` se suma a los de la respuesta; una lista manda el encabezado repetido (lo usa el `Retry-After` de M6, spec 007).
   | { tipo: '4xx'; estado: number; cuerpo?: unknown; encabezados?: Record<string, string | string[]> }
   | { tipo: '5xx'; estado: number; cuerpo?: unknown }
@@ -73,7 +74,7 @@ export function crearServidorModulo() {
       res.end(cuerpo);
     } else if (c.tipo === 'demora-cuerpo') {
       // Envía los encabezados de inmediato, demora el cuerpo
-      res.writeHead(c.estado ?? 200, { 'Content-Type': 'application/json' });
+      res.writeHead(c.estado ?? 200, { 'Content-Type': 'application/json', ...c.encabezados });
       res.flushHeaders();
       const t = setTimeout(() => {
         res.end(JSON.stringify(c.cuerpo ?? { ok: true }));
