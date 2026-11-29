@@ -833,5 +833,41 @@ describe('crearM6: el viaje a calificar, GET /trips/{tripId} (008/T4)', () => {
       expect(serv.llamadas).toBe(1);
       expect(inspect(error, { depth: 10 })).not.toContain(DEL_CUERPO);
     });
+
+    // Cambio del 2026-11-28 (#152; 008/T13), como en el historial (007/T18): M2 decide con el cuerpo leído, así que un 429
+    // cuyo cuerpo no termina de llegar dentro del tiempo del intento es un corte (RF-2.5.5), aunque sus encabezados, con el
+    // Retry-After, ya hayan llegado. Se reintenta, y el Retry-After de ese intento no cuenta. Que el simulado mande los
+    // encabezados antes del cuerpo demorado lo comprueba la prueba de control del bloque de 007/T18.
+    describe('un 429 cuyo cuerpo no llega a tiempo es un corte (RF-2.5.5, RF-2.5.18, RNF-13; 008/T13)', () => {
+      const limiteDemorado = (reintentarDespues: string): Comportamiento => ({
+        tipo: 'demora-cuerpo',
+        retardoMs: TIEMPO_MS * 4,
+        estado: 429,
+        cuerpo: errorDeM6(429, DEL_CUERPO),
+        encabezados: { 'Content-Type': 'application/problem+json', 'Retry-After': reintentarDespues },
+      });
+
+      it('seguido de un 429 completo: 503 con el Retry-After del segundo y dos pedidos', async () => {
+        serv.responderCon([limiteDemorado('12'), limite('30')]);
+
+        const error = await fallaDe(obtener(CLIENTE, { reintentarDespuesS: 7 }));
+
+        expect(error).toBeInstanceOf(ModuloNoDisponible);
+        expect(aProblema(error).encabezados['Retry-After']).toBe('30');
+        expect(serv.llamadas).toBe(2);
+        expect(inspect(error, { depth: 10 })).not.toContain(DEL_CUERPO);
+      });
+
+      it('dos veces: 503 con el valor configurado y dos pedidos', async () => {
+        serv.responderCon(limiteDemorado('12'));
+
+        const error = await fallaDe(obtener(CLIENTE, { reintentarDespuesS: 7 }));
+
+        expect(error).toBeInstanceOf(ModuloNoDisponible);
+        expect(aProblema(error).encabezados['Retry-After']).toBe('7');
+        expect(serv.llamadas).toBe(2);
+        expect(inspect(error, { depth: 10 })).not.toContain(DEL_CUERPO);
+      });
+    });
   });
 });

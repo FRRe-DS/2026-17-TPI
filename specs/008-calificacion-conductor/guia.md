@@ -150,3 +150,14 @@ y que comprueba el token de servicio.
 - Qué cambió: la spec vuelve a `implementada`. Un revisor independiente (subagente `reviewer`) recorrió T11 y T12 contra RF-2.5.5, RF-2.5.6, RF-2.5.18, RNF-13, RNF-14 y RNF-19: VALIDADO, sin hallazgos que incumplan. `npm test` 5568, `npm run contrato:test` 3599 casos pasados, lint, build y `spec-check` en verde.
 - Por qué así: cada cambio de requisitos mergeado reabre la spec; la validación la cierra.
 - Para mirar con atención: la fila del plan (`plan.md`, pruebas) dice que `calificaciones.test.ts` cubre que el `429` no guarda nada ni gasta la clave, pero esas pruebas quedaron en `calificaciones-http.test.ts` (también con PostgreSQL real). Se corrige en una rama `spec/` si el grupo quiere que coincida al pie de la letra: esta rama no toca la spec. Sigue abierta la decisión del `429` cuyo cuerpo no llega a tiempo (T11). Decidida el 2026-11-28 (#152): ver T11.
+
+### T13 — El `429` cuyo cuerpo no llega a tiempo al calificar · commit `008/T13`
+- Qué cambió: `pruebas/modulos/m6.test.ts` suma, dentro de «M6 limita los pedidos» de `obtenerViaje`, el bloque «un 429 cuyo cuerpo no llega a tiempo es un corte» con dos pruebas. `src/` no cambia.
+- Por qué así: el cambio del 2026-11-28 (#152) escribe en RF-2.5.18 lo que `obtenerViaje` ya hacía, igual que en el historial (spec #7, T18). El cliente de módulos decide con el cuerpo leído, y el tiempo máximo del intento corre también durante la lectura. Por eso un `429` cuyo cuerpo se corta cuenta como un intento cortado, como cualquier otro (RF-2.5.5, RNF-13). Con esto queda resuelta la decisión abierta de T11 y de V.
+- Cómo se conecta: usa el `demora-cuerpo` con `encabezados` que sumó la T18 de la spec #7 en `pruebas/ayudas/servidor-modulo.ts`, y el `limite` del bloque de T11 para el `429` completo. La prueba de control de que el simulado manda los encabezados antes del cuerpo demorado está en el bloque de 007/T18 del mismo archivo. Se usa el mismo simulado, así que no se repite.
+- Tests: `pruebas/modulos/m6.test.ts`:
+  - (1) Un `429` con `Retry-After: 12` y el cuerpo demorado 800 ms, más que el tiempo del intento (200 ms), seguido de un `429` completo con `Retry-After: 30`: `ModuloNoDisponible` con 30 y dos pedidos.
+  - (2) Dos `429` con el cuerpo demorado: el valor configurado (7) y dos pedidos.
+
+  En las dos, el cuerpo de M6 no aparece en el error (RNF-19). Las dos dieron verde desde el principio, porque describen lo que el código ya hacía. Para comprobar que dependen de la demora, las corrí una vez con el cuerpo a tiempo (`retardoMs: 0`): las dos dieron rojo (12 en vez de 30 y de 7). `npm test` y lint en verde.
+- Para mirar con atención: es el mismo riesgo de #136 que en 007/T18. En (1), el `429` completo del segundo intento tiene que llegar en menos de 200 ms. Con la máquina muy cargada podría cortarse, y la prueba daría 7 en vez de 30.

@@ -32,5 +32,5 @@ T11 y T12 vienen del cambio de 2026-11-11 (M2 se alinea con la versión `35b3c4d
 
 T13 viene del cambio de 2026-11-28 (#152: el `429` cuyo cuerpo no llega a tiempo cuenta como corte). Depende de T18 de la spec #7, que suma `encabezados` a `demora-cuerpo` del servidor simulado. Solo pruebas: Sonnet.
 
-- [ ] **T13. Probar el `429` cuyo cuerpo no llega a tiempo al calificar.** RF-2.5.5, RF-2.5.18, RNF-13
+- [x] **T13. Probar el `429` cuyo cuerpo no llega a tiempo al calificar.** RF-2.5.5, RF-2.5.18, RNF-13
   - Hecho cuando: pruebas de módulos de `GET /trips/{tripId}` comprueban que un `429` con `Retry-After: 12` cuyo cuerpo se demora más que el tiempo del intento, seguido de un `429` completo con `Retry-After: 30`, da `ModuloNoDisponible` con 30 y dos pedidos a M6, y que dos `429` con el cuerpo demorado dan el valor configurado con dos pedidos; sin cambios en `src/`; `npm test` y lint en verde; `guia.md` documenta T13 y da por resuelta la decisión abierta de T11 y de V.
