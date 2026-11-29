@@ -150,13 +150,19 @@ Las variables viven en `cliente/src/estilos/variables.css` y son la fuente norma
 
 ## Overview
 
-**Creative North Star: "Verde ciudad"**
+**Creative North Star: "Bordó y marfil"**
 
-> Desde la spec 119 (#119) los colores son la identidad bordó y marfil acordada en el PR #118: los valores están abajo, en «Colors». El resto de esta sección se reescribe al cerrar la 119 (T10), y «Verde ciudad» queda como antecedente.
+El panel es una herramienta de una app de movilidad: hojas casi blancas donde se trabaja, sobre un fondo marfil, y un solo color de marca, el bordó. Es la identidad de la maqueta de #119, acordada en el PR #118, con los colores ajustados para el contraste (spec 119). Cuatro planos la arman:
+- arriba, la banda ámbar de entorno de prueba;
+- la barra lateral bordó, con las secciones y el selector de tema;
+- las hojas de cada pantalla;
+- al pie, la franja técnica oscura, con el último pedido a M2 y su folio (el `X-Request-Id`, el puente con los logs).
 
-El panel es una herramienta de una app de movilidad: tarjetas blancas donde se trabaja, sobre un fondo y un menú con un tinte verde muy leve, y un solo color de marca, el verde azulado de las apps de transporte. Cuatro planos lo arman: la banda ámbar de entorno de prueba arriba, el menú lateral claro, las tarjetas de cada pantalla y la franja técnica oscura al pie, que muestra el último pedido a M2 y su folio (el `X-Request-Id`, el puente con los logs).
+Es una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos, no en decoración: el acento solo en lo que se toca o lo que está elegido, las etiquetas de lo simulado, los números tabulares.
 
-Es una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos (el acento solo en lo que se toca o lo que está elegido, etiquetas punteadas de lo simulado, números tabulares), no en decoración. Lautaro eligió este estilo el 2026-10-28 entre cinco opciones (índigo, grafito, verde ciudad, azul tránsito y arena); reemplaza al «formulario con folio» en papel marrón.
+El cliente entra a Inicio, que lo saluda y resume su cuenta. Las pantallas de operador y evaluación toman los mismos colores y conservan su composición, que rehace #155.
+
+**Antecedente: «Verde ciudad».** Hasta la spec 119, el panel tenía neutros con un tinte verde muy leve, un menú lateral claro y un acento verde azulado. Lautaro eligió ese estilo el 2026-10-28 entre cinco opciones (índigo, grafito, verde ciudad, azul tránsito y arena), y a su vez había reemplazado al «formulario con folio» en papel marrón. La spec 119 lo reemplaza por bordó y marfil.
 
 **Key Characteristics:**
 - Fondo marfil, tarjetas casi blancas con sombra suave, tinta bordó muy oscura.

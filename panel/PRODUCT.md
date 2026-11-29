@@ -43,7 +43,8 @@ Una sola app que es a la vez la del cliente y la del evaluador: cada acción del
 
 - Nombre en el encabezado: **M2 · Clientes**.
 - Pedido de Lautaro (2026-10-27): **profesional en lo estético y en lo funcional**.
-- Estilo elegido por Lautaro (2026-10-28) entre cinco opciones: **«Verde ciudad»**, neutros con un tinte verde muy leve y un solo acento verde azulado. Reemplaza el pedido anterior de marrones y beige.
+- Identidad desde la spec 119 (#119): **bordó y marfil**, la de la maqueta acordada en el PR #118. Fondo marfil, barra lateral bordó y un solo acento bordó, con tema claro u oscuro a elección y la tipografía Inter servida por el panel.
+- Antecedente: **«Verde ciudad»**, elegido por Lautaro (2026-10-28) entre cinco opciones, con neutros de un tinte verde muy leve y un acento verde azulado. A su vez había reemplazado el pedido de marrones y beige.
 
 ## Evidence on Hand
 

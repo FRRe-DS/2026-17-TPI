@@ -275,3 +275,29 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - Las filas de Direcciones, Mis viajes y Calificaciones repiten el mismo CSS del círculo y del título de hoja, como el resto del panel repite `.hoja` y `.oculto` en cada módulo. Si Inicio (T5) también lo necesita, conviene pasarlo a un componente compartido.
   - El encabezado de Mis viajes, Calificaciones y Estado de cuenta muestra el identificador y no el nombre hasta que se abre Mi perfil: Inicio (T5) también va a publicar el nombre.
+
+### T10 — Pruebas de navegador del rediseño y cierre de la documentación · commit `119/T10`
+- Qué cambió:
+  - `pruebas/panel/ayudas/navegador.ts`:
+    - `ANCHOS` pasa de 360 y 1280 a 360, 768, 1280 y 1440 (RNF-07.119.1). Lo usan `base.test.ts`, `demostracion.test.ts` y `estados.test.ts`, que ahora recorren los cuatro.
+    - `violacionesAxe` devuelve también el impacto de cada violación y acepta una lista de reglas (`['color-contrast']`). Si axe ya está cargado en la página, no lo vuelve a cargar.
+  - `pruebas/panel/navegador/rediseno.test.ts` (nuevo), en el modo de desarrollo con M2 y PostgreSQL de verdad:
+    - Las diez pantallas del cliente (Inicio, Mi perfil, Direcciones y una dirección, Preferencias, Mis viajes, Calificar, Calificaciones y una calificación, Estado de cuenta), en claro y oscuro. En cada uno de los cuatro anchos: sin desplazamiento horizontal, sin violaciones serias o críticas de axe y controles de 44 px.
+    - Operador, otro módulo, detalle técnico, M6 simulado y Demostración, en claro y oscuro: axe sin `color-contrast` en los cuatro anchos (RNF-15.119.8).
+    - La fuente: `document.fonts.check('1rem "Inter M2"')` y la cara en `loaded`. Con el `.woff2` bloqueado, la cara queda en `error` y las diez pantallas no se desbordan en ningún ancho (RNF-15.119.6).
+    - Después de elegir «Oscuro» y recorrer la cuenta, `localStorage` tiene solo `panel.tema` (`oscuro`), `sessionStorage` solo `panel.sesion` y no hay cookies (RNF-19.119.1).
+  - `base.test.ts`: suma Inicio, que faltaba en el recorrido desde T5.
+  - Comentarios de `base.test.ts` y `demostracion.test.ts` que decían «360 y 1280».
+  - `panel/DESIGN.md`: el «Overview» describe la identidad bordó y marfil (los cuatro planos, la barra lateral bordó, Inicio como entrada, operador y evaluación con los colores nuevos hasta #155) y deja «Verde ciudad» como antecedente. Sale la nota que lo dejaba para T10.
+  - `panel/PRODUCT.md`: en «Brand Commitments», la identidad bordó y marfil, y «Verde ciudad» como antecedente.
+- Por qué así:
+  - En `rediseno.test.ts` el tema se elige con `panel.tema`, como lo deja el selector, y no con el esquema del sistema: el atributo `data-tema` es el que manda desde T1. `base.test.ts` sigue probando el esquema del sistema. Entre las dos cubren las dos formas de llegar a cada tema.
+  - Cada pantalla se abre una vez por tema y se mide en los cuatro anchos cambiando el tamaño de la ventana. Es lo mismo que abrirla en cada ancho y tarda la cuarta parte.
+  - `base.test.ts` exige axe sin ninguna violación; `rediseno.test.ts`, sin serias ni críticas, como dice RNF-07.119.1. Las dos pasan.
+- Comprobaciones de alcance (RNF-02.119.1): `git diff origin/main --stat -- contrato src migraciones package.json package-lock.json` no muestra nada. El rediseño cambia solo `panel/`, las pruebas y la spec.
+- Tests:
+  - `pruebas/panel/navegador/rediseno.test.ts` (nuevo, 42).
+  - `npm test` (6179), lint, build, `npm run panel:navegador` (292) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - Con cuatro anchos, `npm run panel:navegador` tarda más: `base.test.ts` y «Ejecutar todo» de `demostracion.test.ts` duplican sus casos.
+  - La «Visión general» de esta guía queda para la validación (`119/V`), como pide el skill de SDD.

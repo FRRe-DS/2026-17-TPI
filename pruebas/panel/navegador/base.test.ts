@@ -22,7 +22,7 @@ import {
 import { levantarPanelConM2, type PanelConM2 } from '../ayudas/panel-con-m2.js';
 
 // Prueba en navegador I (T33, RNF-07.5, RNF-15.1, RNF-15.3): Chrome real contra el panel servido por su servidor, con M2 de
-// verdad, su base en un contenedor y el M6 simulado. Cada pantalla, a 360 y a 1280 píxeles y en modo claro y oscuro: sin
+// verdad, su base en un contenedor y el M6 simulado. Cada pantalla, en los anchos de `ANCHOS` (360, 768, 1280 y 1440 px desde la spec 119) y en modo claro y oscuro: sin
 // desplazamiento horizontal, controles de 44×44, todo alcanzable con Tab y con el foco a la vista, y `axe-core` sin violaciones.
 
 let panel: PanelConM2;
@@ -40,10 +40,11 @@ afterAll(async () => {
 type Recorrible = { nombre: string; rol?: Rol; hash: (d: DatosDeRecorrido) => string };
 const fijo = (nombre: string, rol?: Rol): Recorrible => ({ nombre, rol, hash: () => `#/${nombre}` });
 
-// Las trece pantallas (y las tres con id), cada una con el rol que la usa. `ingresar` va sin sesión. Los ids se resuelven al correr,
+// Las catorce pantallas (y las tres con id), cada una con el rol que la usa; Inicio desde la spec 119. `ingresar` va sin sesión. Los ids se resuelven al correr,
 // cuando ya existen los datos.
 const PANTALLAS: Recorrible[] = [
   fijo('ingresar'),
+  fijo('inicio', 'CLIENTE'),
   fijo('perfil', 'CLIENTE'),
   fijo('direcciones', 'CLIENTE'),
   { nombre: 'direcciones/{direccionId}', rol: 'CLIENTE', hash: (d) => `#/direcciones/${d.direccionId}` },

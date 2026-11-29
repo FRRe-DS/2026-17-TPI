@@ -18,9 +18,10 @@ import {
 import { levantarPanelConM2, type PanelConM2 } from '../ayudas/panel-con-m2.js';
 
 // Prueba en navegador de la vista «Demostración» (spec 072, T17, RNF-15.6, RNF-07.6, RNF-13.6): Chrome real contra el panel con M2 de
-// verdad. La vista vacía recorre a 360 y 1280 px en claro y oscuro en `base.test.ts` (desborde, controles de 44×44, teclado y axe);
-// acá, lo que pasa al usarla: «Ejecutar todo» hasta el resumen con los resultados dibujados, una prueba simultánea con su tabla, el
-// doble clic y el panel sin Docker (PANEL_DOCKER=no). El Docker de mentira y los clics de la base están en `control-base.test.ts`.
+// verdad. La vista vacía recorre los anchos de `ANCHOS` (360, 768, 1280 y 1440 px), en claro y oscuro, en `base.test.ts`
+// (desborde, controles de 44×44, teclado y axe); acá, lo que pasa al usarla: «Ejecutar todo» hasta el resumen con los resultados
+// dibujados, una prueba simultánea con su tabla, el doble clic y el panel sin Docker (PANEL_DOCKER=no). El Docker de mentira y
+// los clics de la base están en `control-base.test.ts`.
 
 let panel: PanelConM2;
 let chrome: Browser;
