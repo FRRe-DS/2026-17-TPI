@@ -25,7 +25,7 @@ Todo el trabajo es en el cliente del panel (`panel/cliente/src/`), sus pruebas (
 | `logica/perfil-actual.ts` (nuevo) | Almacén chico (`suscribir`, `actual`, `publicar`, `limpiar`) con el `nombre` y el `apellido` que ya cargaron Inicio o Mi perfil. El encabezado lo lee sin pedir nada a M2 | RNF-15.119.7 |
 | `logica/iniciales.ts` (nuevo, puro) | Iniciales a partir de `nombre` y `apellido` (primera letra de cada uno, en mayúsculas, respetando tildes y la ñ) | RNF-15.119.7 |
 | `logica/guardia.ts` (nuevo, puro) + `hooks/usar-guardia.ts` (nuevo) | Registro de formularios con cambios (`marcar(id, sucio)`, `hayCambios()`) y la decisión de confirmar o no antes de salir | RNF-15.119.4, RF-2.1.83.5 |
-| `componentes/guardia-de-navegacion.tsx` (nuevo) | Intercepta, en fase de captura, los clics a enlaces `#/…` y el `hashchange` de «atrás» y «adelante»; si hay cambios, vuelve al hash anterior y abre `DialogoConfirmar`; envuelve también «Cerrar sesión» y el cambio de espacio | RNF-15.119.4 |
+| `componentes/guardia-de-navegacion.tsx` (nuevo) | Intercepta, en fase de captura, los clics a enlaces `#/…` y el `hashchange` de «atrás» y «adelante»; si hay cambios, vuelve al hash anterior y abre `DialogoConfirmar`. «Cerrar sesión» y el cambio de espacio no pasan por el componente: `app.tsx` y `app-real.tsx` los envuelven con `guardia.salir` | RNF-15.119.4 |
 | `logica/inicio.ts` (nuevo, puro) | `viajesDeInicio(pagina)` (hasta 5), `franjaDeEstado(estadoCuenta)` («Cuenta activa · Sin bloqueos vigentes» o «Cuenta bloqueada · N bloqueos vigentes») y `saludo(nombre)` | RF-2.1.83.4, RF-2.6.83.1 |
 | `pantallas/inicio.tsx` + CSS (nuevo) | Tres cargas independientes con `usarCarga`: `obtenerCliente` primero; si da `404`, solo un aviso que explica cómo crearlo y el error de M2; si no, `obtenerEstadoCuenta` y `listarHistorialViajes` con `size=5`, cada una con su estado. Secciones: saludo, franja de estado, «Últimos viajes», «Tu cuenta» y la etiqueta de viajes simulados | RF-2.1.83.4, RF-2.1.119.3, RF-2.4.83.1, RF-2.4.83.2 |
 | `app.tsx`, `app-real.tsx` | Ruta `inicio`; `GuardiaDeNavegacion` y `usarTema` en los dos modos; el selector de espacio sale del contenido | RF-2.1.119.2, RNF-15.83.1 |
@@ -148,7 +148,7 @@ El panel no llama a otros módulos: todo pasa por M2, con el cliente de hoy (`cr
 | Requisito | Dónde se cubre |
 |---|---|
 | RF-2.1.83.4 | `pantallas/inicio.tsx`, `logica/inicio.ts`; unitarias e integración de Inicio |
-| RF-2.1.83.5 | `pantallas/perfil.tsx` (envío de cambios de hoy) y guardia; integración de la guardia |
+| RF-2.1.83.5 | `pantallas/perfil.tsx` (envío de cambios de hoy) y guardia; `pantalla-perfil` de hoy, navegador y modo real de la guardia |
 | RF-2.1.119.1 | `completar-perfil.tsx` con el diseño nuevo; `primer-perfil.test.ts` de hoy y navegador |
 | RF-2.1.119.2 | `rutas.ts`, `permisos-reales.ts`; `rutas.test.ts`, `permisos-reales.test.ts` |
 | RF-2.1.119.3 | `pantallas/inicio.tsx` (`404`); integración de Inicio |
