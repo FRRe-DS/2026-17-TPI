@@ -1,10 +1,12 @@
 import { execFile, execFileSync, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { promisify } from 'node:util';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, expect, inject, it } from 'vitest';
 import { entorno, puertoLibre } from '../ayudas/arranque.js';
+import { armarToken } from '../ayudas/tokens.js';
 
 let redis: StartedTestContainer;
 beforeAll(async () => {
@@ -116,6 +118,16 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
     }
     expect(sana, salida).toBe(true);
     await fetch(`http://127.0.0.1:${puerto}/health?secreto-query=valor`, { headers: { authorization: 'Bearer secreto-token' } });
+    const cliente = randomUUID();
+    const autorizacion = `Bearer ${armarToken({ claims: { sub: cliente } })}`;
+    const alta = await fetch(`http://127.0.0.1:${puerto}/api/v1/clientes`, {
+      method: 'POST', headers: { authorization: autorizacion, 'idempotency-key': randomUUID(), 'content-type': 'application/json' },
+      body: JSON.stringify({ nombre: 'SecretoNombre', apellido: 'Prueba', telefono: '+5493624987654', fechaNacimiento: '1990-05-17' }),
+    });
+    expect(alta.status).toBe(201);
+    const estado = `http://127.0.0.1:${puerto}/api/v1/clientes/${cliente}/estado-cuenta`;
+    expect((await fetch(estado, { headers: { authorization: autorizacion } })).status).toBe(200);
+    expect((await fetch(estado, { headers: { authorization: autorizacion } })).status).toBe(200);
     while (Date.now() < limite && (!mensajes.some(m => m.ruta === '/v1/traces') || !mensajes.some(m => m.ruta === '/v1/metrics'))) {
       await new Promise(resolve => setTimeout(resolve, 200));
     }
@@ -125,6 +137,11 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
       expect(mensaje.cuerpo).not.toContain('secreto-');
     }
     expect(mensajes.find(m => m.ruta === '/v1/traces')?.cuerpo).toContain('/health');
+    const trazas = mensajes.filter(m => m.ruta === '/v1/traces').map(m => m.cuerpo).join(' ');
+    expect(trazas).toContain('@opentelemetry/instrumentation-redis');
+    expect(trazas).not.toContain(cliente);
+    expect(trazas).not.toContain('SecretoNombre');
+    expect(trazas).not.toContain(autorizacion);
   } finally {
     if (contenedor) await contenedor.stop();
     if (proceso && proceso.exitCode === null) {

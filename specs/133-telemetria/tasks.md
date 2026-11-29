@@ -6,7 +6,7 @@
   - Hecho cuando: pruebas/unitarias/telemetria.test.ts verifica timeout 800 ms y cierre SDK 1000 ms; salir espera antes de process.exit y descarta pendientes al vencer; total con drenaje HTTP de 8 s bajo 10 s.
 - [x] **T3. Validar preload y hook ESM.** RNF-14.133.1, RNF-14.133.2, RNF-06.133.2
   - Hecho cuando: pruebas/unitarias/orden-telemetria.test.ts verifica endpoint inválido antes del SDK, modo sin endpoint y hook antes del servicio.
-- [ ] **T4. Instrumentar Redis.** RNF-14.133.3, RNF-19.133.1
+- [x] **T4. Instrumentar Redis.** RNF-14.133.3, RNF-19.133.1
   - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP spans del proceso real y de la imagen con redis@6.3.1 sin claves/argumentos; incompatibilidad exige sdd-change.
 - [ ] **T5. Instrumentar HTTP y Fastify.** RNF-14.133.3, RNF-19.133.1
   - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen un pedido con plantilla de ruta y fetch saliente sin URL concreta ni encabezados.

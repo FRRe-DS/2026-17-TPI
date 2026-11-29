@@ -31,6 +31,10 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 - `334a188` incorporó el contador y `ca44c48` la prueba de concurrencia, repetición y 422. Esta tarea agregó rechazo 404 y error inesperado de M6.
 - `pruebas/integracion/telemetria.test.ts` con PostgreSQL: 5 pruebas del archivo aprobadas; un error de infraestructura no suma rechazo.
 
+### T4 aprobada — Redis
+- `ca44c48` incorporó la instrumentación y su filtro. Esta tarea amplió la prueba OTLP con alta y dos lecturas de estado reales en proceso e imagen.
+- `pruebas/integracion/telemetria-exportacion.test.ts`: 4 pruebas aprobadas, con spans de Redis en ambas ejecuciones y comprobaciones de privacidad para identificador, autorización y datos de perfil.
+
 ### Corrección del orden de arranque
 - `servidor.ts` carga `arranque.ts` después de iniciar OpenTelemetry: así los contadores de los servicios se crean con el proveedor activo.
 - `pruebas/unitarias/orden-telemetria.test.ts` comprueba ese orden. Sin endpoint la telemetría sigue desactivada.
