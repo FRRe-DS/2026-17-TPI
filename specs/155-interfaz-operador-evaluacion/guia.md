@@ -29,5 +29,41 @@ Se escribe al validar (T10).
   - `pruebas/panel/unitarias/contraste.test.ts`: suma los pares de la barra grafito con los mismos papeles que la bordó. Exige 4,5:1 para el texto sobre el fondo y sobre el hover, para `--evaluacion-suave` sobre el fondo y para el texto del elemento activo; exige 3:1 para el texto como anillo de foco. `--evaluacion-regla` queda como decorativo.
   - `npm test` (6213), `npm run panel:navegador` (298), `npm run front:keycloak` (5), lint y build en verde. Ninguna prueba de navegador dependía del grupo «Otro módulo» del SERVICIO.
 - Para mirar con atención:
-  - El grupo «Herramientas» que dibuja `menu-lateral.tsx` en desarrollo es provisorio. T2 lo reemplaza por el acceso «Evaluación» al pie y la variante grafito, y ahí desaparece ese título.
+  - El grupo «Herramientas» que dibuja `menu-lateral.tsx` en desarrollo es provisorio. T2 lo saca de la barra de la app y lo deja solo en la variante grafito, con el acceso «Evaluación» al pie.
   - `esEvaluacion` convierte `ruta.pantalla` a `Pantalla` para consultar el conjunto. Con `raiz` o `no-encontrada` el resultado es `false`, y la prueba lo cubre.
+
+### T2 — Barra lateral con la variante de evaluación · commit `155/T2`
+- Qué cambió:
+  - `panel/cliente/src/componentes/menu-lateral.tsx`:
+    - Calcula `enEvaluacion`: con sesión, en el modo de desarrollo y en una pantalla para la que `esEvaluacion` es verdadera. El `<aside>` lleva `data-espacio="app"` o `"evaluacion"` y, en evaluación, la clase grafito.
+    - En la app dibuja `menuDe(rol)`. En evaluación dibuja un solo grupo «Herramientas» con `herramientasDe(rol)` y, debajo de la marca, la etiqueta «Evaluación».
+    - Al pie, sobre el selector de tema, va un enlace que cambia de espacio: «Evaluación» hacia `entradaDeEvaluacion(rol)` desde la app, o «Volver a la app» hacia `inicioDe(rol)` desde la evaluación. Este último no aparece si `menuDe(rol)` está vacío, que es el caso del SERVICIO. Los dos usan el mismo `alElegir` que las secciones, así cierran el menú del teléfono.
+    - En el modo real `herramientas` queda vacío, así que no hay variante grafito ni enlace al pie, y Detalle técnico abierto por su dirección muestra la barra de la app.
+  - `menu-lateral.module.css`:
+    - `.evaluacion` redefine los siete `--lateral-*` con los `--evaluacion-*` de T1. Todas las demás reglas de la barra siguen iguales.
+    - `.espacio` es la etiqueta: queda debajo de la marca en la notebook y entre la marca y «Menú» en el teléfono.
+    - `.cambio` es el enlace del pie: mide como un elemento del menú y lleva borde, para que se lea como un cambio de espacio y no como una sección.
+- Por qué así:
+  - Redefinir los tokens en la clase, en lugar de copiar las reglas en grafito, deja un solo juego de reglas para las dos barras. El contraste lo garantizan los pares de `contraste.test.ts` de T1. Así el menú del teléfono, Escape, el foco y el selector de tema valen igual en los dos espacios (RNF-15.155.3, plan, Decisiones).
+  - `data-espacio` no tiene estilo. Sirve para que las pruebas sepan en qué variante está la barra sin depender del nombre de clase que genera CSS Modules.
+  - En el espacio de evaluación el grupo conserva el título «Herramientas». La etiqueta «Evaluación» ya nombra el espacio, y el título del grupo dice qué son sus enlaces.
+  - Los íconos del pie (una grilla y una flecha) son trazos propios, como los del menú de la 119.
+- Cómo se conecta: `Marco` monta `MenuLateral` igual que antes, con `rol`, `ruta` y `modoReal`. `inicioDe` y `marcadaEn` no cambian, y la herramienta actual se marca con `aria-current` como cualquier sección.
+- Tests:
+  - `pruebas/panel/integracion/espacio-evaluacion.test.ts` (nuevo) dibuja `MenuLateral` estático y comprueba:
+    - en la app, con CLIENTE, OPERADOR y CONDUCTOR: «Evaluación» hacia Detalle técnico, después de las secciones y antes del selector de tema, y ningún otro enlace a herramientas;
+    - con cada una de las cuatro herramientas, la variante de evaluación;
+    - el CLIENTE en evaluación: la etiqueta, las tres herramientas, la actual marcada y «Volver a la app» hacia Inicio, sin su cuenta;
+    - el OPERADOR vuelve a sus bloqueos y el CONDUCTOR a su perfil, con las tres herramientas generales;
+    - el SERVICIO: Otro módulo primero y sin «Volver a la app»;
+    - en el modo real, ni «Evaluación» ni herramientas, y Detalle técnico con la barra de la app;
+    - sin sesión, solo «Ingresar».
+  - `pruebas/panel/navegador/menu-tema.test.ts` suma un bloque para el espacio de evaluación:
+    - a 1280 px, «Evaluación» lleva a Detalle técnico con el fondo de la barra igual al de `--evaluacion`, y «Volver a la app» lleva a Inicio con otro fondo;
+    - a 360 px, «Menú» despliega las herramientas, «Volver a la app» y el selector de tema, sin las secciones de la cuenta, y Escape lo cierra y devuelve el foco a «Menú»;
+    - a 360 px, elegir una herramienta cierra el menú y deja el foco en el título de la pantalla nueva;
+    - el tema oscuro dentro del espacio, con la barra todavía en grafito.
+  - `npm test` (6230), `npm run panel:navegador` (302), `npm run front:keycloak` (5), lint y build en verde.
+- Para mirar con atención:
+  - La primera prueba de navegador fallaba a veces: después de un clic en el menú, `esperarPantalla` daba por cargada la pantalla anterior, porque un cambio de hash no reinicia `networkidle`. Es la misma trampa que anota la guía de la 119 (T3). Ahora espera el título nuevo, y pasó tres veces seguidas.
+  - **Fallo intermitente sin identificar:** una corrida de `npm test` dio `1 failed | 6229 passed` y no guardé la salida. Las dos siguientes, con salida guardada, dieron 6230 en verde. Ninguna prueba unitaria ni de integración depende de la barra salvo `espacio-evaluacion.test.ts`, que pasó en todas las corridas. Es el mismo tipo de fallo suelto que anotan `docs/guias/136-pruebas-inestables.md` y la guía de la 119.

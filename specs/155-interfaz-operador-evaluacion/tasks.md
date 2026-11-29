@@ -14,7 +14,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
     - `menu.test.ts` lo comprueba para los cuatro roles, sin sesión y para todas las pantallas. Se reescriben con `menuDe` o `herramientasDe` sus cuatro pruebas que esperan herramientas en `menuDe`, nombradas por título en el plan (Pruebas): la del CLIENTE con las herramientas, la del OPERADOR, SERVICIO y CONDUCTOR, «toda pantalla … está en algún menú» y la de la «Demostración» de la 072/T14, más el `it.each(ROLES)` de la pantalla de inicio en su menú (líneas 51-54).
     - `otro-modulo.test.ts:23-28` busca Otro módulo en `herramientasDe('SERVICIO')`.
     - `menu-lateral.tsx` usa `menuDe`, deja de filtrar «Herramientas» en el modo real y, en el modo de desarrollo, sigue mostrando `herramientasDe(rol)` al final hasta T2. Así ninguna pantalla queda sin enlace entre tareas.
-- [ ] **T2. Barra lateral con la variante de evaluación.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
+- [x] **T2. Barra lateral con la variante de evaluación.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
   - Hecho cuando: en el modo de desarrollo y con sesión, la barra de la app muestra «Evaluación» al pie, que lleva a `entradaDeEvaluacion(rol)`.
     - En las cuatro herramientas, la barra usa la clase grafito, la etiqueta «Evaluación», `herramientasDe(rol)` y «Volver a la app» hacia `inicioDe(rol)`; para el SERVICIO no aparece.
     - En el modo real y sin sesión, no aparece «Evaluación».

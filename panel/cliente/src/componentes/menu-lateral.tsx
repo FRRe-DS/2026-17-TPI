@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { herramientasDe, marcadaEn, menuDe, type GrupoDeMenu } from '../logica/menu.js';
-import { claveDeRuta, enlace, type Pantalla, type Rol, type Ruta } from '../rutas.js';
+import { entradaDeEvaluacion, esEvaluacion, herramientasDe, marcadaEn, menuDe, type GrupoDeMenu } from '../logica/menu.js';
+import { claveDeRuta, enlace, inicioDe, type Pantalla, type Rol, type Ruta } from '../rutas.js';
 import { IconoDeMenu } from './iconos-menu.js';
 import estilos from './menu-lateral.module.css';
 import { SelectorTema } from './selector-tema.js';
@@ -12,6 +12,14 @@ const ESCRITORIO = '(min-width: 960px)';
 
 // La barra lateral bordó (spec 119, RNF-15.83.1, RNF-15.119.1): las secciones del rol con su ícono, la actual marcada y el
 // selector de tema al pie. Debajo de 960 px queda arriba, plegada detrás de «Menú».
+//
+// Tiene dos variantes (spec 155, RNF-15.155.2). En la app muestra el menú del rol y, solo en el modo de desarrollo, el acceso
+// «Evaluación» al pie. En una herramienta muestra el espacio de evaluación: la barra en grafito, la etiqueta «Evaluación», las
+// herramientas del rol y «Volver a la app», que no aparece si el rol no tiene pantallas de app (el SERVICIO). El menú del teléfono,
+// Escape, el foco y el selector de tema son los mismos en las dos (RNF-15.155.3). En el modo real no hay espacio de evaluación ni
+// herramientas en la barra (RNF-12.155.1): Detalle técnico se abre solo por su dirección, con la barra de la app.
+
+type Cambio = { pantalla: Pantalla; etiqueta: string; trazo: 'evaluacion' | 'volver' };
 export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
   const idMenu = useId();
   const boton = useRef<HTMLButtonElement>(null);
@@ -19,10 +27,16 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
   // El menú abierto en el teléfono se cierra solo al cambiar de ruta, también con «atrás».
   const abierto = abiertoEn === claveDeRuta(ruta);
   const marcada = marcadaEn(ruta);
-  // Hasta que la T2 de la spec 155 arme el espacio de evaluación, en el modo de desarrollo las herramientas siguen al final de la
-  // barra, así ninguna pantalla queda sin enlace. En el modo real no aparecen (RNF-12.155.1).
   const herramientas = modoReal ? [] : herramientasDe(rol);
-  const grupos: GrupoDeMenu[] = herramientas.length === 0 ? menuDe(rol) : [...menuDe(rol), { titulo: 'Herramientas', elementos: herramientas }];
+  const enEvaluacion = rol !== undefined && herramientas.length > 0 && esEvaluacion(ruta.pantalla);
+  const grupos: GrupoDeMenu[] = enEvaluacion ? [{ titulo: 'Herramientas', elementos: herramientas }] : menuDe(rol);
+  // El enlace al pie que cambia de espacio: a la primera herramienta desde la app, o al inicio del rol desde la evaluación.
+  let cambio: Cambio | undefined;
+  if (rol !== undefined && !enEvaluacion && herramientas.length > 0) {
+    cambio = { pantalla: entradaDeEvaluacion(rol), etiqueta: 'Evaluación', trazo: 'evaluacion' };
+  } else if (rol !== undefined && enEvaluacion && menuDe(rol).length > 0) {
+    cambio = { pantalla: inicioDe(rol), etiqueta: 'Volver a la app', trazo: 'volver' };
+  }
 
   // Al pasar a 960 px o más (rotar el teléfono, agrandar la ventana) el menú desplegable se cierra: queda la barra lateral.
   useEffect(() => {
@@ -56,11 +70,16 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
 
   return (
     // Escape se escucha en todo el `aside`: el foco puede seguir en «Menú», que está fuera del `nav`, justo después de abrirlo.
-    <aside className={estilos.lateral} onKeyDown={cerrarConEscape}>
+    <aside
+      className={enEvaluacion ? `${estilos.lateral} ${estilos.evaluacion}` : estilos.lateral}
+      data-espacio={enEvaluacion ? 'evaluacion' : 'app'}
+      onKeyDown={cerrarConEscape}
+    >
       <div className={estilos.barra}>
         <p className={estilos.marca}>
           <span className={estilos.modulo}>M2</span> <span className={estilos.nombre}>Clientes</span>
         </p>
+        {enEvaluacion && <p className={estilos.espacio}>Evaluación</p>}
         <button
           ref={boton}
           type="button"
@@ -99,6 +118,18 @@ export function MenuLateral({ rol, ruta, modoReal = false }: Props) {
           </section>
         ))}
         <div className={estilos.pie}>
+          {cambio && (
+            <a href={enlace(cambio.pantalla)} className={estilos.cambio} onClick={evento => alElegir(evento, cambio.pantalla)}>
+              <svg className={estilos.iconoSeccion} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                {cambio.trazo === 'evaluacion' ? (
+                  <path d="M3.5 3.5h5v5h-5zM11.5 3.5h5v5h-5zM3.5 11.5h5v5h-5zM11.5 11.5h5v5h-5z" />
+                ) : (
+                  <path d="M8.5 5L3.5 10l5 5M4 10h12.5" />
+                )}
+              </svg>
+              {cambio.etiqueta}
+            </a>
+          )}
           <SelectorTema />
           <p className={estilos.firma}>TPI 2026 · Grupo 17</p>
         </div>
