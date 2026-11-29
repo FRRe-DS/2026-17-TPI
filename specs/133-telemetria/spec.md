@@ -28,15 +28,15 @@ Ninguno.
 - RNF-14.133.2: MIENTRAS `OTEL_EXPORTER_OTLP_ENDPOINT` no está configurada, EL SISTEMA arranca sin exportadores remotos y mantiene las métricas de aplicación en modo no-op.
 - RNF-14.133.3: CUANDO la telemetría está activa, EL SISTEMA captura trazas de HTTP/Fastify, PostgreSQL y llamadas salientes a M6 y Keycloak, y métricas técnicas de memoria heap de Node.js; captura trazas de Redis con `redis@6.3.1`.
 - RNF-14.133.4: EL SISTEMA registra bajo el meter `modulo-clientes` los contadores `m2_bloqueos_creados_total` (`resultado`: `creado` | `rechazado`), `m2_estado_cuenta_consultas_total` (`exitosa` | `rechazada`) y `m2_calificaciones_registradas_total` (`creada` | `rechazada`).
-- RNF-14.133.10: CUANDO devuelve una respuesta idempotente guardada, EL SISTEMA no vuelve a contar la creación.
+- RNF-14.133.5: EL SISTEMA registra el inicio, apagado y errores críticos de telemetría en JSON estructurado compatible con Pino, sin `console.log` ni `console.error`.
 - RNF-14.133.6: CUANDO el servicio rechaza una operación con un error de negocio 4xx, incluido 422 por reutilizar Idempotency-Key con otro cuerpo, EL SISTEMA incrementa el resultado de rechazo correspondiente.
 - RNF-14.133.7: CUANDO ocurre un error 5xx o un rechazo HTTP previo al servicio, EL SISTEMA no incrementa los rechazos de negocio.
 - RNF-14.133.8: CUANDO se sirve una consulta de estado de cuenta exitosa, EL SISTEMA cuenta cada lectura, incluso desde caché.
 - RNF-14.133.9: CUANDO se solicita detener el proceso, EL SISTEMA limita cada exportación a 800 ms y el cierre completo del SDK a 1000 ms, descarta los lotes pendientes al vencer ese plazo y termina antes de 10 s incluyendo los 8 s de drenaje HTTP (RNF-04.5).
-- RNF-14.133.5: EL SISTEMA registra el inicio, apagado y errores críticos de telemetría en JSON estructurado compatible con Pino, sin `console.log` ni `console.error`.
+- RNF-14.133.10: CUANDO devuelve una respuesta idempotente guardada, EL SISTEMA no vuelve a contar la creación.
 - RNF-06.133.1: EL SISTEMA lee `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` y `OTEL_SERVICE_NAME` (por defecto `m2-clientes`).
 - RNF-06.133.2: SI el endpoint no es una URL HTTP o HTTPS válida sin credenciales, ENTONCES EL SISTEMA rechaza el arranque antes de inicializar el SDK indicando la variable sin mostrar su valor.
-- RNF-19.133.1: EL SISTEMA excluye de trazas, métricas y logs credenciales, encabezados de autorización, query strings, cuerpos, valores de parámetros SQL y argumentos de Redis; exporta recursos `service.name`, `service.instance.id`, `telemetry.sdk.name`, `telemetry.sdk.language`, `telemetry.sdk.version`; trazas con `http.route`, `http.method`, `http.request.method`, `http.status_code`, `http.response.status_code`, `db.system`, `db.system.name`, `db.operation`, `db.operation.name`; métricas de negocio con `resultado` y los valores de RNF-14.133.4; métricas técnicas con ruta, método, estado, `v8js.heap.space.name`, `v8js.heap.space.type` y `nodejs.gc.type`. La duración se conserva en timestamps e histogramas; se excluyen server.address, SQL incluso con marcadores, claves Redis, eventos y descripciones de excepción.
+- RNF-19.133.1: EL SISTEMA excluye de trazas, métricas y logs credenciales, encabezados de autorización, query strings, cuerpos, valores de parámetros SQL y argumentos de Redis; exporta recursos `service.name`, `service.instance.id`, `telemetry.sdk.name`, `telemetry.sdk.language`, `telemetry.sdk.version`; trazas con `http.route`, `http.method`, `http.request.method`, `http.status_code`, `http.response.status_code`, `db.system`, `db.system.name`, `db.operation`, `db.operation.name`; métricas de negocio con `resultado` y los valores de RNF-14.133.4; métricas técnicas con ruta, método, estado, `v8js.heap.space.name`, `v8js.heap.space.type` y `nodejs.gc.type`. La duración se conserva en timestamps e histogramas; se excluyen server.address, SQL incluso con marcadores, claves Redis, `db.statement` incluso cuando contiene solo el comando, eventos y descripciones de excepción.
 - RNF-20.133.1: EL SISTEMA documenta en la guía las variables OTLP, el origen de credenciales y cómo verificar localmente el envío.
 
 ## Contrato y dependencias
@@ -45,7 +45,7 @@ Ninguno.
 
 ## Casos límite
 - `OTEL_EXPORTER_OTLP_ENDPOINT` vacío o ausente: se considera no configurado; el servicio arranca sin exportadores remotos (RNF-14.133.2).
-- `OTEL_EXPORTER_OTLP_ENDPOINT` con formato inválido (ej. `ftp://...` o texto suelto): el preload y `cargarConfig` comparten la validación y rechazan el arranque con error sobre esa variable (RNF-06.133.1).
+- `OTEL_EXPORTER_OTLP_ENDPOINT` con formato inválido (ej. `ftp://...` o texto suelto): el preload y `cargarConfig` comparten la validación y rechazan el arranque con error sobre esa variable (RNF-06.133.2).
 - `OTEL_EXPORTER_OTLP_ENDPOINT` presente sin `OTEL_EXPORTER_OTLP_HEADERS`: el SDK inicializa igual (útil si se apunta a un collector local sin autenticación).
 - Caída o latencia alta de Grafana Cloud: las operaciones de M2 responden al cliente sin esperar la exportación OTLP.
 - Señal `SIGTERM` o `SIGINT` durante ejecución: el callback de salida espera el cierre del SDK antes de process.exit, hasta 1000 ms, y descarta pendientes al vencer el plazo.

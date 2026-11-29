@@ -7,12 +7,16 @@
 - [ ] **T3. Validar preload y hook ESM.** RNF-14.133.1, RNF-14.133.2, RNF-06.133.2
   - Hecho cuando: pruebas/unitarias/orden-telemetria.test.ts verifica endpoint inválido antes del SDK, modo sin endpoint y hook antes del servicio.
 - [ ] **T4. Instrumentar Redis.** RNF-14.133.3, RNF-19.133.1
-  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts demuestra spans con redis@6.3.1 sin claves/argumentos; incompatibilidad exige sdd-change.
+  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP spans del proceso real y de la imagen con redis@6.3.1 sin claves/argumentos; incompatibilidad exige sdd-change.
 - [ ] **T5. Instrumentar HTTP y Fastify.** RNF-14.133.3, RNF-19.133.1
-  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts observa pedido real con plantilla de ruta y fetch saliente sin URL concreta ni encabezados.
+  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen un pedido con plantilla de ruta y fetch saliente sin URL concreta ni encabezados.
 - [ ] **T6. Instrumentar PostgreSQL y runtime.** RNF-14.133.3, RNF-19.133.1
-  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts observa consulta real y heap en exportador de memoria, sin SQL ni valores.
-- [ ] **T7. Verificar contadores.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.8, RNF-14.133.10
-  - Hecho cuando: pruebas/integracion/telemetria.test.ts prueba con Postgres creación única, repetición/concurrencia, 422 de clave reutilizada, 4xx, exclusión 5xx y cada lectura incluso desde caché; sin cambiar reglas del dominio.
-- [ ] **T8. Integrar y validar.** RNF-20.133.1, RNF-06.133.1
-  - Hecho cuando: guía, Compose e imagen con preload; npm test (unitarias e integracion), lint, build y spec-check verdes; pruebas/integracion/telemetria-exportacion.test.ts comprueba parada ESM con destino caído bajo 10 s.
+  - Hecho cuando: pruebas/integracion/telemetria-exportacion.test.ts recibe por OTLP/HTTP del proceso real y de la imagen una consulta y métricas de heap, sin SQL ni valores.
+- [ ] **T7. Registrar bloqueos.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.10
+  - Hecho cuando: pruebas/integracion/telemetria.test.ts prueba con Postgres creación única, repetición/concurrencia, 422 por clave reutilizada, 4xx y exclusión 5xx, sin cambiar reglas.
+- [ ] **T8. Registrar consultas de estado.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.8
+  - Hecho cuando: pruebas/integracion/telemetria.test.ts verifica cada lectura exitosa incluso desde caché y rechazos 4xx, sin contar 5xx.
+- [ ] **T9. Registrar calificaciones.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.10
+  - Hecho cuando: pruebas/integracion/telemetria.test.ts prueba con Postgres creación única, repetición/concurrencia, 422 por clave reutilizada, 4xx y exclusión 5xx, sin cambiar reglas.
+- [ ] **T10. Integrar y validar.** RNF-20.133.1, RNF-06.133.1
+  - Hecho cuando: guía, Compose e imagen con preload; npm test (unitarias e integracion), lint, build y spec-check verdes; pruebas/integracion/telemetria-exportacion.test.ts compila dist, prueba el proceso y la imagen contra receptor OTLP/HTTP falso y comprueba parada con destino caído bajo 10 s.

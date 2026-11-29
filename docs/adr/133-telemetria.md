@@ -1,6 +1,6 @@
 # ADR 133 — Telemetría OTLP directa hacia Grafana Cloud
 
-Fecha: 2026-11-28 · Estado: propuesta
+Fecha: 2026-11-28 · Estado: aceptada
 Issue: #133
 
 ## Contexto
