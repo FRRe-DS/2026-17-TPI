@@ -368,3 +368,14 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - **Contraste a mitad de transición:** la primera corrida de `front-keycloak` marcó `color-contrast` en el primer ancho después de pasar a oscuro, en «Cerrar sesión» y en el fondo del contenido. `rediseno.test.ts` mide esos mismos elementos en oscuro a 360 px y pasa. El botón anima `color` pero no el fondo, que cambia de golpe, así que axe midió un color intermedio.
   - Por eso la medición espera a que terminen las animaciones (`document.getAnimations()`) antes de medir. En `rediseno.test.ts` no pasa, porque ahí el tema queda puesto desde que carga la página.
+
+### T10 (segunda corrección tras la validación) — Lo que la segunda revisión pidió cerrar en las pruebas · commit `119/T10`
+- Qué cambió:
+  - `pruebas/front-keycloak/navegador.ts`: con `medir`, `completar` exige que el usuario llegue a «Completar perfil». Antes, si ya tenía perfil, se salteaba la medición del primer perfil sin avisar.
+  - `pruebas/panel/navegador/menu-tema.test.ts`: con el almacenamiento bloqueado, después de elegir «Claro» la prueba recarga y comprueba que el tema vuelve al del sistema (oscuro).
+- Por qué así (lo encontró el `reviewer` en la segunda `119/V`):
+  - Hoy el primer caso no pasa, porque la base de `front-keycloak` se recrea en cada corrida. Pero si eso cambiara, la medición del primer perfil dejaría de correr y la prueba seguiría en verde.
+  - El cambio de la spec (PR #162) agregó al caso límite del tema que «la siguiente visita sigue al sistema», y ninguna prueba lo comprobaba.
+- Tests:
+  - Las dos comprobaciones cubren comportamiento que ya estaba bien y pasaron sin cambiar código.
+  - `npm test` (6182), lint, build, `npm run panel:navegador` (298), `npm run front:keycloak` (5) y spec-check en verde.

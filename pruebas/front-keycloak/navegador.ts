@@ -29,7 +29,10 @@ export async function ingresar(pagina: Page, nombre: string) {
 // Con `medir`, además mide el primer perfil escrito en los cuatro anchos y los dos temas (spec 119, RNF-07.119.1, RF-2.1.119.1).
 export async function completar(pagina: Page, { medir = false } = {}) {
   await pagina.locator('h1').filter({ hasText: /^(Completar perfil|Inicio|Hola, .+)$/ }).waitFor();
-  if (await pagina.getByRole('heading', { name: 'Completar perfil', exact: true }).isVisible()) {
+  const pideCompletar = await pagina.getByRole('heading', { name: 'Completar perfil', exact: true }).isVisible();
+  // Con `medir`, el usuario tiene que llegar sin perfil: si ya lo tuviera, la medición del primer perfil se saltearía sin avisar.
+  if (medir) expect(pideCompletar, 'con `medir`, el usuario tiene que llegar sin perfil').toBe(true);
+  if (pideCompletar) {
     await pagina.getByLabel(/Nombre/, { exact: false }).first().fill('Cliente');
     await pagina.getByLabel(/Apellido/).fill('Prueba');
     await pagina.getByLabel(/Teléfono/).fill('+5493624111111');

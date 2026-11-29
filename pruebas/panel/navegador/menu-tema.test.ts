@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { abrirChrome, abrirContexto, DIRECTORIO_CLIENTE, irA, juntarErrores, type Esquema } from '../ayudas/navegador.js';
+import { abrirChrome, abrirContexto, DIRECTORIO_CLIENTE, esperarPantalla, irA, juntarErrores, type Esquema } from '../ayudas/navegador.js';
 import { levantarPanelConM2, type PanelConM2 } from '../ayudas/panel-con-m2.js';
 
 // El menú del teléfono y el selector de tema (spec 119, T3; RNF-15.119.1, RNF-15.119.2), en Chrome contra el panel servido por su
@@ -185,7 +185,7 @@ describe('el selector de tema (RNF-15.119.2)', () => {
     expect(await pagina.getByRole('button', { name: 'Oscuro' }).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('con el almacenamiento bloqueado, sigue al sistema, la elección se aplica en la visita y nada falla', async () => {
+  it('con el almacenamiento bloqueado, sigue al sistema, la elección se aplica en la visita, la siguiente vuelve al sistema y nada falla', async () => {
     contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'dark', sesion: { rol: 'CLIENTE', sub: randomUUID() } });
     // Como una ventana con los datos del sitio bloqueados: leer `localStorage` tira `SecurityError`.
     await contexto.addInitScript(() => {
@@ -199,6 +199,11 @@ describe('el selector de tema (RNF-15.119.2)', () => {
     await pagina.getByRole('button', { name: 'Claro' }).click();
     expect(await temaDeLaPagina(pagina)).toBe('claro');
     expect(await pagina.getByRole('button', { name: 'Claro' }).getAttribute('aria-pressed')).toBe('true');
+
+    // La elección no se pudo guardar: la siguiente visita vuelve a seguir al sistema, que sigue en oscuro.
+    await pagina.reload();
+    await esperarPantalla(pagina);
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
     expect(inesperados(errores)).toEqual([]);
   });
 
