@@ -27,7 +27,7 @@ La maqueta es una referencia adaptada: se toma su composición, pero lo que M2 n
 - RF-2.1.83.5: CUANDO el cliente edita su perfil, EL SISTEMA conserva los campos no modificados, envía solo los cambios que admite `actualizarCliente` y advierte antes de descartar cambios sin guardar al navegar dentro de la app.
 - RF-2.1.119.1: CUANDO el cliente completa su primer perfil (RF-2.1.83.3 de la spec 083), EL SISTEMA presenta el formulario con el sistema visual de esta spec, sin cambiar los campos, las validaciones ni el manejo de la `Idempotency-Key`.
 - RF-2.1.119.2: CUANDO el cliente entra a la app con sesión, EL SISTEMA abre Inicio, en los modos real y de desarrollo.
-- RF-2.1.119.3: SI M2 responde `404` al pedir el perfil desde Inicio (modo de desarrollo, identidad simulada sin perfil), ENTONCES EL SISTEMA muestra solo la invitación a crear el perfil, como Mi perfil, sin pedir el estado de cuenta ni los viajes.
+- RF-2.1.119.3: SI M2 responde `404` al pedir el perfil desde Inicio (modo de desarrollo, identidad simulada sin perfil), ENTONCES EL SISTEMA muestra solo un aviso que explica cómo crear el perfil y el error `404` de M2 con «Reintentar», como Mi perfil, sin pedir el estado de cuenta ni los viajes.
 - RF-2.2.83.1: CUANDO el cliente abre Direcciones, EL SISTEMA permite listar y paginar, consultar, crear, editar y eliminar sus direcciones FAVORITA o RECIENTE con los campos y límites del contrato, y pide confirmación antes de eliminar.
 - RF-2.3.83.1: CUANDO el cliente abre Preferencias, EL SISTEMA permite consultar y reemplazar tipos de vehículo, canales y necesidades de accesibilidad, y explica qué significa dejar vacía cada selección según el contrato.
 - RF-2.4.83.1: CUANDO el cliente abre Mis viajes, EL SISTEMA muestra la página que recibe de M2, identifica los viajes simulados, ofrece «Calificar» solo en los viajes `COMPLETED` cuyo `calificado` no es `true` (también si falta el dato: decide M2) y muestra «Calificado», sin puntaje y con un enlace a Calificaciones, en los que tienen `calificado` igual a `true`; no muestra fechas, origen, destino, precios ni tipo de vehículo si M2 no los informa.
@@ -41,7 +41,7 @@ La maqueta es una referencia adaptada: se toma su composición, pero lo que M2 n
 - RNF-02.119.1: EL SISTEMA cambia solo el panel (`panel/`): no modifica `contrato/`, `src/` ni `migraciones/`, y no agrega paquetes npm.
 - RNF-07.119.1: EL SISTEMA verifica el rediseño con pruebas unitarias de su lógica, pruebas de integración de las pantallas, y pruebas de navegador en 360, 768, 1280 y 1440 píxeles, con tema claro y oscuro, que comprueban la ausencia de desplazamiento horizontal y de violaciones serias o críticas de axe en cada pantalla de cliente, y el contraste de las pantallas de operador y evaluación; las pruebas existentes de las specs 071, 072 y 083 siguen en verde.
 - RNF-15.83.1: EL SISTEMA aplica la identidad bordó y marfil en todas las pantallas de cliente, en los modos real y de desarrollo, con temas claro y oscuro, navegación lateral en escritorio y navegación compacta en el teléfono, sin desplazamiento horizontal entre 360 y 1440 píxeles.
-- RNF-15.119.1: MIENTRAS el ancho de la ventana es menor que 960 píxeles, EL SISTEMA muestra un encabezado con un botón «Menú» que indica si está abierto (`aria-expanded`) y despliega las siete secciones del cliente (Inicio, Mi perfil, Direcciones, Preferencias, Mis viajes, Calificaciones y Estado de cuenta) y el selector de tema, se cierra con Escape o al elegir una sección y devuelve el foco al botón.
+- RNF-15.119.1: MIENTRAS el ancho de la ventana es menor que 960 píxeles, EL SISTEMA muestra un encabezado con un botón «Menú» que indica si está abierto (`aria-expanded`) y despliega las siete secciones del cliente (Inicio, Mi perfil, Direcciones, Preferencias, Mis viajes, Calificaciones y Estado de cuenta) y el selector de tema, se cierra con Escape o al elegir una sección y devuelve el foco al botón, salvo cuando la sección elegida lleva a otra pantalla: entonces el foco va al título de esa pantalla (RNF-15.3 de la spec 071). Si el aviso de cambios sin guardar (RNF-15.119.4) frena la salida y el cliente cancela, el menú sigue abierto con el foco en la sección elegida.
 - RNF-15.119.2: EL SISTEMA sigue el tema del sistema operativo hasta que el cliente elige claro u oscuro con el selector de la barra lateral o del menú, recuerda esa elección en el navegador y mantiene en los dos temas un contraste de texto de al menos 4,5:1.
 - RNF-15.119.3: EL SISTEMA usa una tipografía propia servida por el panel, sin recursos de terceros y con su licencia en el repositorio.
 - RNF-15.119.6: SI la tipografía propia no carga, ENTONCES EL SISTEMA usa la del sistema sin romper la presentación.
@@ -65,12 +65,12 @@ La maqueta es una referencia adaptada: se toma su composición, pero lo que M2 n
 - Un viaje con un `estado` que el panel no conoce: se muestra tal cual, sin «Calificar».
 - Un viaje `COMPLETED` sin el dato `calificado`: se ofrece «Calificar», como hoy; si ya estaba calificado, M2 responde `409` y se aplica RF-2.5.83.2.
 - El cliente eligió el tema oscuro y después el sistema pasa a claro: se mantiene su elección hasta que la cambie.
-- El navegador no deja guardar la elección del tema (modo privado o almacenamiento bloqueado): el tema sigue al sistema y nada falla.
+- El navegador no deja guardar la elección del tema (modo privado o almacenamiento bloqueado): la elección se aplica igual mientras dure la visita, la siguiente visita sigue al sistema y nada falla.
 - La fuente propia no llega a cargar: se ve con la del sistema y el diseño no se rompe.
 - El menú del teléfono está abierto y el cliente rota la pantalla a más de 960 píxeles: el menú desplegable se cierra y aparece la barra lateral.
 - Cambios sin guardar y la sesión vence: manda el reingreso de la spec 083, que no ejecuta escrituras pendientes.
 - Cambios sin guardar y el cliente toca «Cerrar sesión» o cambia de espacio: se pide confirmación; si cancela, sigue en el formulario con lo escrito (RNF-15.119.4).
-- Modo de desarrollo con una identidad simulada sin perfil: Inicio invita a crear el perfil y no pide nada más (RF-2.1.119.3).
+- Modo de desarrollo con una identidad simulada sin perfil: Inicio explica cómo crear el perfil, muestra el `404` de M2 y no pide nada más (RF-2.1.119.3).
 - Cambios sin guardar y el cliente cierra la pestaña o recarga: queda fuera de RNF-15.119.4, que cubre la navegación dentro de la app.
 - Perfil inexistente (`404`) en modo real: antes de Inicio se pide el primer perfil, como en la spec 083.
 
@@ -103,7 +103,7 @@ La maqueta es una referencia adaptada: se toma su composición, pero lo que M2 n
 - Clarificación del 2026-11-28 (Lautaro aceptó todas las recomendaciones):
   - Operador y evaluación toman la identidad nueva por compartir variables y marco, pero su composición se rehace en #155; mientras tanto se exige que funcionen y tengan buen contraste (RNF-15.119.8). Alternativa descartada: dejarlas con los colores viejos, que obliga a mantener dos juegos de variables.
   - Inicio pasa a ser la pantalla de entrada del cliente (RF-2.1.119.2), porque es la pensada para eso; hoy se entra a Mi perfil.
-  - Con una identidad simulada sin perfil, Inicio solo invita a crearlo (RF-2.1.119.3): el estado de cuenta y los viajes también darían `404`.
+  - Con una identidad simulada sin perfil, Inicio solo explica cómo crearlo (RF-2.1.119.3): el estado de cuenta y los viajes también darían `404`.
   - El aviso de cambios sin guardar cubre cerrar sesión y cambiar de identidad (RNF-15.119.4), porque en los dos casos se pierde lo escrito.
   - Encabezado sin migas de pan ni menú de usuario (RNF-15.119.7): las secciones son de un nivel y «Cerrar sesión» ya está a la vista. Corrección al escribir el plan: el modo de desarrollo no tiene un selector de identidad en el encabezado; se cambia de identidad cerrando sesión y volviendo a Ingresar, así que el aviso de cambios sin guardar cubre ese caso al cubrir «Cerrar sesión».
 - Las reglas nuevas llevan `.119.`; los ID `.83.` se conservan tal como los dejó la división del PR #118, ajustados a las decisiones de arriba (RF-2.4.83.1 y RF-2.5.83.3).
