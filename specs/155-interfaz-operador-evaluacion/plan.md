@@ -3,75 +3,108 @@
 ## Resumen
 Todo el trabajo es en el cliente del panel (`panel/cliente/src/`), sus pruebas (`pruebas/panel/`, `pruebas/front-keycloak/`) y su documentación (`panel/DESIGN.md`, `panel/PRODUCT.md`). M2, su contrato y su base no cambian, y no se agregan paquetes npm (RNF-02.155.1).
 
-1. **Operador:** la pantalla de bloqueos suma una ficha con el nombre del cliente. Bloquear y levantar pasan por el `DialogoConfirmar` que ya usa Direcciones, con un resumen de lo que se va a hacer. La `Idempotency-Key` del bloqueo se renueva cuando M2 respondió y se conserva cuando no respondió.
-2. **Evaluación:** en el modo de desarrollo, Detalle técnico, Otro módulo, M6 simulado y Demostración salen del menú de la app y pasan a un espacio propio, con la misma barra lateral en gris grafito. Al pie de la barra de la app hay un acceso «Evaluación», y en el espacio de evaluación un enlace «Volver a la app». El modo real no cambia: no ve el acceso ni las rutas de evaluación, y Detalle técnico sigue sin enlace (spec 083).
+1. **Operador:**
+   - La pantalla de bloqueos suma la identidad del cliente.
+   - Bloquear y levantar pasan por el `DialogoConfirmar` que ya usa Direcciones, con un resumen de lo que se va a hacer.
+   - El alta de un bloqueo pasa a un controlador puro en `logica/`, que se prueba contra M2 real. Ese controlador traba los campos cuando M2 pudo haber guardado.
+2. **Evaluación:** en el modo de desarrollo, Detalle técnico, Otro módulo, M6 simulado y Demostración salen del menú de la app y pasan a un espacio propio. Usa la misma barra lateral, en gris grafito, con «Evaluación» al pie de la barra de la app y «Volver a la app» dentro del espacio. El modo real no cambia: no hay acceso ni rutas de evaluación, y Detalle técnico sigue sin enlace (spec 083).
 
 ## Estructura
 | Archivo | Qué hace | Requisitos |
 |---|---|---|
-| `estilos/variables.css` | Tokens del espacio de evaluación, en claro y oscuro: `--evaluacion`, `--evaluacion-hover`, `--evaluacion-texto`, `--evaluacion-suave`, `--evaluacion-regla`, `--evaluacion-activo` y `--evaluacion-activo-texto`, los mismos papeles que `--lateral-*` en gris grafito | RNF-15.155.2, RNF-15.155.3 |
-| `logica/menu.ts` | `menuDe(rol)` devuelve solo lo de la app (el SERVICIO no tiene grupo de app). `herramientasDe(rol)`: Otro módulo para el SERVICIO, y Detalle técnico, M6 simulado y Demostración para todos. `esEvaluacion(pantalla)` dice si una pantalla es del espacio de evaluación. `entradaDeEvaluacion(rol)` es la primera herramienta del rol | RNF-15.155.2, RNF-12.155.1 |
-| `componentes/menu-lateral.tsx` + CSS | Una sola barra con dos variantes. En la app: los grupos de `menuDe` y, solo en el modo de desarrollo, «Evaluación» al pie, sobre el selector de tema. En evaluación: clase grafito, la etiqueta «Evaluación», `herramientasDe(rol)` y «Volver a la app» (que no aparece para el SERVICIO). La variante sale de `esEvaluacion(ruta.pantalla)` y de `modoReal`. El menú del teléfono, Escape, el foco y el selector de tema son los de la 119 en las dos variantes | RNF-15.155.2, RNF-15.155.3, RNF-12.155.1 |
-| `logica/bloqueos.ts` | Funciones puras nuevas: `nombreParaConfirmar(perfil, clienteId)` (nombre y apellido, o el UUID si no hay perfil), `resumenDeBloqueo(campos)` (motivo y «hasta el …» o «hasta que se levante»), `m2Respondio(error)` (hubo respuesta de M2: no es `sinRespuesta` y trae un `problem+json`, con `type` distinto de `about:blank`), `sePuedeReintentarBloqueo(error)` y `sePuedeReintentarLevantamiento(error)`, y `mensajeDeBloqueo` separado por operación | RF-2.6.155.3, RF-2.6.155.6 a RF-2.6.155.9 |
-| `pantallas/operador.tsx` + CSS | `BloqueosDelCliente` suma la carga de `obtenerCliente`. La identidad del cliente va arriba de `FichaDeCuenta`, con nombre y apellido recortados con «…» por CSS. `NuevoBloqueo` y el levantamiento usan `DialogoConfirmar`, y los dos se registran en la guardia de la 119 | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.9, RNF-15.155.1, RNF-19.155.1 |
-| `componentes/dialogo-confirmar.tsx` + CSS | Dos props opcionales, sin cambios para quien no las pasa. `campo`: un control dentro del diálogo, fuera de `aria-describedby`, que recibe el foco al abrir en lugar de «Cancelar». `sePuedeReintentar`: si devuelve `false` para el error, el botón de confirmar no pasa a «Reintentar» y queda solo «Cancelar». El resumen se muestra completo, con salto de línea (`overflow-wrap: anywhere`) | RF-2.6.155.3, RF-2.6.155.4, RF-2.6.155.7, RNF-15.155.1 |
-| `pantallas/otro-modulo.tsx`, `detalle-tecnico.tsx`, `m6-simulado.tsx`, `demostracion.tsx` + CSS | No cambia lo que hacen. Se ajusta su composición para el espacio de evaluación, si hace falta para el contraste o para los 44 px | RNF-15.155.3, RNF-07.155.1 |
-| `panel/DESIGN.md`, `panel/PRODUCT.md` | El espacio de evaluación (grafito, acceso y regreso), la ficha del operador y los diálogos; la separación entre la app y la evaluación | RNF-20.155.1 |
+| `estilos/variables.css` | Tokens del espacio de evaluación en claro y oscuro (`--evaluacion`, `--evaluacion-hover`, `--evaluacion-texto`, `--evaluacion-suave`, `--evaluacion-regla`, `--evaluacion-activo`, `--evaluacion-activo-texto`), con los mismos papeles que `--lateral-*` en gris grafito | RNF-15.155.2, RNF-15.155.3 |
+| `logica/menu.ts` | `menuDe(rol)` devuelve solo la app; el SERVICIO no tiene grupo. `herramientasDe(rol)` devuelve Otro módulo solo para el SERVICIO y después Detalle técnico, M6 simulado y Demostración; con `undefined` (sin sesión) devuelve `[]`. `esEvaluacion(pantalla)` y `entradaDeEvaluacion(rol)`, que es la primera herramienta del rol | RNF-15.155.2, RNF-12.155.1 |
+| `componentes/menu-lateral.tsx` + CSS | Una sola barra con dos variantes, según `esEvaluacion(ruta.pantalla)` y `modoReal`. En la app: `menuDe` y, solo en desarrollo y con sesión, «Evaluación» al pie, sobre el selector de tema. En evaluación: la clase grafito, la etiqueta «Evaluación», `herramientasDe(rol)` y «Volver a la app», que no aparece si `menuDe(rol)` está vacío. El menú del teléfono, Escape, el foco y el selector de tema son los de la 119 en las dos | RNF-15.155.2, RNF-15.155.3, RNF-12.155.1 |
+| `logica/bloqueos.ts` | Funciones puras nuevas: `nombreParaConfirmar(perfil, clienteId)`, `resumenDeBloqueo(campos)` (motivo y «hasta el …» o «hasta que se levante»), `falloDeBloqueo(error)` (`'corregible'` para un `4xx`; `'incierto'` para `sinRespuesta`, un `5xx` o un `2xx` que no se pudo leer), `sePuedeReintentarLevantamiento(error)` (`5xx` o sin respuesta). `mensajeDeBloqueo` suma el `409` `/errores/bloqueo-no-vigente` al levantar | RF-2.6.155.3, RF-2.6.155.6 a RF-2.6.155.9 |
+| `logica/bloqueo-nuevo.ts` (nuevo, puro) | El controlador del alta, sin React, como `crearConfirmacion`. Tiene las fases, la clave y el pedido a M2 (ver Lógica). Lo usan `NuevoBloqueo` y la prueba de integración | RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.11, RF-2.6.83.2 |
+| `hooks/usar-bloqueo-nuevo.ts` (nuevo) | Conecta el controlador con React (`useSyncExternalStore`) y con `usarClaveDeIdempotencia`, que descarta la clave al desmontar | RF-2.6.155.9 |
+| `componentes/identidad-del-cliente.tsx` + CSS (nuevo) | Presentación estática: nombre y apellido recortados con «…» por CSS (el texto completo queda en el DOM para los lectores), o el UUID con el error y «Reintentar» | RF-2.6.155.1, RF-2.6.155.2, RNF-19.155.1 |
+| `pantallas/operador.tsx` + CSS | `BloqueosDelCliente` suma la carga de `obtenerCliente` y la `IdentidadDelCliente` arriba de `FichaDeCuenta`. `NuevoBloqueo` usa `usarBloqueoNuevo` y `DialogoConfirmar`. El levantamiento pasa de la fila a un `DialogoConfirmar` con campo. Los dos se registran en la guardia de la 119 | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.11, RNF-15.155.1, RNF-15.155.4 |
+| `componentes/dialogo-confirmar.tsx` | Tres props opcionales, sin cambios para quien no las pasa: `campo` (un control dentro del diálogo, fuera de `aria-describedby`, que recibe el foco al abrir en lugar de «Cancelar»), `mensajeDelError` (el texto que se pasa a `ErrorDeM2`) y `sePuedeReintentar` (si devuelve `false`, el botón de confirmar no pasa a «Reintentar» y queda solo «Cancelar»). El resumen ya hace salto de línea (`overflow-wrap: anywhere` en `.mensaje`) | RF-2.6.155.4, RF-2.6.155.6, RF-2.6.155.7, RF-2.6.155.10, RNF-15.155.4 |
+| `componentes/formulario.tsx` | `Campo` acepta `deshabilitado` (opcional, falso por defecto) | RF-2.6.155.9 |
+| `pantallas/otro-modulo.tsx`, `detalle-tecnico.tsx`, `m6-simulado.tsx`, `demostracion.tsx` + CSS | No cambia lo que hacen. Solo se ajusta el CSS si hace falta para el contraste o los 44 px dentro del espacio de evaluación | RNF-15.155.3, RNF-07.155.1 |
+| `panel/DESIGN.md`, `panel/PRODUCT.md` | El espacio de evaluación (grafito, acceso y regreso), la identidad del cliente y los diálogos; la separación entre la app y la evaluación | RNF-20.155.1 |
 
-`rutas.ts` y `permisos-reales.ts` no cambian: las rutas son las mismas, `inicioDe('SERVICIO')` ya es `otro-modulo`, y el modo real ya rechaza las rutas de evaluación con «Acceso no permitido».
+`rutas.ts` y `permisos-reales.ts` no cambian: las rutas son las mismas, `inicioDe('SERVICIO')` ya es `otro-modulo`, y el modo real ya rechaza Otro módulo, M6 simulado y Demostración con «Acceso no permitido» y deja pasar Detalle técnico. Tampoco cambian `api/errores.ts` ni `api/m2.ts`: `falloDeBloqueo` usa el código y `sinRespuesta`, que ya existen.
 
 ## Contrato
-No se agrega ninguna operación. El operador usa `obtenerCliente` (admite OPERADOR con `clientes:read`, el mismo scope que ya pide `listarBloqueos`), `obtenerEstadoCuenta`, `listarBloqueos`, `crearBloqueo` con `Idempotency-Key` y `levantarBloqueo`. Otro módulo sigue con `obtenerEstadoCuenta` como SERVICIO. Los códigos de RF-2.6.155.6 y RF-2.6.155.7 son los del contrato: `crearBloqueo` no tiene `409`, y su `422` es la clave repetida con otro cuerpo o una regla del bloqueo; `levantarBloqueo` no tiene `422`. `npm run contrato:test` no cambia, porque M2 no cambia.
+No se agrega ninguna operación. El operador usa:
+- `obtenerCliente`, que admite OPERADOR con `clientes:read` (el mismo scope que ya pide `listarBloqueos`) y no le exige ser el dueño;
+- `obtenerEstadoCuenta`;
+- `listarBloqueos`;
+- `crearBloqueo`, con `Idempotency-Key`;
+- `levantarBloqueo`.
+
+Otro módulo sigue con `obtenerEstadoCuenta` como SERVICIO.
+
+Los códigos de RF-2.6.155.6 y RF-2.6.155.7 son los del contrato: `crearBloqueo` no tiene `409`, y `levantarBloqueo` no tiene `422` y tiene dos `409` (ya levantado y ya vencido). `npm run contrato:test` no cambia, porque M2 no cambia.
 
 ## Datos
-No hay base. No se guarda nada nuevo en el navegador. El UUID consultado sigue en el estado de React de la pantalla, no en la URL (RNF-19.155.1). El nombre del cliente consultado no se publica en `perfil-actual`, así que el encabezado sigue mostrando el nombre del operador o su identificador.
+No hay base, ni datos nuevos en el navegador. El UUID consultado sigue en el estado de React, no en la URL (RNF-19.155.1). El nombre del cliente consultado no se publica en `perfil-actual`, así que el encabezado sigue con el del operador o su identificador.
+
+Lo que el plan supone de M2, verificado en su código:
+- Un alta que falla no deja reservada la clave: el `ROLLBACK` la borra (`src/bd/idempotencia.ts`).
+- Un `503` puede llegar aunque la base confirmó, porque el `COMMIT` puede fallar después (`src/bd/transaccion.ts`).
+- Por eso, un `4xx` es seguro para corregir y un `5xx` no lo es.
 
 ## Lógica
-### Ficha del operador
+### Identidad del cliente
 ```
-al consultar clienteId:
+al consultar clienteId (sin cambios en cuenta e historial):
   perfil = usarCarga(obtenerCliente(clienteId))
-  cuenta = usarCarga(obtenerEstadoCuenta(clienteId))
-  historial = usarCarga(listarBloqueos(clienteId, pagina))
 si cuenta es 404:  «No hay un cliente con ese UUID.», sin formulario      # como hoy
 si no:
-  identidad: si perfil cargó, nombre y apellido; si falló, el UUID con su error y «Reintentar»   # RF-2.6.155.2
-  FichaDeCuenta(cuenta), formulario de bloqueo, historial                  # siguen aunque falle el perfil
+  IdentidadDelCliente: nombre y apellido si cargó; si falló, el UUID, el error y «Reintentar»   # RF-2.6.155.2
+  FichaDeCuenta, formulario de bloqueo e historial siguen, aunque falle el perfil
 ```
-La ficha nunca muestra `telefono`, `fechaNacimiento` ni otros campos del perfil, aunque `obtenerCliente` los traiga (RF-2.6.155.1, RNF-19.155.1).
+`IdentidadDelCliente` recibe solo `nombre` y `apellido`, nunca el perfil entero (RF-2.6.155.1, RNF-19.155.1).
 
-### Bloquear
+### Alta de un bloqueo (`logica/bloqueo-nuevo.ts`)
 ```
-«Bloquear cliente» (submit): validarBloqueo; si hay errores, foco al campo y nada más
-                             si no, abrir el diálogo con nombreParaConfirmar y resumenDeBloqueo
-Cancelar:   cerrar; los campos quedan como estaban; la clave no cambia (no se usó)      # RF-2.6.155.5
-Confirmar:  accion.enviar(campos) con clave.obtener()
-  éxito:    clave.descartar() (como hoy); campos vacíos; cerrar; recargar cuenta e historial   # RF-2.6.83.2
-  fallo con m2Respondio(error):
-            clave.descartar(): el próximo envío lleva una clave nueva                   # RF-2.6.155.8
-            el diálogo muestra el error; «Reintentar» solo si sePuedeReintentarBloqueo (5xx)
-  fallo sin respuesta:
-            la clave se conserva; el diálogo muestra el error y «Reintentar», que repite el pedido con
-            los mismos datos y la misma clave; los campos del formulario quedan deshabilitados
-            mientras dure esta fase, también si se cierra el diálogo, y el formulario ofrece
-            «Reintentar», que vuelve a abrir el diálogo con lo mismo                    # RF-2.6.155.9
+fases: editando | confirmando | esperando | incierto(dialogoAbierto) | hecho
+estado: { fase, campos, error?, erroresDeCampo? }
+
+cambiar(campos):  solo en editando o hecho (en hecho vuelve a editando)
+pedir():          validarBloqueo(campos); si hay errores, quedan en erroresDeCampo y sigue editando
+                  si no, confirmando                                     # RF-2.6.155.3
+cancelar():       confirmando → editando: nada a M2, campos intactos     # RF-2.6.155.5
+                  incierto(abierto) → incierto(cerrado)                  # RF-2.6.155.11
+reabrir():        incierto(cerrado) → incierto(abierto)
+confirmar():      vuelve a validar (la fecha pudo vencer con el diálogo abierto);
+                    si falla: editando, con el error junto al campo y sin llamar a M2
+                  esperando: crear(campos, clave.obtener())
+  éxito:          clave.descartar(); campos vacíos; hecho; alCrear() recarga cuenta e historial   # RF-2.6.83.2
+  fallo, falloDeBloqueo = 'corregible' (4xx):
+                  editando con error; la clave se conserva (M2 no la reservó)      # RF-2.6.155.8
+  fallo, falloDeBloqueo = 'incierto' (5xx, sin respuesta, 2xx ilegible):
+                  incierto(abierto) con error; campos deshabilitados; la clave se conserva   # RF-2.6.155.9
+reintentar():     desde incierto: esperando con los mismos campos y la misma clave
+                  un 4xx en este reintento vuelve a editando (RF-2.6.155.9); un éxito, a hecho
 ```
-El descarte va en el `ejecutar` de `NuevoBloqueo`: atrapa el error, llama a `clave.descartar()` si `m2Respondio`, y lo vuelve a lanzar. `crearAccion` (`logica/estados.ts`) no cambia, así que calificar, el primer perfil y las direcciones siguen como hoy. El bloqueo de los campos se termina con un éxito, o al salir de la pantalla o consultar otro cliente. En los dos últimos casos el formulario se desmonta y la clave se descarta (`usarClaveDeIdempotencia`).
+La clave sigue la regla de hoy (se conserva ante un error y se descarta tras un éxito), así que `crearAccion` y las otras altas no cambian. Lo nuevo es la fase `incierto`, que traba los campos para que no se mande otro cuerpo con una clave que M2 pudo haber guardado. Así se evita el `422` de clave reutilizada o un duplicado con una clave nueva (RNF-08). La fase termina con un reintento que recibe un éxito o un `4xx`, o al desmontarse el formulario (salir de la pantalla o consultar otro cliente), que descarta la clave.
+
+En la pantalla:
+- En `confirmando`, `esperando` e `incierto(abierto)`, el diálogo muestra `nombreParaConfirmar` completo y `resumenDeBloqueo` (RF-2.6.155.10).
+- En `incierto(cerrado)`, el formulario muestra el aviso de RF-2.6.155.11 y su «Reintentar», que llama a `reabrir()`. Al cerrar el diálogo en esa fase, el foco va a ese botón, porque «Bloquear cliente» queda deshabilitado y `<dialog>` lo devolvería a `body`.
+- `sePuedeReintentar` del diálogo es `falloDeBloqueo(error) === 'incierto'`.
 
 ### Levantar
 ```
-«Levantar» en un bloqueo vigente: abrir el diálogo con el motivo del bloqueo y el campo «Motivo del levantamiento» (foco al campo)
-Cancelar:   cerrar sin llamar a M2; el motivo escrito se descarta; el foco vuelve al botón «Levantar»   # RF-2.6.155.5
-Confirmar:  validarLevantamiento; si hay error, junto al campo y sin llamar a M2                     # RF-2.6.155.4
-            si no, levantarBloqueo
-  éxito:    cerrar; recargar; foco al subtítulo «Historial de bloqueos», porque el botón ya no existe
-  fallo:    el error en el diálogo; ante 404 o 409, recargar (como hoy); «Reintentar» solo si
-            sePuedeReintentarLevantamiento (5xx o sin respuesta)                               # RF-2.6.155.7
+«Levantar» en un bloqueo vigente: DialogoConfirmar con el motivo del bloqueo y campo «Motivo del levantamiento» (foco al campo)
+Cancelar o Escape: cerrar sin llamar a M2; el motivo escrito se descarta; el foco vuelve a «Levantar»   # RF-2.6.155.5
+Confirmar: validarLevantamiento; si hay error, junto al campo y sin llamar a M2                         # RF-2.6.155.4
+           si no, levantarBloqueo (usarAccion, sin clave: es un PATCH y levantar dos veces da 409)
+  éxito:   cerrar; recargar; foco al subtítulo «Historial de bloqueos» (el botón ya no existe)
+  fallo:   el error en el diálogo con mensajeDeBloqueo; ante 404 o 409 (ya levantado o ya vencido), recargar;
+           «Reintentar» solo si sePuedeReintentarLevantamiento                                      # RF-2.6.155.7
 ```
-`levantarBloqueo` no lleva `Idempotency-Key`: es un `PATCH`, y levantar dos veces da `409`, así que no duplica nada.
+Si un levantamiento sin respuesta se aplicó y el reintento recibe `409` «ya estaba levantado», el mensaje de hoy alcanza: la lista recargada muestra quién lo levantó.
 
 ### Cambios sin guardar
-`NuevoBloqueo` llama a `usarGuardia(campos distintos de BLOQUEO_NUEVO)`, y el diálogo de levantamiento a `usarGuardia(motivo no vacío)` mientras está abierto (RNF-15.155.1, RNF-15.119.4). Con el diálogo abierto, el menú queda debajo del `<dialog>` modal, así que no se puede tocar. «Atrás» sí pasa por la guardia, y su diálogo se apila arriba del de levantamiento. Consultar otro UUID no es una navegación y no pasa por la guardia, como hoy.
+- `NuevoBloqueo` llama a `usarGuardia(campos distintos de BLOQUEO_NUEVO)`.
+- El diálogo de levantamiento llama a `usarGuardia(motivo no vacío)` mientras está abierto (RNF-15.155.1, RNF-15.119.4).
+- Con un diálogo modal abierto, el menú queda inerte. «Atrás» sí pasa por la guardia, y su diálogo se apila arriba.
+- Consultar otro UUID no es una navegación y no pasa por la guardia, como hoy.
 
 ### Espacio de evaluación
 ```
@@ -79,84 +112,107 @@ variante = !modoReal && esEvaluacion(ruta.pantalla) ? 'evaluacion' : 'app'
 app:        menuDe(rol); si !modoReal y herramientasDe(rol) no está vacío: «Evaluación» → enlace(entradaDeEvaluacion(rol))
 evaluacion: etiqueta «Evaluación»; herramientasDe(rol); si menuDe(rol) no está vacío: «Volver a la app» → enlace(inicioDe(rol))
 ```
-El SERVICIO entra por `inicioDe` a Otro módulo, que ya es de evaluación. Como no tiene grupo de app, no ve «Volver a la app». El CONDUCTOR conserva su grupo de app («Perfil de un cliente», que da `403`) y ve las tres herramientas generales. En el modo real, `menuDe` ya no tiene «Herramientas», así que el filtro de `menu-lateral.tsx` desaparece. La regla queda igual: en el modo real no hay enlace a ninguna herramienta.
+- **SERVICIO:** entra por `inicioDe` a Otro módulo y no ve «Volver a la app».
+- **CONDUCTOR:** conserva su grupo de app («Perfil de un cliente», que da `403`) y ve las tres herramientas generales.
+- **Modo real:** `menuDe` ya no tiene «Herramientas», así que desaparece el filtro de `menu-lateral.tsx:117`.
 
 ## Integraciones
-Ninguna nueva. Todo pedido va a M2 por el proxy del panel, con el tiempo máximo y el `504` del panel de hoy (spec 071). Esa respuesta del proxy es la que `m2Respondio` trata como «sin respuesta». Otro módulo y el M6 simulado siguen como están.
+Ninguna nueva. Todo pedido va a M2 por el proxy del panel, con el tiempo máximo y el `504` del panel de hoy (spec 071). Para `falloDeBloqueo`, ese `504` es «sin respuesta».
 
 ## Decisiones
-- **Clave de idempotencia:** el descarte va en `NuevoBloqueo` y no en `crearAccion`. Así cambia solo el bloqueo, como pide la spec, y las otras altas siguen con la regla de hoy (RF-2.5.15 en calificar). Alternativa descartada: cambiar `crearAccion` para todas, que es una decisión de otras specs.
-- **Qué cuenta como respuesta de M2:** un `problem+json` con su `type`. Un `504` del panel, un tiempo agotado, una conexión que no abre o un cuerpo que no es `problem+json` (HTML de un proxy) cuentan como «sin respuesta», porque M2 pudo haber guardado. Alternativa descartada: mirar solo `sinRespuesta`, que trataría un `502` con HTML como una respuesta de M2.
-- **El diálogo es `DialogoConfirmar`, con dos props opcionales,** y no un componente nuevo: la spec pide no crear otros. Sin esas props, Direcciones, la guardia y la sección base se ven igual.
-- **Foco después de levantar:** va al subtítulo «Historial de bloqueos», con `tabIndex={-1}`, porque el botón «Levantar» desaparece cuando el bloqueo deja de estar vigente. Al cancelar, `<dialog>` devuelve solo el foco al botón que lo abrió, y la prueba de navegador lo comprueba.
-- **Una sola barra lateral con dos variantes,** en lugar de un componente para la evaluación. Así el menú del teléfono, Escape, el foco, el selector de tema y la guardia valen para los dos espacios (RNF-15.155.3) sin copiar código.
-- **«Evaluación» lleva a la primera herramienta del rol** (Otro módulo para el SERVICIO, Detalle técnico para los demás). No hay una pantalla índice de evaluación, porque sería una ruta nueva sin contenido.
+- **Clave de idempotencia:** se usa la regla de hoy, más la fase `incierto`.
+  - Por qué: M2 borra la reserva cuando un alta falla, así que no hace falta renovar la clave para corregir. Un `5xx` puede llegar con el bloqueo ya guardado, así que en ese caso no se dejan cambiar los datos.
+  - Alternativa descartada: renovar la clave ante un `4xx`. No cambia nada en M2 (spec, Decisiones).
+- **Qué es «incierto»:** `sinRespuesta`, un `5xx` o un `2xx` ilegible.
+  - Por qué: así no hace falta distinguir un `problem+json` de M2 del HTML de un proxy, porque decide el código.
+  - Alternativa descartada: mirar el `type` del error. Casi todos los errores de M2 usan `about:blank`.
+- **El alta va en un controlador puro.** Las pruebas de integración dibujan con `renderToStaticMarkup`, sin DOM interactivo, y no se pueden agregar jsdom ni testing-library (RNF-02.155.1). Con el controlador, la integración prueba las fases y la clave contra M2 real, y el navegador prueba lo interactivo.
+- **`DialogoConfirmar` gana tres props opcionales** y no se crea un componente nuevo: la spec pide no crear otros. Sin esas props, Direcciones, la guardia y la sección base se ven igual.
+- **Foco:**
+  - Después de levantar va a «Historial de bloqueos», con `tabIndex={-1}`.
+  - Al cerrar el diálogo en la fase `incierto` va al «Reintentar» del formulario.
+  - En los demás casos, `<dialog>` devuelve el foco al botón que lo abrió.
+- **Una sola barra lateral con dos variantes:** el menú del teléfono, Escape, el foco, el selector de tema y la guardia valen para los dos espacios (RNF-15.155.3) sin copiar código.
+- **«Evaluación» lleva a la primera herramienta del rol.** No hay una pantalla índice de evaluación, porque sería una ruta nueva sin contenido.
 
 ## Pruebas
 - **Unitarias** (`pruebas/panel/unitarias/`):
-  - `menu.test.ts`:
-    - `menuDe` sin herramientas en los cuatro roles, y el SERVICIO sin grupo;
-    - `herramientasDe` por rol;
-    - `esEvaluacion` para las cuatro herramientas y para el resto de las pantallas;
-    - `entradaDeEvaluacion`.
+  - `menu.test.ts`: `menuDe` sin herramientas, y el SERVICIO sin grupo. `herramientasDe` por rol y con `undefined`. `esEvaluacion` para todas las pantallas y `entradaDeEvaluacion`.
+    - Se reescriben las pruebas de la 072 y la 083 que hoy buscan el grupo «Herramientas» o la pantalla de inicio del SERVICIO en `menuDe`: las líneas 14, 44-46, 49-52, 54-58 y 62-67. Ahora miran `menuDe` o `herramientasDe`, según corresponda.
+  - `otro-modulo.test.ts:23-28`: el SERVICIO tiene Otro módulo en `herramientasDe`, no en `menuDe`.
   - `bloqueos.test.ts`:
     - `nombreParaConfirmar` con perfil, sin perfil y con 100 + 100 caracteres;
     - `resumenDeBloqueo` con fecha y sin ella;
-    - `m2Respondio` con `400`, `422` y `503` de M2, con el `504` del panel, sin conexión y con un `502` con HTML;
-    - las dos funciones de reintento y los mensajes por operación.
+    - `falloDeBloqueo` con `400`, `401`, `403`, `404` y `422` (corregibles), con `500` y `503`, con el `504` del panel, sin conexión y con un `201` ilegible (inciertos);
+    - `sePuedeReintentarLevantamiento` y los mensajes, con los dos `409`.
+  - `bloqueo-nuevo.test.ts`: las fases con un `crear` simulado. Cubre:
+    - `cancelar` no llama y deja los campos;
+    - `confirmar` vuelve a validar;
+    - un `4xx` vuelve a `editando` con la misma clave;
+    - un `5xx` lleva a `incierto` y traba `cambiar`;
+    - `reintentar` en `incierto` manda los mismos campos y la misma clave;
+    - un `4xx` en ese reintento destraba;
+    - cerrar y reabrir en `incierto`;
+    - un éxito descarta la clave.
   - `contraste.test.ts`: los tokens `--evaluacion-*` con al menos 4,5:1 en claro y oscuro.
-  - `dialogo-confirmar` en `componentes.test.ts`: el foco va al campo cuando lo hay, y sin `sePuedeReintentar` sigue el comportamiento de hoy.
+  - `componentes.test.ts`: `IdentidadDelCliente` con nombre (sin teléfono ni fecha de nacimiento) y caída (UUID y «Reintentar»), y `DialogoConfirmar` sin las props nuevas igual que hoy.
 - **Integración** (`pruebas/panel/integracion/`, con M2 real y su base en contenedor):
-  - `pantalla-operador.test.ts`:
-    - ficha con nombre y apellido, sin teléfono ni fecha de nacimiento;
-    - `obtenerCliente` caído con el estado cargado: el UUID, el error, «Reintentar» y los bloqueos operables;
-    - el `404` de hoy;
-    - bloquear con el diálogo: cancelar no pide nada y deja los campos, confirmar crea un solo bloqueo;
-    - un `422` y después una corrección: clave nueva, sin `422`, comprobado en los encabezados del pedido;
-    - un tiempo agotado: misma clave al reintentar, campos deshabilitados y un solo bloqueo en la base;
-    - levantar con el diálogo: motivo vacío sin pedido, éxito con recarga, y `409` de un bloqueo ya levantado que recarga sin «Reintentar».
-  - `panel.test.ts`, o una prueba nueva `espacio-evaluacion.test.ts`:
-    - la barra de la app sin herramientas y con «Evaluación» al pie;
-    - el espacio de evaluación con su etiqueta, las herramientas del rol y «Volver a la app»;
-    - el SERVICIO entra directo, sin «Volver a la app»;
-    - el CONDUCTOR ve las tres herramientas.
+  - `pantalla-operador.test.ts` usa el controlador `crearBloqueoNuevo` en lugar de la copia que hoy arma `formulario()`, y comprueba con M2 real:
+    - confirmar crea un solo bloqueo;
+    - un `422` (fecha ya vencida, sin pasar por la validación del panel) y la corrección van con la misma clave, que se comprueba en el encabezado del pedido, y M2 la registra;
+    - un `503` con la base confirmada: el primer `crear` hace el pedido real a M2 y después lanza un `503`. El reintento, con la misma clave y los mismos datos, recibe el bloqueo ya guardado y deja una sola fila;
+    - el `409` de un bloqueo ya levantado y el de uno ya vencido (la prueba de la línea 115 sigue).
+  - `espacio-evaluacion.test.ts` (nuevo): dibuja `MenuLateral` estático y comprueba:
+    - en la app, sin herramientas y con «Evaluación» al pie;
+    - en evaluación, la etiqueta, las herramientas del rol y «Volver a la app»;
+    - el SERVICIO sin «Volver a la app», y el CONDUCTOR con las tres herramientas;
+    - en el modo real, sin «Evaluación»;
+    - sin sesión, sin «Evaluación».
   - Las pruebas de hoy de las cuatro herramientas siguen en verde.
 - **Navegador** (`pruebas/panel/navegador/`):
-  - `rediseno.test.ts` suma Operador con un cliente consultado y las cuatro herramientas dentro del espacio de evaluación. En los cuatro anchos y los dos temas comprueba:
+  - `rediseno.test.ts` suma Operador con un cliente consultado y las cuatro herramientas en el espacio de evaluación. En los cuatro anchos y los dos temas comprueba:
     - que no hay desplazamiento horizontal;
     - que los controles miden 44 px;
-    - que axe no marca violaciones serias ni críticas.
-  - Una prueba nueva, `operador.test.ts`, comprueba:
-    - nombre y apellido de 100 caracteres: recortados en la ficha y completos en el diálogo, sin desbordar a 360 px;
-    - diálogo con teclado: el foco entra, Escape cancela y el foco vuelve al botón;
-    - motivo de 500 caracteres sin desborde;
-    - con un motivo escrito, ir a otra sección pide confirmación.
+    - que axe no marca violaciones serias ni críticas, también con los dos diálogos abiertos.
+  - `operador.test.ts` (nuevo) comprueba:
+    - nombre y apellido de 100 caracteres, recortados en la identidad y completos en el diálogo, sin desborde a 360 px;
+    - un motivo de 500 caracteres sin desborde;
+    - el diálogo con teclado: el foco entra (al campo, en el de levantar), Escape cancela y el foco vuelve al botón;
+    - cancelar conserva lo escrito y no manda nada;
+    - una respuesta perdida, armada con `page.route`, `route.fetch()` y `abort`: los campos quedan deshabilitados, el aviso y «Reintentar» aparecen en el formulario y el foco va ahí al cerrar el diálogo;
+    - con un motivo escrito, un enlace del menú pide confirmación; con el diálogo de levantar abierto, la pide «Atrás»;
+    - el encabezado no muestra el nombre del cliente consultado.
   - `menu-tema.test.ts` suma el menú del teléfono y el selector de tema en el espacio de evaluación.
-- **Modo real** (`pruebas/front-keycloak/`): el operador ve el nombre del cliente y bloquea a través del diálogo. No aparece «Evaluación». `#/demostracion` da «Acceso no permitido», y Detalle técnico no tiene enlace.
+- **Modo real** (`pruebas/front-keycloak/`):
+  - `sesion.test.ts:44-47` hoy espera el `POST` después de tocar «Bloquear cliente». Se adapta en T6 para confirmar en el diálogo.
+  - En T9, una prueba con `operador1` comprueba la identidad y el bloqueo a través del diálogo, que no aparece «Evaluación», que `#/otro-modulo`, `#/m6-simulado` y `#/demostracion` dan «Acceso no permitido», y que `#/detalle-tecnico` abre sin enlace.
 - **Contrato:** `npm run contrato:test` sin cambios.
-- Las pruebas de las specs 071, 072, 083 y 119 siguen en verde. Si una busca un texto que cambió (el grupo «Herramientas» o el formulario de levantar en la fila), se ajusta en la misma tarea.
 
 ## Trazabilidad
 | Requisito | Dónde se cubre |
 |---|---|
-| RF-2.6.83.2 | `operador.tsx` (ficha, bloquear, levantar, recarga); integración del operador y modo real |
-| RF-2.6.155.1 | `operador.tsx` (identidad con `obtenerCliente`); integración del operador |
-| RF-2.6.155.2 | `operador.tsx` (perfil caído, el resto operable); integración del operador |
-| RF-2.6.155.3 | `nombreParaConfirmar`, `resumenDeBloqueo`, `DialogoConfirmar`; unitarias, integración y navegador (nombre completo) |
-| RF-2.6.155.4 | Levantamiento con `campo` en `DialogoConfirmar`; integración del operador |
-| RF-2.6.155.5 | Cancelar en los dos diálogos; integración (sin pedido y campos conservados) |
-| RF-2.6.155.6 | `mensajeDeBloqueo`, `sePuedeReintentarBloqueo`; unitarias e integración (`422`) |
-| RF-2.6.155.7 | `sePuedeReintentarLevantamiento`, recarga ante `404` y `409`; unitarias e integración (`409`) |
-| RF-2.6.155.8 | `m2Respondio` y el descarte en `NuevoBloqueo`; unitarias e integración (clave nueva tras un `422`) |
-| RF-2.6.155.9 | Clave conservada y campos deshabilitados sin respuesta; integración (tiempo agotado, un solo bloqueo) |
+| RF-2.6.83.2 | `operador.tsx`, `bloqueo-nuevo.ts` (recarga tras éxito); integración del operador y modo real |
+| RF-2.6.155.1 | `identidad-del-cliente.tsx`, carga de `obtenerCliente`; `componentes.test.ts` |
+| RF-2.6.155.2 | `identidad-del-cliente.tsx` (caída), el resto operable; `componentes.test.ts` y navegador |
+| RF-2.6.155.3 | `bloqueo-nuevo.ts` (`pedir`, `confirmar`), `resumenDeBloqueo`; unitarias e integración |
+| RF-2.6.155.4 | Levantamiento con `campo` en `DialogoConfirmar`; navegador |
+| RF-2.6.155.5 | `cancelar` del controlador y del levantamiento; `bloqueo-nuevo.test.ts` y navegador |
+| RF-2.6.155.6 | `mensajeDelError`, `falloDeBloqueo`; unitarias e integración (`422`, `503`) |
+| RF-2.6.155.7 | `sePuedeReintentarLevantamiento`, recarga ante `404` y los dos `409`; unitarias e integración |
+| RF-2.6.155.8 | `falloDeBloqueo` corregible y la clave conservada; `bloqueo-nuevo.test.ts` e integración (`422` y corrección) |
+| RF-2.6.155.9 | Fase `incierto`, `Campo deshabilitado`; `bloqueo-nuevo.test.ts`, integración (`503` con la base confirmada) y navegador (respuesta perdida) |
+| RF-2.6.155.10 | `nombreParaConfirmar` sin recortar en el diálogo; navegador (100 + 100 caracteres) |
+| RF-2.6.155.11 | `incierto(cerrado)`, aviso y «Reintentar» del formulario, foco; `bloqueo-nuevo.test.ts` y navegador |
 | RNF-02.155.1 | Solo `panel/`, `pruebas/` y la spec; revisión del diff en la validación |
-| RNF-07.155.1 | Unitarias, integración y navegador de arriba; `rediseno.test.ts` en cuatro anchos y dos temas |
-| RNF-12.155.1 | `menu.ts` y `menu-lateral.tsx` (sin acceso ni herramientas en el modo real); `permisos-reales.ts` de hoy; modo real |
-| RNF-15.155.1 | Composición de la 119 en `operador.tsx`, `usarGuardia` en los formularios, teclado en los diálogos; navegador |
-| RNF-15.155.2 | `menu.ts`, `menu-lateral.tsx`, tokens `--evaluacion-*`; integración del espacio de evaluación |
+| RNF-07.155.1 | Las pruebas de arriba; `rediseno.test.ts` en cuatro anchos y dos temas; pruebas de la 072 y la 083 reescritas |
+| RNF-12.155.1 | `menu.ts`, `menu-lateral.tsx`; `permisos-reales.ts` de hoy; `espacio-evaluacion.test.ts` y modo real |
+| RNF-15.155.1 | Composición de la 119 en `operador.tsx`, `usarGuardia`; navegador |
+| RNF-15.155.2 | `menu.ts`, `menu-lateral.tsx`, tokens `--evaluacion-*`; `espacio-evaluacion.test.ts` |
 | RNF-15.155.3 | Misma barra con menú del teléfono y selector de tema; `contraste.test.ts` y navegador |
-| RNF-19.155.1 | UUID en el estado de React, ficha sin otros datos, nombre fuera de `perfil-actual`; integración del operador |
+| RNF-15.155.4 | `DialogoConfirmar` (`campo`, foco), foco tras levantar y en `incierto`; navegador |
+| RNF-19.155.1 | UUID en el estado de React, `IdentidadDelCliente` solo con nombre y apellido, nombre fuera de `perfil-actual`; `componentes.test.ts` y navegador |
 | RNF-20.155.1 | `panel/DESIGN.md`, `panel/PRODUCT.md` y guía |
+| RNF-15.83.1 (spec 083, en lo del operador y la evaluación) | RNF-15.155.1 a RNF-15.155.3 |
 
 ## Dudas abiertas
 Ninguna.
