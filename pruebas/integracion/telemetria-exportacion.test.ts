@@ -139,9 +139,14 @@ it.each(['proceso', 'imagen'] as const)('exporta OTLP/HTTP real desde %s', async
     expect(mensajes.find(m => m.ruta === '/v1/traces')?.cuerpo).toContain('/health');
     const trazas = mensajes.filter(m => m.ruta === '/v1/traces').map(m => m.cuerpo).join(' ');
     expect(trazas).toContain('@opentelemetry/instrumentation-redis');
+    expect(trazas).toContain('@opentelemetry/instrumentation-pg');
+    const metricas = mensajes.filter(m => m.ruta === '/v1/metrics').map(m => m.cuerpo).join(' ');
+    expect(metricas).toContain('v8js.memory.heap');
     expect(trazas).not.toContain(cliente);
     expect(trazas).not.toContain('SecretoNombre');
     expect(trazas).not.toContain(autorizacion);
+    expect(trazas).not.toContain('db.statement');
+    expect(trazas).not.toContain('INSERT INTO');
   } finally {
     if (contenedor) await contenedor.stop();
     if (proceso && proceso.exitCode === null) {

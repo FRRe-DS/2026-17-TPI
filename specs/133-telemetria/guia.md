@@ -35,6 +35,10 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 - `ca44c48` incorporó la instrumentación y su filtro. Esta tarea amplió la prueba OTLP con alta y dos lecturas de estado reales en proceso e imagen.
 - `pruebas/integracion/telemetria-exportacion.test.ts`: 4 pruebas aprobadas, con spans de Redis en ambas ejecuciones y comprobaciones de privacidad para identificador, autorización y datos de perfil.
 
+### T6 aprobada — PostgreSQL y heap
+- `ca44c48` incorporó las instrumentaciones. Esta tarea verificó sus exportaciones OTLP desde el proceso y la imagen con operaciones reales de clientes.
+- `pruebas/integracion/telemetria-exportacion.test.ts`: 4 pruebas aprobadas; comprueba spans de PostgreSQL, métricas `v8js.memory.heap` y ausencia de sentencia y datos de prueba.
+
 ### Corrección del orden de arranque
 - `servidor.ts` carga `arranque.ts` después de iniciar OpenTelemetry: así los contadores de los servicios se crean con el proveedor activo.
 - `pruebas/unitarias/orden-telemetria.test.ts` comprueba ese orden. Sin endpoint la telemetría sigue desactivada.
