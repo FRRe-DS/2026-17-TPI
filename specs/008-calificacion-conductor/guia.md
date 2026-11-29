@@ -11,7 +11,7 @@ El historial de viajes (spec 007) suma `calificado` en cada viaje. No cambia el 
 1. `src/operaciones/index.ts` asocia `calificarConductor`. Ruta, cuerpo, `Idempotency-Key` y roles salen del OpenAPI: `401`, `403` por rol y `400` ocurren antes del manejador.
 2. `src/calificaciones/operaciones.ts:calificarConductor` pasa identidad, roles, ruta, clave, cuerpo y `request.id` a `servicio.ts:calificarConductor`.
 3. `servicio.ts` comprueba en orden: propiedad (`403`), respuesta guardada de la clave (`buscarRespuesta` en `src/bd/idempotencia.ts`: la devuelve, o `422` si el cuerpo cambió), perfil (`404`) y calificación existente (`409`). Hasta acá solo lee y no llama a M6.
-4. `src/historial/m6.ts:obtenerViaje` pide `GET /trips/{tripId}` con `src/modulos/cliente.ts` (timeout, un reintento) y un token de servicio nuevo por intento. Viaje inexistente o ajeno: `404`; estado distinto de `COMPLETED`: `422`; M6 caído, respuesta mal formada o `429` (su límite de pedidos): `503` con `Retry-After`, sin reintentar el `429`; un `4xx` de M6 distinto de `404` y de `429`: `500`.
+4. `src/historial/m6.ts:obtenerViaje` pide `GET /trips/{tripId}` con `src/modulos/cliente.ts` (timeout, un reintento) y un token de servicio nuevo por intento. Viaje inexistente o ajeno: `404`; estado distinto de `COMPLETED`: `422`; M6 caído, respuesta mal formada o `429` (su límite de pedidos): `503` con `Retry-After`, sin reintentar el `429` que llega completo (uno cuyo cuerpo no termina de llegar a tiempo es un corte y se reintenta, T13); un `4xx` de M6 distinto de `404` y de `429`: `500`.
 5. `conIdempotencia` abre una transacción corta: reserva la clave, `repositorio.ts:crearCalificacion` inserta con el `driverId` de M6 y se guarda la respuesta. Si otra solicitud ganó, la restricción única `calificaciones_cliente_viaje_unica` da `409`.
 
 **Mapa.**
@@ -35,7 +35,7 @@ el duplicado (T6), para que dos solicitudes iguales a la vez reciban lo mismo. E
 
 **Supuestos con M6 y el Grupo 12** (spec, `## Decisiones`; si cambian se ajusta solo `obtenerViaje`): `GET /trips/{tripId}` acepta el token de servicio de M2 (`aud` `m6-viajes`);
 `COMPLETED` es el único estado que habilita calificar, y cualquier otro texto da `422`; `driverId` viene como UUID en todo viaje completado, y si no, `503`; el `clientId` se compara sin
-distinguir mayúsculas; un `429` de M6 da `503` con el `Retry-After` de M6 si vale y, si no, con el configurado (T11); y un `4xx` de M6 distinto de `404` y de `429` da `500`. Los estados del viaje son los de `TripState` (`PENDING_ARRIVAL`, `DRIVER_ARRIVED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`) y un `COMPLETED` sin `driverId` está fuera del contrato de M6. No hay un M6 real: las pruebas usan uno simulado con la forma de `contrato/dependencias/m6.yml`
+distinguir mayúsculas; un `429` de M6 da `503` con el `Retry-After` de M6 si vale y, si no, con el configurado (T11), y uno cuyo cuerpo no llega a tiempo cuenta como corte (T13); y un `4xx` de M6 distinto de `404` y de `429` da `500`. Los estados del viaje son los de `TripState` (`PENDING_ARRIVAL`, `DRIVER_ARRIVED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`) y un `COMPLETED` sin `driverId` está fuera del contrato de M6. No hay un M6 real: las pruebas usan uno simulado con la forma de `contrato/dependencias/m6.yml`
 y que comprueba el token de servicio.
 
 **Conceptos que conviene entender.** Idempotencia (misma clave y cuerpo, misma respuesta; misma clave y otro cuerpo, `422`); restricción única como garantía de unicidad
@@ -149,7 +149,7 @@ y que comprueba el token de servicio.
 ### V — Validación del cambio de M6 · commit `008/V`
 - Qué cambió: la spec vuelve a `implementada`. Un revisor independiente (subagente `reviewer`) recorrió T11 y T12 contra RF-2.5.5, RF-2.5.6, RF-2.5.18, RNF-13, RNF-14 y RNF-19: VALIDADO, sin hallazgos que incumplan. `npm test` 5568, `npm run contrato:test` 3599 casos pasados, lint, build y `spec-check` en verde.
 - Por qué así: cada cambio de requisitos mergeado reabre la spec; la validación la cierra.
-- Para mirar con atención: la fila del plan (`plan.md`, pruebas) dice que `calificaciones.test.ts` cubre que el `429` no guarda nada ni gasta la clave, pero esas pruebas quedaron en `calificaciones-http.test.ts` (también con PostgreSQL real). Se corrige en una rama `spec/` si el grupo quiere que coincida al pie de la letra: esta rama no toca la spec. Sigue abierta la decisión del `429` cuyo cuerpo no llega a tiempo (T11). Decidida el 2026-11-28 (#152): ver T11.
+- Para mirar con atención: la fila del plan (`plan.md`, pruebas) dice que `calificaciones.test.ts` cubre que el `429` no guarda nada ni gasta la clave, pero esas pruebas quedaron en `calificaciones-http.test.ts` (también con PostgreSQL real). Se corrige en una rama `spec/` si el grupo quiere que coincida al pie de la letra: esta rama no toca la spec. Quedaba abierta la decisión del `429` cuyo cuerpo no llega a tiempo (T11): se decidió el 2026-11-28 (#152) y la probó T13.
 
 ### T13 — El `429` cuyo cuerpo no llega a tiempo al calificar · commit `008/T13`
 - Qué cambió: `pruebas/modulos/m6.test.ts` suma, dentro de «M6 limita los pedidos» de `obtenerViaje`, el bloque «un 429 cuyo cuerpo no llega a tiempo es un corte» con dos pruebas. `src/` no cambia.
@@ -161,3 +161,11 @@ y que comprueba el token de servicio.
 
   En las dos, el cuerpo de M6 no aparece en el error (RNF-19). Las dos dieron verde desde el principio, porque describen lo que el código ya hacía. Para comprobar que dependen de la demora, las corrí una vez con el cuerpo a tiempo (`retardoMs: 0`): las dos dieron rojo (12 en vez de 30 y de 7). `npm test` y lint en verde.
 - Para mirar con atención: es el mismo riesgo de #136 que en 007/T18. En (1), el `429` completo del segundo intento tiene que llegar en menos de 200 ms. Con la máquina muy cargada podría cortarse, y la prueba daría 7 en vez de 30.
+
+### V — Validación del cambio del 2026-11-28 · commit `008/V`
+- Qué cambió:
+  - `pruebas/modulos/m6.test.ts`: `limiteDemorado` sube a nivel de archivo y la usan los bloques de 007/T18 y de 008/T13. Antes eran dos copias, y la prueba de control de 007 solo cubría la suya: si alguien le sacaba los encabezados a la copia de 008, sus pruebas seguían en verde sin probar «encabezados recibidos y cuerpo que no llega».
+  - En esta guía, la visión general nombra el `429` cuyo cuerpo no llega a tiempo, y la entrada V anterior ya no dice que la decisión sigue abierta.
+  - `spec.md` pasa a `implementada`.
+- Por qué así: son los hallazgos de la revisión independiente (subagente `reviewer`, veredicto VALIDADO), todos opcionales.
+- Tests: `npm test`, lint, build, `npm run contrato:test` y `spec-check` en verde. El revisor corrió además `pruebas/modulos/m6.test.ts` 22 veces, hasta 16 en paralelo: 144 de 144 en todas.
