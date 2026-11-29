@@ -55,7 +55,10 @@ it('cada lectura desde caché cuenta y un error inesperado no cuenta rechazo', a
   const copia: CacheEstadoCuenta = { ...cache, leer: async () => estado };
   await obtenerEstadoCuenta(pool, copia, identidad, ['CLIENTE'], cliente);
   expect(contadores.consultasEstadoCuenta.add).toHaveBeenCalledTimes(2);
+  await expect(obtenerEstadoCuenta(pool, copia, { ...identidad, sub: randomUUID() }, ['CLIENTE'], cliente))
+    .rejects.toMatchObject({ codigo: 403 });
+  expect(contadores.consultasEstadoCuenta.add).toHaveBeenLastCalledWith(1, { resultado: 'rechazada' });
   const caida: CacheEstadoCuenta = { ...cache, leer: async () => { throw new Error('Infraestructura'); } };
   await expect(obtenerEstadoCuenta(pool, caida, identidad, ['CLIENTE'], cliente)).rejects.toThrow('Infraestructura');
-  expect(contadores.consultasEstadoCuenta.add).toHaveBeenCalledTimes(2);
+  expect(contadores.consultasEstadoCuenta.add).toHaveBeenCalledTimes(3);
 });

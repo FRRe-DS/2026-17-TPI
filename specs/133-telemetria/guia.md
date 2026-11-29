@@ -19,6 +19,10 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 - `ca44c48` implementó el preload, la validación y el hook; `b185515` verificó el preload en Dockerfile. La prueba de esta tarea comprueba el orden del hook antes de crear el SDK, endpoint inválido y ausencia de endpoint, además del inicio previo a cargar el servicio.
 - `pruebas/unitarias/orden-telemetria.test.ts`: 2 pruebas aprobadas. La instrumentación de extremo a extremo del proceso y la imagen se verifica en T4–T6.
 
+### T8 aprobada — Consultas de estado
+- `334a188` incorporó el contador y `ca44c48` su prueba con PostgreSQL. Esta tarea agregó el caso 403 de negocio.
+- `pruebas/integracion/telemetria.test.ts`: verifica lecturas, incluida caché, rechazo 403 y exclusión de errores inesperados; 3 pruebas del archivo aprobadas.
+
 ### Corrección del orden de arranque
 - `servidor.ts` carga `arranque.ts` después de iniciar OpenTelemetry: así los contadores de los servicios se crean con el proveedor activo.
 - `pruebas/unitarias/orden-telemetria.test.ts` comprueba ese orden. Sin endpoint la telemetría sigue desactivada.
