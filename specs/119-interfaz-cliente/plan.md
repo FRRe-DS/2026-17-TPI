@@ -20,7 +20,7 @@ Todo el trabajo es en el cliente del panel (`panel/cliente/src/`), sus pruebas (
 | `rutas.ts` | Pantalla nueva `inicio`; `INICIO.CLIENTE = 'inicio'`; `TITULOS.inicio = 'Inicio'` | RF-2.1.119.2 |
 | `logica/menu.ts` | El grupo del cliente empieza por Inicio, con las etiquetas de la maqueta: Inicio, Mi perfil, Direcciones, Preferencias, Mis viajes, Calificaciones y Estado de cuenta | RNF-15.83.1, RNF-15.119.1 |
 | `logica/permisos-reales.ts` | `inicio` se suma a las pantallas de la cuenta (scope `clientes:read`) | RF-2.1.119.2 |
-| `componentes/menu-lateral.tsx` + CSS | Barra lateral bordó con íconos SVG propios, elemento actual resaltado y selector de tema al pie. Debajo de 960 px, «Menú» (`aria-expanded`), que se cierra con Escape, al elegir una sección o al pasar a 960 px o más; el foco vuelve al botón, salvo si la sección lleva a otra pantalla, que lo pone en su título (RNF-15.3) | RNF-15.83.1, RNF-15.119.1 |
+| `componentes/menu-lateral.tsx` + CSS | Barra lateral bordó con íconos SVG propios, elemento actual resaltado y selector de tema al pie. Debajo de 960 px, «Menú» (`aria-expanded`), que se cierra con Escape, al elegir una sección o al pasar a 960 px o más; el foco vuelve al botón, salvo si la sección lleva a otra pantalla, que lo pone en su título (RNF-15.3); si la guardia frena el clic y el cliente cancela, el menú sigue abierto con el foco en la sección elegida | RNF-15.83.1, RNF-15.119.1 |
 | `componentes/encabezado.tsx` + CSS | Banda de entorno de prueba de hoy (RNF-12.7 de la 071), iniciales y nombre del perfil, selector de espacio (se mueve acá desde `app-real.tsx`), rol e identificador en el modo de desarrollo, y «Cerrar sesión» | RNF-15.119.7 |
 | `logica/perfil-actual.ts` (nuevo) | Almacén chico (`suscribir`, `actual`, `publicar`, `limpiar`) con el `nombre` y el `apellido` que ya cargaron Inicio o Mi perfil. El encabezado lo lee sin pedir nada a M2 | RNF-15.119.7 |
 | `logica/iniciales.ts` (nuevo, puro) | Iniciales a partir de `nombre` y `apellido` (primera letra de cada uno, en mayúsculas, respetando tildes y la ñ) | RNF-15.119.7 |
@@ -58,16 +58,21 @@ CSS: `:root` es el tema claro y `:root[data-tema='oscuro']`, el oscuro. Desapare
 estado: Map<idFormulario, sucio>
 hayCambios = algún valor true
 
+pase: destino que puede pasar una sola vez sin preguntar
+debePreguntar(destino): pasa = (pase == destino); pase = nada; devolver !pasa y hayCambios
+
 clic (captura) en <a href="#/…"> distinto del hash actual:
-  si hayCambios: preventDefault; pendiente = destino; abrir diálogo
-hashchange (atrás o adelante) con hayCambios y sin aprobación:
-  history.pushState(null, '', hashAnterior)   // vuelve sin disparar otro hashchange
-  pendiente = destino; abrir diálogo
+  si hayCambios: preventDefault; pendiente = ir al destino; abrir diálogo
+hashchange (atrás, adelante o hash escrito a mano) y debePreguntar(destino):
+  stopImmediatePropagation                    // el enrutador no se entera
+  history.pushState(null, '', urlAnterior)    // vuelve sin disparar otro hashchange
+  pendiente = { dejarPasar(destino); history.back() }; abrir diálogo
 cerrar sesión o cambiar de espacio con hayCambios: pendiente = acción; abrir diálogo
-confirmar: limpiar estado; ejecutar pendiente (location.hash = destino, o la acción)
+confirmar: ejecutar pendiente sin desmarcar los formularios;
+  si el hash cambió, dejarPasar(hash nuevo)   // su hashchange no vuelve a preguntar
 cancelar: no hacer nada (lo escrito queda en el formulario)
 ```
-Al desmontarse, cada formulario se quita del registro. Al guardar bien, marca `sucio = false`.
+Al desmontarse, cada formulario se quita del registro. Al guardar bien, marca `sucio = false`. Confirmar no desmarca: si el formulario sigue montado después de salir (por ejemplo, el primer perfil del modo real, que también se dibuja en el destino), la guardia sigue armada para la próxima salida. El pase de un solo uso evita que el `hashchange` de la salida ya confirmada pregunte otra vez; lo consume el primer `hashchange`, sea o no de ese destino. Confirmar un «atrás» o un «adelante» vuelve con `history.back()` a la entrada agregada por `pushState`, que es el destino. Límite conocido: cancelar un «adelante» pierde las entradas que había más allá del destino, porque `pushState` reemplaza el historial hacia adelante.
 
 ### Inicio
 ```
@@ -128,7 +133,7 @@ El panel no llama a otros módulos: todo pasa por M2, con el cliente de hoy (`cr
 - **Integración** (`pruebas/panel/integracion/`, con M2 y PostgreSQL reales y el M6 simulado, como las de hoy):
   - `pantalla-inicio.test.ts` (nuevo): saludo, franja activa y bloqueada, hasta 5 viajes, «Calificar» y «Calificado» con su enlace, `503` de M6 que afecta solo a los viajes, y `404` del perfil que muestra solo el aviso y el error.
   - `pantalla-historial.test.ts`: «Calificado» enlaza a Calificaciones.
-  - `guardia.test.ts` (nuevo): perfil con cambios y clic en el menú; cancelar conserva lo escrito y confirmar navega. También «atrás» y «Cerrar sesión».
+  - `guardia.test.ts` (nuevo): perfil con cambios y clic en el menú; cancelar conserva lo escrito, confirmar navega y la guardia sigue armada si el formulario queda montado. También «atrás», «adelante» y «Cerrar sesión», y a 360 px el menú que sigue abierto al cancelar.
 - **Navegador** (`pruebas/panel/navegador/`, Chrome de la máquina con `playwright-core` y `axe-core`, como hoy):
   - `ANCHOS` pasa a 360, 768, 1280 y 1440.
   - `rediseno.test.ts` (nuevo), para cada pantalla de cliente, en cada ancho y en claro y oscuro: sin desplazamiento horizontal, sin violaciones serias o críticas de axe y controles de 44 px.
