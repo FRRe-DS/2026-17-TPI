@@ -72,7 +72,7 @@ confirmar: ejecutar pendiente sin desmarcar los formularios;
   si el hash cambió, dejarPasar(hash nuevo)   // su hashchange no vuelve a preguntar
 cancelar: no hacer nada (lo escrito queda en el formulario)
 ```
-Al desmontarse, cada formulario se quita del registro. Al guardar bien, marca `sucio = false`. Confirmar no desmarca: si el formulario sigue montado después de salir (por ejemplo, el primer perfil del modo real, que también se dibuja en el destino), la guardia sigue armada para la próxima salida. El pase de un solo uso evita que el `hashchange` de la salida ya confirmada pregunte otra vez; lo consume el primer `hashchange`, sea o no de ese destino. Confirmar un «atrás» o un «adelante» vuelve con `history.back()` a la entrada agregada por `pushState`, que es el destino. Límite conocido: cancelar un «adelante» pierde las entradas que había más allá del destino, porque `pushState` reemplaza el historial hacia adelante.
+Al desmontarse, cada formulario se quita del registro. Al guardar bien, marca `sucio = false`. Confirmar no desmarca: si el formulario sigue montado después de salir (por ejemplo, el primer perfil del modo real, que también se dibuja en el destino), la guardia sigue armada para la próxima salida. El pase de un solo uso evita que el `hashchange` de la salida ya confirmada pregunte otra vez; lo consume el primer `hashchange`, sea o no de ese destino. Cuando llega el `hashchange`, la entrada vigente ya es la del destino; `pushState` agrega después una copia del origen. Por eso confirmar un «atrás» o un «adelante» hace `history.back()` desde esa copia hacia la entrada anterior, que es la del destino. Límite conocido: ese `pushState` reemplaza el historial hacia adelante desde el destino, en «atrás» y en «adelante», se cancele o se confirme. Se pierden las entradas que había más allá, y al confirmar queda la copia del origen como siguiente entrada hacia adelante.
 
 ### Inicio
 ```
@@ -124,7 +124,7 @@ El panel no llama a otros módulos: todo pasa por M2, con el cliente de hoy (`cr
 ## Pruebas
 - **Unitarias** (`pruebas/panel/unitarias/`):
   - `tema.test.ts` (nuevo): `temaEfectivo` con guardado, sin guardado y con un valor inválido; lectura y escritura con un almacén que tira error.
-  - `guardia.test.ts` (nuevo): marcar, desmarcar, varios formularios, `hayCambios`.
+  - `guardia.test.ts` (nuevo): marcar, desmarcar, varios formularios, `hayCambios`, `salir`, el pase de un solo uso (`dejarPasar` y `debePreguntar`) y que confirmar no desmarca.
   - `inicio.test.ts` (nuevo): hasta 5 viajes, franja activa y bloqueada (con 1 y con N), saludo con un nombre de 100 caracteres.
   - `iniciales.test.ts` (nuevo): tildes, ñ y apellido vacío.
   - `menu.test.ts` y `rutas.test.ts`: Inicio primero y entrada del cliente a `inicio`.
@@ -133,14 +133,15 @@ El panel no llama a otros módulos: todo pasa por M2, con el cliente de hoy (`cr
 - **Integración** (`pruebas/panel/integracion/`, con M2 y PostgreSQL reales y el M6 simulado, como las de hoy):
   - `pantalla-inicio.test.ts` (nuevo): saludo, franja activa y bloqueada, hasta 5 viajes, «Calificar» y «Calificado» con su enlace, `503` de M6 que afecta solo a los viajes, y `404` del perfil que muestra solo el aviso y el error.
   - `pantalla-historial.test.ts`: «Calificado» enlaza a Calificaciones.
-  - `guardia.test.ts` (nuevo): perfil con cambios y clic en el menú; cancelar conserva lo escrito, confirmar navega y la guardia sigue armada si el formulario queda montado. También «atrás», «adelante» y «Cerrar sesión», y a 360 px el menú que sigue abierto al cancelar.
 - **Navegador** (`pruebas/panel/navegador/`, Chrome de la máquina con `playwright-core` y `axe-core`, como hoy):
+  - `guardia.test.ts` (nuevo; necesita el navegador para el historial y el foco): perfil con cambios y clic en el menú; cancelar conserva lo escrito y confirmar navega. También «atrás», «adelante», «Cerrar sesión» y los demás formularios del modo de desarrollo (Preferencias, dirección nueva y editada, Calificar), y a 360 px el menú que sigue abierto al cancelar.
   - `ANCHOS` pasa a 360, 768, 1280 y 1440.
   - `rediseno.test.ts` (nuevo), para cada pantalla de cliente, en cada ancho y en claro y oscuro: sin desplazamiento horizontal, sin violaciones serias o críticas de axe y controles de 44 px.
   - Operador, otro módulo, detalle técnico, M6 simulado y Demostración: axe con la regla `color-contrast`.
   - Menú del teléfono: `aria-expanded`, Escape devuelve el foco, se cierra al pasar a 1280.
   - Selector de tema: persiste al recargar y sigue al sistema sin elección.
   - Fuente: `document.fonts.check('1rem "Inter M2"')`; con el `.woff2` bloqueado, sin desplazamiento horizontal.
+- **Modo real** (`pruebas/front-keycloak/`, con Keycloak): el primer perfil escrito sigue con la guardia armada después de confirmar una salida, porque la puerta lo vuelve a dibujar en el destino; y el cambio de espacio con cambios pide confirmación (`sesion.test.ts`).
 - **Regresión:** `npm test`, `npm run panel:navegador`, `npm run front:keycloak`, lint, build y spec-check. Las pruebas existentes de las specs 071, 072 y 083 tienen que seguir en verde; si alguna busca un texto que cambia (por ejemplo, una etiqueta del menú), se ajusta en la misma tarea.
 
 ## Trazabilidad
@@ -161,7 +162,7 @@ El panel no llama a otros módulos: todo pasa por M2, con el cliente de hoy (`cr
 | RNF-15.119.1 | `menu-lateral.tsx`; navegador |
 | RNF-15.119.2 | `tema.ts`, `usar-tema.ts`, `selector-tema.tsx`, `main.tsx`; `tema.test.ts`, `contraste.test.ts`, navegador |
 | RNF-15.119.3, RNF-15.119.6 | `tipografia/`, `tipografia.css`; navegador (carga y bloqueo) |
-| RNF-15.119.4 | `guardia.ts`, `usar-guardia.ts`, `guardia-de-navegacion.tsx`; unitarias e integración de la guardia |
+| RNF-15.119.4 | `guardia.ts`, `usar-guardia.ts`, `guardia-de-navegacion.tsx`; unitarias, navegador y modo real de la guardia |
 | RNF-15.119.5 | Diseño nuevo sin quitar lo de las specs 071 y 083; pruebas de hoy y navegador |
 | RNF-15.119.7 | `encabezado.tsx`, `perfil-actual.ts`, `iniciales.ts`; unitarias e integración |
 | RNF-15.119.8 | Variables compartidas; axe `color-contrast` en navegador |
