@@ -587,6 +587,12 @@ resource "azurerm_container_app" "m2_api" {
     azurerm_container_app.keycloak,
     azurerm_container_app.m6_viajes
   ]
+
+  lifecycle {
+    ignore_changes = [
+      template[0].container[0].image,
+    ]
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -672,4 +678,10 @@ resource "azurerm_container_app" "m2_panel" {
     azurerm_container_app.m2_api,
     azurerm_container_app.keycloak
   ]
+
+  lifecycle {
+    ignore_changes = [
+      template[0].container[0].image,
+    ]
+  }
 }
