@@ -11,7 +11,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
 - [ ] **T1. Tokens grafito y menú separado de las herramientas.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
   - Hecho cuando: `estilos/variables.css` define los siete tokens `--evaluacion-*` en claro y en oscuro, y `contraste.test.ts` comprueba al menos 4,5:1 entre el texto y el fondo de la barra, entre el texto secundario (`--evaluacion-suave`) y el fondo, y entre el elemento activo y su texto, en los dos temas.
     - `logica/menu.ts` exporta `menuDe` (sin «Herramientas»; el SERVICIO sin grupo), `herramientasDe` (`[]` sin sesión), `esEvaluacion` y `entradaDeEvaluacion`.
-    - `menu.test.ts` lo comprueba para los cuatro roles, sin sesión y para todas las pantallas. Se reescriben con `menuDe` o `herramientasDe` sus cuatro pruebas que esperan herramientas en `menuDe`, nombradas por título en el plan (Pruebas): la del CLIENTE con las herramientas, la del OPERADOR, SERVICIO y CONDUCTOR, «toda pantalla … está en algún menú» y la de la «Demostración» de la 072/T14.
+    - `menu.test.ts` lo comprueba para los cuatro roles, sin sesión y para todas las pantallas. Se reescriben con `menuDe` o `herramientasDe` sus cuatro pruebas que esperan herramientas en `menuDe`, nombradas por título en el plan (Pruebas): la del CLIENTE con las herramientas, la del OPERADOR, SERVICIO y CONDUCTOR, «toda pantalla … está en algún menú» y la de la «Demostración» de la 072/T14, más el `it.each(ROLES)` de la pantalla de inicio en su menú (líneas 50-53).
     - `otro-modulo.test.ts:23-28` busca Otro módulo en `herramientasDe('SERVICIO')`.
     - `menu-lateral.tsx` usa `menuDe`, deja de filtrar «Herramientas» en el modo real y, en el modo de desarrollo, sigue mostrando `herramientasDe(rol)` al final hasta T2. Así ninguna pantalla queda sin enlace entre tareas.
 - [ ] **T2. Barra lateral con la variante de evaluación.** RNF-15.155.2, RNF-15.155.3, RNF-12.155.1
@@ -25,7 +25,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
 ## Operador
 
 - [ ] **T3. Lógica de la confirmación y de los errores.** RF-2.6.155.3, RF-2.6.155.6, RF-2.6.155.7, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.12
-  - Hecho cuando: `logica/bloqueos.ts` exporta `nombreParaConfirmar`, `resumenDeBloqueo`, `falloDeBloqueo` y `trasFalloDeLevantamiento`, y `mensajeDeBloqueo` da el aviso literal de RF-2.6.155.12 para el `422` de clave reutilizada; `pantalla-operador.test.ts:228` pasa a buscar ese aviso.
+  - Hecho cuando: `logica/bloqueos.ts` exporta `nombreParaConfirmar`, `resumenDeBloqueo`, `falloDeBloqueo` y `trasFalloDeLevantamiento`, y `mensajeDeBloqueo` da el aviso literal de RF-2.6.155.12 para el `422` de clave reutilizada; el caso de `bloqueos.test.ts:103` y la aserción de `pantalla-operador.test.ts:230` pasan a buscar ese aviso.
     - `bloqueos.test.ts` comprueba:
       - el nombre con perfil, sin perfil y con 100 + 100 caracteres;
       - el resumen con fecha y sin ella;
@@ -38,7 +38,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
     - No publica el nombre en `perfil-actual`.
     - `componentes.test.ts` comprueba los dos casos y que no aparecen ni el teléfono ni la fecha de nacimiento.
     - `pantalla-operador.test.ts` sigue en verde con el `404` de hoy.
-- [ ] **T5. Controlador del alta de un bloqueo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.83.2
+- [ ] **T5. Controlador del alta de un bloqueo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RF-2.6.83.2
   - Hecho cuando: `logica/bloqueo-nuevo.ts` implementa las fases del plan (`editando`, `confirmando`, `esperando`, `rechazado`, `incierto` abierto y cerrado, `hecho`) con la clave de hoy y `ahora` inyectable, y `hooks/usar-bloqueo-nuevo.ts` lo conecta con React y con `usarClaveDeIdempotencia`. Ninguna pantalla lo usa todavía.
     - `bloqueo-nuevo.test.ts` comprueba con un `crear` simulado:
       - `cancelar` no llama y deja los campos;
@@ -54,26 +54,28 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
       - un solo bloqueo al confirmar;
       - un `422` (con `ahora` atrasado) y la corrección con la misma clave, leída con un `spyOn` sobre `api.crearBloqueo`, que M2 registra;
       - un `503` después de que M2 guardó: el reintento con la misma clave deja una sola fila.
-- [ ] **T6. Bloquear con diálogo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.11, RF-2.6.155.12, RNF-15.155.1, RNF-15.155.4
+- [ ] **T6. Bloquear con diálogo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5
   - Hecho cuando: `DialogoConfirmar` acepta `mensajeDelError`, `textoEsperando` y `trasElError`, y `Campo` acepta `deshabilitado`, todos sin cambios para quien no los pasa.
-    - El diálogo de bloqueo dice «Bloqueando…» mientras espera.
+    - El diálogo de bloqueo dice «Bloqueando…» mientras espera, y con `'cancelar'` el foco pasa a «Cancelar».
+    - `logica/foco.ts` exporta `destinoDelFoco`, y `foco.test.ts` comprueba con objetos simulados que salta los que no están en la página y los deshabilitados, y que devuelve el último cuando los demás fallan.
     - `NuevoBloqueo` usa `usarBloqueoNuevo`:
       - «Bloquear cliente» abre el diálogo con el nombre completo y el resumen;
       - en `incierto` los campos quedan deshabilitados, y al cerrar el diálogo el formulario muestra el aviso de RF-2.6.155.11 con su «Reintentar», que recibe el foco;
       - el aviso de RF-2.6.155.12 aparece en el formulario donde hoy aparece «Bloqueo registrado.»;
-      - al cerrar el diálogo, el foco sigue el orden de RNF-15.155.4;
+      - al cerrar el diálogo, el foco sigue el orden de RNF-15.155.5, con el título «Bloquear al cliente» (`tabIndex={-1}`) como último destino;
       - los campos se registran en la guardia.
     - `pruebas/front-keycloak/sesion.test.ts:44-47` y `pruebas/panel/navegador/estados.test.ts:306-320` confirman en el diálogo antes de esperar el `POST` y «Bloqueando…».
-    - `navegador/operador.test.ts` (nuevo, escrito antes del código) comprueba para bloquear: el nombre completo de 100 + 100 caracteres y un motivo de 500 en el diálogo, sin desborde a 360 px; el foco al abrir, Escape y el foco de vuelta; cancelar sin pedidos y con lo escrito; un `4xx` con el error en el diálogo y solo «Cancelar»; una respuesta perdida (`page.route`, `route.fetch()` y `abort`), con los campos deshabilitados, el aviso, «Reintentar» y el foco ahí; reabrir desde ese «Reintentar», recibir un `4xx` y cancelar, con el foco en «Bloquear cliente»; una fecha que vence con el diálogo abierto, con el foco en el campo; la guardia con un enlace del menú; y que el encabezado no muestra el nombre del cliente.
+    - `navegador/operador.test.ts` (nuevo, escrito antes del código) comprueba para bloquear: el nombre completo de 100 + 100 caracteres y un motivo de 500 en el diálogo, sin desborde a 360 px; el foco al abrir, Escape y el foco de vuelta; cancelar sin pedidos y con lo escrito; un `4xx` con el error en el diálogo y solo «Cancelar»; una respuesta perdida (`page.route`, `route.fetch()` y `abort`), con los campos deshabilitados, el aviso, «Reintentar» y el foco ahí; reabrir desde ese «Reintentar», recibir un `4xx` (con `route.fulfill`) y cancelar, con el foco en «Bloquear cliente»; una fecha que vence con el diálogo abierto, con el foco en el campo; la guardia con un enlace del menú; y que el encabezado no muestra el nombre del cliente.
     - `componentes.test.ts` comprueba que `DialogoConfirmar` sin las props nuevas se dibuja igual que hoy.
     - Las pruebas de hoy de Direcciones y de la guardia siguen en verde.
-- [ ] **T7. Levantar con diálogo y motivo.** RF-2.6.155.4, RF-2.6.155.5, RF-2.6.155.7, RF-2.6.83.2, RNF-15.155.1, RNF-15.155.4
+- [ ] **T7. Levantar con diálogo y motivo.** RF-2.6.155.4, RF-2.6.155.5, RF-2.6.155.7, RF-2.6.83.2, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5
   - Hecho cuando: `DialogoConfirmar` acepta `campo` (el foco va al campo al abrir), y el diálogo de levantar dice «Levantando…» mientras espera.
     - «Levantar» abre el diálogo con el motivo del bloqueo y «Motivo del levantamiento». El formulario ya no está dentro de la fila.
     - Un motivo inválido se marca junto al campo sin pedir nada.
     - Cancelar o Escape descarta el motivo.
     - `trasElError` es `trasFalloDeLevantamiento`: ante `404` y los dos `409`, recarga y deja solo «Cancelar»; ante `400`, deja corregir el motivo.
-    - Si el «Levantar» que abrió el diálogo ya no está al cerrarlo, el foco va a «Historial de bloqueos».
+    - Al cerrar, el foco sigue el orden de RNF-15.155.5 con `destinoDelFoco`: si el «Levantar» que abrió el diálogo ya no está, va a «Historial de bloqueos» (`tabIndex={-1}`).
+    - La función `sePuedeReintentar` de `operador.tsx` se elimina.
     - Después de un éxito, el foco va a «Historial de bloqueos».
     - Con el diálogo abierto y un motivo escrito, se registra en la guardia.
     - `pantalla-operador.test.ts` sigue en verde con los dos `409`, y su prueba de levantar se reescribe si buscaba el formulario dentro de la fila; lo mismo `navegador/estados.test.ts:322-326`.
