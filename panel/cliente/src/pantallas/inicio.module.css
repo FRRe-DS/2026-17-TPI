@@ -1,0 +1,287 @@
+/* Inicio, con la composición de la maqueta de #119 (spec 119, T5): la franja del estado de cuenta a todo el ancho, «Últimos viajes» y
+   «Tu cuenta» en dos columnas desde 1200 px, y el aviso de los viajes de prueba al pie. Las hojas son las de Mis viajes y Direcciones. */
+.inicio {
+  display: grid;
+  gap: var(--e-4);
+  max-width: 72rem;
+  margin-top: var(--e-4);
+}
+
+/* El saludo es el título: en un renglón y, si el nombre no entra, con puntos suspensivos. El texto entero sigue en el `h1`. */
+.saludo {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Franja del estado de cuenta ---- */
+
+.franja {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-3);
+  border: 1px solid var(--regla);
+  border-radius: var(--radio-hoja);
+  background: var(--hoja);
+}
+
+.estadoDeCuenta {
+  min-width: 0;
+}
+
+.estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-3);
+  min-height: var(--control);
+}
+
+/* «Cuenta activa» con su punto, como en Mi perfil: el estado dicho con palabras y el color al lado. */
+.activa,
+.bloqueada {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.activa::before,
+.bloqueada::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.activa::before {
+  background: var(--ok);
+}
+
+.bloqueada::before {
+  background: var(--mal);
+}
+
+/* La cantidad de bloqueos, separada por una regla vertical cuando entra en el mismo renglón. */
+.detalle {
+  color: var(--tinta-suave);
+}
+
+/* «Ver estado de cuenta», el botón principal de la franja: un enlace con el relleno del acento, como «Calificar». */
+.verEstado {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control);
+  padding: 0 18px;
+  border: 1px solid var(--acento);
+  border-radius: var(--radio);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: var(--brillo), var(--sombra-acento);
+  font-size: var(--t-menu);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--rapido) ease,
+    box-shadow var(--medio) var(--salida),
+    transform var(--rapido) var(--salida);
+}
+
+.verEstado:active {
+  transform: scale(0.97);
+  box-shadow: none;
+  transition-duration: 100ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .verEstado:hover {
+    background: color-mix(in srgb, var(--acento) 90%, var(--tinta));
+    box-shadow: var(--brillo), var(--sombra-acento), 0 8px 18px -8px color-mix(in srgb, var(--acento) 50%, transparent);
+    transform: translateY(-1px);
+  }
+
+  .verEstado:hover:active {
+    transform: translateY(0) scale(0.97);
+  }
+}
+
+@media (min-width: 600px) {
+  .franja {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 20px var(--e-4);
+  }
+
+  .verEstado {
+    justify-self: end;
+  }
+
+  .detalle {
+    padding-left: var(--e-3);
+    border-left: 1px solid var(--regla);
+  }
+}
+
+/* ---- Las dos hojas ---- */
+
+.columnas {
+  display: grid;
+  gap: var(--e-4);
+  align-items: start;
+}
+
+.hoja {
+  min-width: 0;
+  border: 1px solid var(--regla);
+  border-radius: var(--radio-hoja);
+  background: var(--hoja);
+}
+
+.cabecera {
+  padding: 20px var(--e-3) var(--e-3);
+  border-bottom: 1px solid var(--regla);
+}
+
+/* El título de sección de la spec 119, como en las demás hojas. */
+.cabecera h2 {
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+/* Las filas de viaje traen su propio relleno; la espera, el vacío y los avisos de error, no. */
+.cuerpo > :not(.lista) {
+  margin: var(--e-3);
+}
+
+.lista {
+  display: grid;
+}
+
+/* ---- Tu cuenta ---- */
+
+.accesos {
+  display: grid;
+}
+
+.accesos > li + li {
+  border-top: 1px solid var(--regla);
+}
+
+/* Todo el renglón es el enlace: el círculo con el trazo, el nombre y su ayuda, y la flecha a la derecha. */
+.acceso {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--control);
+  padding: var(--e-3);
+  color: var(--tinta);
+  text-decoration: none;
+  transition: background-color var(--rapido) ease;
+}
+
+.textoDeAcceso {
+  display: grid;
+  min-width: 0;
+}
+
+.tituloDeAcceso {
+  font-weight: 600;
+}
+
+/* El nombre completo del perfil puede ser largo: un renglón y puntos suspensivos, como en el encabezado. */
+.detalleDeAcceso {
+  overflow: hidden;
+  color: var(--tinta-suave);
+  font-size: var(--t-menu);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flecha {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--rapido) var(--salida);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .acceso:hover {
+    background: var(--acento-tenue);
+  }
+
+  .acceso:hover .flecha {
+    stroke: var(--acento);
+    transform: translateX(2px);
+  }
+}
+
+/* ---- Viajes de prueba ---- */
+
+.simulados {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3);
+  border: 1px solid color-mix(in srgb, var(--aviso) 30%, transparent);
+  border-radius: var(--radio-hoja);
+  background: var(--aviso-fondo);
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.info {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--aviso);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* ---- Sin perfil ---- */
+
+.sinPerfil {
+  display: grid;
+  gap: var(--e-3);
+  max-width: 48rem;
+  margin-top: var(--e-4);
+}
+
+.invitacion {
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+
+@media (min-width: 600px) {
+  .cabecera,
+  .acceso,
+  .simulados {
+    padding-inline: var(--e-4);
+  }
+
+  .cuerpo > :not(.lista) {
+    margin: var(--e-3) var(--e-4);
+  }
+}
+
+/* Desde 1200 px, con el menú lateral al costado, «Últimos viajes» y «Tu cuenta» entran lado a lado, como en la maqueta. */
+@media (min-width: 1200px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}

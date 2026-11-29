@@ -13,7 +13,8 @@
   padding: var(--e-2) var(--e-3);
 }
 
-/* La marca, solo texto: «M2» en el acento, una línea fina y «Clientes». El grupo y el año van al pie del menú. */
+/* La marca, solo texto: «M2» en negrita, una línea fina y «Clientes». El grupo y el año van al pie del menú. Sobre la barra
+   bordó (spec 119) el acento no se lee: va en el color del texto del menú. */
 .marca {
   display: flex;
   align-items: center;
@@ -24,7 +25,7 @@
 }
 
 .modulo {
-  color: var(--acento);
+  color: var(--lateral-texto);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -43,11 +44,17 @@
   background: var(--lateral-regla);
 }
 
-/* El pie del menú: quién lo hizo y para qué materia, sin competir con la marca. */
+/* El pie del menú: el selector de tema (spec 119) y quién lo hizo y para qué materia, sin competir con la marca. */
 .pie {
+  display: grid;
+  gap: 12px;
   margin-top: var(--e-3);
-  padding: 12px 12px 0;
+  padding: var(--e-3) 0 0;
   border-top: 1px solid var(--lateral-regla);
+}
+
+.firma {
+  padding: 0 12px;
   color: var(--lateral-suave);
   font-size: var(--t-chica);
 }
@@ -61,7 +68,7 @@
   padding: 0 var(--e-3) 0 var(--e-2);
   border: 1px solid var(--lateral-regla);
   border-radius: var(--radio);
-  background: var(--hoja);
+  background: transparent;
   color: var(--lateral-texto);
   font-size: var(--t-menu);
   font-weight: 600;
@@ -130,6 +137,7 @@
 .elemento {
   display: flex;
   align-items: center;
+  gap: 12px;
   min-height: var(--control);
   padding: 0 12px;
   border-radius: var(--radio);
@@ -141,6 +149,18 @@
     background-color var(--rapido) ease,
     color var(--rapido) ease,
     transform var(--rapido) var(--salida);
+}
+
+/* El ícono de cada sección (spec 119), del color del texto: en la sección actual toma el de la pastilla. */
+.iconoSeccion {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .elemento:active {
@@ -155,13 +175,12 @@
   }
 }
 
-/* La pantalla actual: una pestaña del color de las tarjetas, con el texto en el acento, como si saliera del menú hacia la
-   pantalla. */
+/* La pantalla actual: una pastilla rosada sobre la barra bordó (spec 119), con su propio par de colores. */
 .elemento[aria-current='page'] {
-  background: var(--hoja);
-  color: var(--acento);
+  background: var(--lateral-activo);
+  color: var(--lateral-activo-texto);
   font-weight: 600;
-  box-shadow: var(--sombra-boton), 0 0 0 1px var(--lateral-regla);
+  box-shadow: var(--sombra-boton);
 }
 
 @media (min-width: 960px) {

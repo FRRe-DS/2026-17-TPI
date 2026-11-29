@@ -10,9 +10,10 @@ describe('menuDe: el menú según el rol (T17)', () => {
     expect(menuDe(undefined)).toEqual([{ titulo: 'Panel', elementos: [{ pantalla: 'ingresar', etiqueta: 'Ingresar' }] }]);
   });
 
-  it('el CLIENTE ve su cuenta, en el orden del recorrido, y las herramientas', () => {
+  it('el CLIENTE ve su cuenta, empezando por Inicio (spec 119, T6), y las herramientas', () => {
     expect(menuDe('CLIENTE').map((g) => g.titulo)).toEqual(['Mi cuenta', 'Herramientas']);
     expect(pantallasDe('CLIENTE')).toEqual([
+      'inicio',
       'perfil',
       'direcciones',
       'preferencias',
@@ -22,6 +23,22 @@ describe('menuDe: el menú según el rol (T17)', () => {
       'detalle-tecnico',
       'm6-simulado',
       'demostracion',
+    ]);
+  });
+
+  // Las etiquetas de la maqueta de #119 (spec 119, RNF-15.119.1). Los títulos de las pantallas siguen siendo los de `TITULOS`
+  // (plan, Decisiones): el menú dice «Mis viajes» y la pantalla, «Historial de viajes».
+  it('las etiquetas de la cuenta del CLIENTE son las de la maqueta (spec 119)', () => {
+    const cuenta = menuDe('CLIENTE').find((g) => g.titulo === 'Mi cuenta');
+
+    expect(cuenta?.elementos.map((e) => e.etiqueta)).toEqual([
+      'Inicio',
+      'Mi perfil',
+      'Direcciones',
+      'Preferencias',
+      'Mis viajes',
+      'Calificaciones',
+      'Estado de cuenta',
     ]);
   });
 

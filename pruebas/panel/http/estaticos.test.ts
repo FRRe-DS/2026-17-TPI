@@ -140,6 +140,24 @@ describe('/assets/ (lo que referencia el index.html)', () => {
     }
   });
 
+  // La tipografía propia (spec 119, RNF-15.119.3): Vite copia el `.woff2` a /assets/ y lo referencia desde la hoja de estilos, no
+  // desde el index.html. Sale del mismo origen, como pide la política de seguridad.
+  it('la hoja de estilos carga la fuente de /assets/, que se sirve como font/woff2 y es el archivo del repositorio', async () => {
+    const hojas = [...indexHtml.matchAll(/\bhref="(\/assets\/[^"]+\.css)"/g)].map((m) => m[1] as string);
+    const fuentes = hojas.flatMap((hoja) =>
+      [...readFileSync(join(carpeta, hoja), 'utf8').matchAll(/url\(([^)]+\.woff2)\)/g)].map((m) => m[1] as string),
+    );
+    const original = readFileSync(new URL('../../../panel/cliente/src/tipografia/inter-latin-wght-normal.woff2', import.meta.url));
+
+    expect(fuentes).toHaveLength(1);
+    expect(fuentes[0]).toMatch(/^\/assets\/inter-latin-wght-normal-[A-Za-z0-9_-]+\.woff2$/);
+    const respuesta = await pedir(fuentes[0]!);
+    expect(respuesta.statusCode).toBe(200);
+    expect(respuesta.headers['content-type']).toBe('font/woff2');
+    expect(respuesta.headers['x-content-type-options']).toBe('nosniff');
+    expect(respuesta.rawPayload.equals(original)).toBe(true);
+  });
+
   it.each([
     ['uno que no existe', '/assets/no-existe.js'],
     ['la carpeta', '/assets/'],

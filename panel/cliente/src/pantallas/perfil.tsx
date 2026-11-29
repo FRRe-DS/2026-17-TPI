@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ApiM2 } from '../api/m2.js';
 import { Aviso } from '../componentes/aviso.js';
 import { BotonAccion } from '../componentes/boton-accion.js';
@@ -10,9 +10,12 @@ import type { Sesion } from '../fuentes/fuente-de-sesion.js';
 import type { FuenteDeViajes } from '../fuentes/viajes-simulados.js';
 import { usarAccion } from '../hooks/usar-accion.js';
 import { usarCarga } from '../hooks/usar-carga.js';
+import { usarGuardia } from '../hooks/usar-guardia.js';
 import { calcularCambios, camposDePerfil, guardarCambios, validarEdicion } from '../logica/cambios.js';
+import { hayDiferencias } from '../logica/guardia.js';
 import { primerCampoConError, type CamposCliente } from '../logica/campos-cliente.js';
 import { instante } from '../logica/historial.js';
+import { perfilActual } from '../logica/perfil-actual.js';
 import type { components } from '../generado/contrato.js';
 import { TITULOS } from '../rutas.js';
 import { CargarEjemplo } from './cargar-ejemplo.js';
@@ -28,7 +31,7 @@ export function Perfil({ api, viajes, sesion }: Props) {
 
   return (
     <>
-      <Titulo>{TITULOS.perfil}</Titulo>
+      <Titulo bajada="Tus datos de contacto y los de tu cuenta en M2.">{TITULOS.perfil}</Titulo>
       <EstadoPantalla estado={estado} vacio="No hay perfil para mostrar." alReintentar={reintentar}>
         {(perfil) => <EditarPerfil key={perfil.clienteId} api={api} viajes={viajes} inicial={perfil} />}
       </EstadoPantalla>
@@ -43,6 +46,9 @@ function EditarPerfil({ api, viajes, inicial }: { api: ApiM2; viajes?: FuenteDeV
   const [campos, setCampos] = useState<CamposCliente>(() => camposDePerfil(inicial));
   const [intentado, setIntentado] = useState(false);
   const errores = intentado ? validarEdicion(perfil, campos) : {};
+
+  // El nombre del encabezado (spec 119, RNF-15.119.7): el del perfil cargado y, después de guardar, el que devolvió M2.
+  useEffect(() => perfilActual.publicar(perfil), [perfil]);
 
   const { estado, esperando, enviar, reintentar, reiniciar } = usarAccion({
     ejecutar: async ({ senal }, escritos: CamposCliente) => {
@@ -78,6 +84,9 @@ function EditarPerfil({ api, viajes, inicial }: { api: ApiM2; viajes?: FuenteDeV
   };
 
   const hayCambios = calcularCambios(perfil, campos) !== undefined;
+  // La guardia mira lo escrito tal cual, no lo que se mandaría: un espacio de más o una fecha borrada también se perderían al salir
+  // (spec 119, RNF-15.119.4). Guardar bien deja los campos iguales al perfil que devolvió M2.
+  usarGuardia(hayDiferencias(camposDePerfil(perfil), campos));
   // Un 400 se corrige escribiendo otra cosa; repetir el mismo pedido solo sirve si M2 no contestó o falló por su cuenta.
   const error = estado.fase === 'fallida' ? estado.error : undefined;
   const sePuedeReintentar = error !== undefined && (error.sinRespuesta || error.estado >= 500);
@@ -88,8 +97,12 @@ function EditarPerfil({ api, viajes, inicial }: { api: ApiM2; viajes?: FuenteDeV
         <dl className={estilos.filas}>
           <div className={estilos.fila}>
             <dt>Estado</dt>
+            {/* Con palabras y un punto de color, como la franja de estado de la maqueta de #119; el valor del contrato está en el
+                detalle técnico. */}
             <dd>
-              <span className={perfil.estado === 'ACTIVO' ? estilos.activo : estilos.bloqueado}>{perfil.estado}</span>
+              <span className={perfil.estado === 'ACTIVO' ? estilos.activo : estilos.bloqueado}>
+                {perfil.estado === 'ACTIVO' ? 'Cuenta activa' : 'Cuenta bloqueada'}
+              </span>
             </dd>
           </div>
           <div className={estilos.fila}>

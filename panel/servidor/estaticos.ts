@@ -9,6 +9,7 @@ import type { ConfigPanelOidc } from './config.js';
 // Las pantallas del cliente (`panel/cliente/src/rutas.ts`, que se compila aparte). Una prueba comprueba que son las mismas.
 export const RUTAS_DEL_CLIENTE = [
   'ingresar',
+  'inicio',
   'perfil',
   'direcciones',
   'preferencias',

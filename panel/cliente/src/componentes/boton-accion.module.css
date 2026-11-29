@@ -151,7 +151,7 @@
   .contorno:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--acento) 40%, var(--regla));
     color: var(--acento);
-    box-shadow: var(--sombra-boton), 0 6px 14px -6px rgb(16 24 40 / 0.18);
+    box-shadow: var(--sombra-boton), var(--sombra-alzada);
   }
 
   .peligro:hover:not(:disabled) {

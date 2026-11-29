@@ -1,7 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './estilos/tipografia.css';
 import './estilos/variables.css';
 import './estilos/base.css';
+import { iniciarTema } from './hooks/usar-tema.js';
+
+// El tema va antes que todo lo demás, para que la página no aparezca un instante en el otro (spec 119, RNF-15.119.2).
+iniciarTema();
 
 const raiz = document.getElementById('raiz');
 if (raiz === null) throw new Error('Falta el elemento #raiz en index.html');

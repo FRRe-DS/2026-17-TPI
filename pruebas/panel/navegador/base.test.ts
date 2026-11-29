@@ -22,7 +22,7 @@ import {
 import { levantarPanelConM2, type PanelConM2 } from '../ayudas/panel-con-m2.js';
 
 // Prueba en navegador I (T33, RNF-07.5, RNF-15.1, RNF-15.3): Chrome real contra el panel servido por su servidor, con M2 de
-// verdad, su base en un contenedor y el M6 simulado. Cada pantalla, a 360 y a 1280 píxeles y en modo claro y oscuro: sin
+// verdad, su base en un contenedor y el M6 simulado. Cada pantalla, en los anchos de `ANCHOS` (360, 768, 1280 y 1440 px desde la spec 119) y en modo claro y oscuro: sin
 // desplazamiento horizontal, controles de 44×44, todo alcanzable con Tab y con el foco a la vista, y `axe-core` sin violaciones.
 
 let panel: PanelConM2;
@@ -40,10 +40,11 @@ afterAll(async () => {
 type Recorrible = { nombre: string; rol?: Rol; hash: (d: DatosDeRecorrido) => string };
 const fijo = (nombre: string, rol?: Rol): Recorrible => ({ nombre, rol, hash: () => `#/${nombre}` });
 
-// Las trece pantallas (y las tres con id), cada una con el rol que la usa. `ingresar` va sin sesión. Los ids se resuelven al correr,
+// Las catorce pantallas (y las tres con id), cada una con el rol que la usa; Inicio desde la spec 119. `ingresar` va sin sesión. Los ids se resuelven al correr,
 // cuando ya existen los datos.
 const PANTALLAS: Recorrible[] = [
   fijo('ingresar'),
+  fijo('inicio', 'CLIENTE'),
   fijo('perfil', 'CLIENTE'),
   fijo('direcciones', 'CLIENTE'),
   { nombre: 'direcciones/{direccionId}', rol: 'CLIENTE', hash: (d) => `#/direcciones/${d.direccionId}` },
@@ -97,19 +98,25 @@ describe.each(ANCHOS)('solo con teclado a %i px (RNF-15.3)', (ancho) => {
 
     await tabularHasta(pagina, 'Entrar como cliente nuevo');
     await pagina.keyboard.press('Enter');
-    await pagina.waitForURL(/#\/perfil$/);
+    // El cliente entra a Inicio (spec 119, RF-2.1.119.2), que lo saluda cuando carga su perfil.
+    await pagina.waitForURL(/#\/inicio$/);
+    await pagina.getByRole('heading', { level: 1, name: /^Hola, / }).waitFor();
     await esperarPantalla(pagina);
     // Al cambiar de pantalla, el foco va al título (RNF-15.3).
-    expect(await pagina.evaluate(() => document.activeElement?.textContent)).toBe('Mi perfil');
+    expect(await pagina.evaluate(() => document.activeElement?.textContent)).toMatch(/^Hola, /);
 
     // Debajo de 960 px el menú está plegado detrás de «Menú»: se abre con Enter.
     if (ancho < 960) {
       await tabularHasta(pagina, 'Menú');
       await pagina.keyboard.press('Enter');
     }
-    await tabularHasta(pagina, 'Direcciones frecuentes');
+    // El menú usa la etiqueta de la maqueta (spec 119); el título de la pantalla sigue siendo «Direcciones frecuentes».
+    await tabularHasta(pagina, 'Direcciones');
     await pagina.keyboard.press('Enter');
     await pagina.waitForURL(/#\/direcciones$/);
+    // Un cambio de hash no reinicia `networkidle`: sin esperar el título nuevo, `esperarPantalla` puede dar por cargada la
+    // pantalla anterior (spec 119, T3: antes no se notaba porque el enlace del menú tenía el mismo texto que el título).
+    await pagina.getByRole('heading', { level: 1, name: 'Direcciones frecuentes' }).waitFor();
     await esperarPantalla(pagina);
     expect(await pagina.evaluate(() => document.activeElement?.textContent)).toBe('Direcciones frecuentes');
     expect(errores).toEqual([]);

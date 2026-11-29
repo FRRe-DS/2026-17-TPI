@@ -1,63 +1,71 @@
 ---
 name: M2 · Clientes
-description: Panel web de M2 para el cliente de prueba y para quien evalúa; tarjetas blancas sobre un fondo verde muy leve, con un solo acento verde azulado.
+description: Panel web de M2 para el cliente de prueba y para quien evalúa; tarjetas casi blancas sobre un fondo marfil, barra lateral bordó y un solo acento bordó.
 colors:
-  papel: "#f3f6f4"
-  hoja: "#ffffff"
-  campo: "#ffffff"
-  tinta: "#0f1f1a"
-  tinta-suave: "#4a5a55"
-  acento: "#0f766e"
-  acento-tenue: "#e6f4f1"
+  papel: "#f7f2ea"
+  hoja: "#fffdf9"
+  campo: "#fffdf9"
+  tinta: "#2a1418"
+  tinta-suave: "#5e4a4d"
+  acento: "#7a1f35"
+  acento-tenue: "#f6e5e4"
   sobre-acento: "#ffffff"
-  regla: "#dfe7e4"
-  borde-campo: "#7f8f8a"
-  foco: "#0f766e"
-  seleccion: "#c9ebe5"
-  etiqueta-fondo: "#ecf6f3"
-  lateral: "#eaf1ee"
-  lateral-hover: "#dde8e4"
-  lateral-texto: "#0f2a24"
-  lateral-suave: "#4f625c"
-  lateral-regla: "#d5e0dc"
-  franja: "#0c1a17"
-  franja-texto: "#d5e3de"
-  franja-metodo: "#5eead4"
-  franja-ok: "#6ee7a0"
+  regla: "#e6dad0"
+  borde-campo: "#8c7a74"
+  foco: "#7a1f35"
+  seleccion: "#f2d4cc"
+  etiqueta-fondo: "#f5e8e3"
+  lateral: "#5c1a2b"
+  lateral-hover: "#6d2337"
+  lateral-texto: "#fbf3ec"
+  lateral-suave: "#e3c9c4"
+  lateral-regla: "#7a3646"
+  lateral-activo: "#f2d4cc"
+  lateral-activo-texto: "#3d0f1b"
+  franja: "#1c0f12"
+  franja-texto: "#ecdcd8"
+  franja-metodo: "#f5b3c0"
+  franja-ok: "#86e0a8"
   franja-mal: "#fca5a5"
-  franja-pista: "#24352f"
-  ok: "#15803d"
-  ok-fondo: "#ecfdf3"
+  franja-pista: "#35211f"
+  ok: "#16723a"
+  ok-fondo: "#eaf5ec"
   mal: "#b42318"
-  mal-fondo: "#fef3f2"
-  aviso: "#92400e"
-  aviso-fondo: "#fffbeb"
+  mal-fondo: "#fbeeec"
+  aviso: "#8a4b08"
+  aviso-fondo: "#fcefd9"
 typography:
   headline:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "1.75rem"
     fontWeight: 750
     lineHeight: 1.15
     letterSpacing: "-0.025em"
+  section:
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: "-0.015em"
   title:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 650
     lineHeight: 1.3
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: "tnum"
   label:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: 1.3
   group:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
+    fontFamily: "'Inter M2', system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 650
     lineHeight: 1.3
@@ -122,8 +130,8 @@ components:
     padding: "0 12px"
     height: "44px"
   menu-elemento-actual:
-    backgroundColor: "{colors.hoja}"
-    textColor: "{colors.acento}"
+    backgroundColor: "{colors.lateral-activo}"
+    textColor: "{colors.lateral-activo-texto}"
   hoja:
     backgroundColor: "{colors.hoja}"
     textColor: "{colors.tinta}"
@@ -142,56 +150,68 @@ Las variables viven en `cliente/src/estilos/variables.css` y son la fuente norma
 
 ## Overview
 
-**Creative North Star: "Verde ciudad"**
+**Creative North Star: "Bordó y marfil"**
 
-El panel es una herramienta de una app de movilidad: tarjetas blancas donde se trabaja, sobre un fondo y un menú con un tinte verde muy leve, y un solo color de marca, el verde azulado de las apps de transporte. Cuatro planos lo arman: la banda ámbar de entorno de prueba arriba, el menú lateral claro, las tarjetas de cada pantalla y la franja técnica oscura al pie, que muestra el último pedido a M2 y su folio (el `X-Request-Id`, el puente con los logs).
+El panel es una herramienta de una app de movilidad: hojas casi blancas donde se trabaja, sobre un fondo marfil, y un solo color de marca, el bordó. Es la identidad de la maqueta de #119, acordada en el PR #118, con los colores ajustados para el contraste (spec 119). Cuatro planos la arman:
+- arriba, la banda ámbar de entorno de prueba;
+- la barra lateral bordó, con las secciones y el selector de tema;
+- las hojas de cada pantalla;
+- al pie, la franja técnica oscura, con el último pedido a M2 y su folio (el `X-Request-Id`, el puente con los logs).
 
-Es una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos (el acento solo en lo que se toca o lo que está elegido, etiquetas punteadas de lo simulado, números tabulares), no en decoración. Lautaro eligió este estilo el 2026-10-28 entre cinco opciones (índigo, grafito, verde ciudad, azul tránsito y arena); reemplaza al «formulario con folio» en papel marrón.
+Es una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos, no en decoración: el acento solo en lo que se toca o lo que está elegido, las etiquetas de lo simulado, los números tabulares.
+
+El cliente entra a Inicio, que lo saluda y resume su cuenta. Las pantallas de operador y evaluación toman los mismos colores y conservan su composición, que rehace #155.
+
+**Antecedente: «Verde ciudad».** Hasta la spec 119, el panel tenía neutros con un tinte verde muy leve, un menú lateral claro y un acento verde azulado. Lautaro eligió ese estilo el 2026-10-28 entre cinco opciones (índigo, grafito, verde ciudad, azul tránsito y arena), y a su vez había reemplazado al «formulario con folio» en papel marrón. La spec 119 lo reemplaza por bordó y marfil.
 
 **Key Characteristics:**
-- Fondo verde casi gris, tarjetas blancas con sombra suave, tinta casi negra con un dejo verde.
-- Un solo acento, verde azulado, en la acción principal, el elemento actual del menú, lo elegido, los enlaces y el foco.
+- Fondo marfil, tarjetas casi blancas con sombra suave, tinta bordó muy oscura.
+- Barra lateral bordó, con la sección actual en una pastilla rosada.
+- Un solo acento, bordó, en la acción principal, lo elegido, los enlaces y el foco.
 - Lo simulado se avisa en ámbar: una banda de «Entorno de prueba» arriba de toda vista; la monoespaciada va solo sobre datos reales de M2.
 - Esquinas redondeadas y generosas (10 px en controles, 18 px en tarjetas).
-- De noche: fondo casi negro verdoso, tarjetas un paso más claras y el acento pasado a turquesa claro.
+- De noche: fondo casi negro con un tinte bordó, tarjetas un paso más claras y el acento pasado a rosado claro. El tema sigue al sistema hasta que la persona elige claro u oscuro; lo fija el atributo `data-tema` de `<html>`.
 
 ## Colors
 
-Neutros con un tinte verde muy bajo y un acento verde azulado, con verde, rojo y ámbar reservados para estados.
+Neutros marfil con un tinte cálido, un acento bordó y la barra lateral en bordó, con verde, rojo y ámbar reservados para estados. Valores ajustados desde la maqueta de #119 para el contraste (spec 119, plan, Decisiones): en oscuro el bordó no llega a 4,5:1 sobre el fondo, así que el acento pasa a rosado claro.
 
 ### Primary
-- **Verde ciudad** (#0f766e; oscuro #5eead4): botón principal, «M2» de la marca, texto del elemento actual del menú, opciones elegidas, enlaces, chip de rol y anillo de foco (`foco`).
-- **Verde tenue** (#e6f4f1; oscuro #10302b): fondo de las opciones elegidas, del chip de rol y de las etiquetas de estado positivas (Completado, Favorita).
+- **Bordó** (#7a1f35; oscuro #f0a7b4): botón principal, opciones elegidas, enlaces, chip de rol y anillo de foco (`foco`).
+- **Bordó tenue** (#f6e5e4; oscuro #3a2026): fondo de las opciones elegidas, del chip de rol y de las etiquetas de estado positivas (Completado, Favorita).
 
 ### Neutral
-- **Papel** (#f3f6f4; oscuro #0a1210): fondo de la página.
-- **Hoja** (#ffffff; oscuro #111c19): tarjetas, el elemento actual del menú y los botones de contorno.
-- **Campo** (#ffffff; oscuro #0c1513): fondo de los campos de formulario.
-- **Tinta** (#0f1f1a; oscuro #e6efec): todo el texto corrido.
-- **Tinta suave** (#4a5a55; oscuro #9fb3ad): texto secundario y ayudas.
-- **Regla** (#dfe7e4; oscuro #1f2f2b): líneas de 1 px y borde de las tarjetas y los botones de contorno.
-- **Borde de campo** (#7f8f8a; oscuro #6b7f79): contorno de los campos, 3:1 contra el campo.
-- **Lateral** (#eaf1ee; oscuro #0d1714) con **texto lateral** (#0f2a24) y **lateral suave** (#4f625c; oscuro #93a8a1) para los títulos de grupo.
-- **Franja** (#0c1a17; oscuro #060c0b) con su propio texto (#d5e3de), método (#5eead4), código bueno (#6ee7a0), código malo (#fca5a5) y pista de la barra (#24352f).
+- **Papel** (#f7f2ea; oscuro #16100f): fondo de la página, marfil.
+- **Hoja** (#fffdf9; oscuro #211817): tarjetas y botones de contorno.
+- **Campo** (#fffdf9; oscuro #1b1413): fondo de los campos de formulario.
+- **Tinta** (#2a1418; oscuro #f3e9e4): todo el texto corrido.
+- **Tinta suave** (#5e4a4d; oscuro #c2adaa): texto secundario y ayudas.
+- **Regla** (#e6dad0; oscuro #3a2c2a): líneas de 1 px y borde de las tarjetas y los botones de contorno.
+- **Borde de campo** (#8c7a74; oscuro #8d7a76): contorno de los campos, 3:1 contra el campo.
+- **Lateral** (#5c1a2b; oscuro #2a0f17) con **texto lateral** (#fbf3ec; oscuro #f6e7e3), **lateral suave** (#e3c9c4; oscuro #cbb0b2) para los títulos de grupo, **lateral hover** (#6d2337; oscuro #3d1823) y **regla lateral** (#7a3646; oscuro #4a2230).
+- **Lateral activo** (#f2d4cc; oscuro #5c2333) con **texto lateral activo** (#3d0f1b; oscuro #fbe9e6): la pastilla de la sección actual del menú.
+- **Franja** (#1c0f12; oscuro #0e0807) con su propio texto (#ecdcd8), método (#f5b3c0; oscuro #f0a7b4), código bueno (#86e0a8), código malo (#fca5a5) y pista de la barra (#35211f; oscuro #2a1d1c).
 
 ### Estados
-- **Bien** (#15803d / fondo #ecfdf3; oscuro #6ee7a0 / #0f2a1c), **Mal** (#b42318 / #fef3f2; oscuro #fca5a5 / #3a1414), **Aviso** (#92400e / #fffbeb; oscuro #fcd34d / #2e2510). El aviso también marca lo simulado: la banda de prueba y las etiquetas «M6: simulado».
+- **Bien** (#16723a / fondo #eaf5ec; oscuro #86e0a8 / #12291a), **Mal** (#b42318 / #fbeeec; oscuro #fca5a5 / #3a1616), **Aviso** (#8a4b08 / #fcefd9; oscuro #f5c56b / #2e2310). El aviso también marca lo simulado: la banda de prueba y las etiquetas «M6: simulado».
 
 ### Named Rules
-**The Un Solo Acento Rule.** El verde azulado es el único color de marca y marca lo que se toca o lo que está elegido. Verde, rojo y ámbar significan estado y no se usan para decorar. Lo simulado es un aviso, así que va en ámbar.
+**The Un Solo Acento Rule.** El bordó es el único color de marca y marca lo que se toca o lo que está elegido. Verde, rojo y ámbar significan estado y no se usan para decorar. Lo simulado es un aviso, así que va en ámbar.
 
 **The Clasificado Rule.** Todo color nuevo se agrega en los dos modos y se clasifica en `contraste.test.ts` como texto (4,5:1), componente (3:1) o decorativo; si no, la prueba falla.
 
 ## Typography
 
-**Body Font:** pila del sistema (`system-ui` y alternativas).
+**Body Font:** **Inter** (variable, pesos 100 a 900, subconjunto latino), declarada como `'Inter M2'` en `cliente/src/estilos/tipografia.css` y servida por el propio panel desde `cliente/src/tipografia/`, con su licencia OFL 1.1 y el sha256 en `LEEME.md`. Detrás va la pila del sistema (`system-ui` y alternativas), que se usa mientras carga (`font-display: swap`) o si no carga.
 **Data Font:** `ui-monospace` y alternativas, solo para datos: identificadores, método y ruta HTTP, códigos, folios, duraciones, valores literales de M2 (`ACTIVO`, `CLIENTE`).
 
-**Character:** letra del sistema operativo, sobria y familiar para quien usa la herramienta todos los días; la monoespaciada marca lo que se copia o se busca en un log. No se cargan fuentes de terceros (política de seguridad del panel).
+**Character:** una sans neutra y de lectura rápida, la de la maqueta de #119, igual en todos los sistemas; la monoespaciada marca lo que se copia o se busca en un log. La fuente sale del propio panel y nunca de terceros (política de seguridad del panel); antes de la spec 119 era la del sistema operativo.
 
 ### Hierarchy
 - **Headline** (750, 1.75rem, 1.15, -0.025em): el título `h1` de cada pantalla, uno por vista.
-- **Title** (650, 1.0625rem, 1.3): títulos de tarjetas y secciones (`h2`), con aire debajo antes del primer campo.
+- **Bajada** (400, 1.0625rem, tinta suave, hasta 64 caracteres por línea): la frase corta debajo del `h1`, como «Gestioná tu cuenta y tus viajes.» en la maqueta (`Titulo` con `bajada`).
+- **Section** (700, 1.25rem, 1.3, -0.015em; token `--t-seccion`): el título de cada hoja (`h2` de los formularios, de «Datos de ejemplo» y de las listas y fichas de la cuenta), con una regla debajo.
+- **Title** (650, 1.0625rem, 1.3): los demás `h2`, como los de los diálogos y las herramientas de evaluación.
 - **Body** (400, 1rem en teléfono y 0.9375rem desde 960 px, 1.5): texto y controles; cifras tabulares en todo el cuerpo.
 - **Label** (500, 0.8125rem): etiquetas de campo y leyendas de grupos de opciones.
 - **Group** (650, 0.6875rem, mayúsculas con 0.06em): solo los títulos de grupo del menú lateral.
@@ -212,7 +232,7 @@ Una sola grilla de 8 px (4 px para lo muy apretado): `e-1` a `e-6`. Controles de
 
 ## Elevation & Depth
 
-Tarjetas con una sombra muy suave en capas (`sombra-hoja`: una línea de contacto y una difusa) y borde de 1 px; los botones llevan una sombra mínima (`sombra-boton`) y el principal una del color del acento (`sombra-acento`). Lo que flota de verdad (el diálogo de confirmación) lleva `sombra-flotante`. Nada de halos de color sin desplazamiento.
+Tarjetas con una sombra muy suave en capas (`sombra-hoja`: una línea de contacto y una difusa) y borde de 1 px; los botones llevan una sombra mínima (`sombra-boton`), a la que se suma `sombra-alzada` cuando suben al pasar el puntero, y el principal una del color del acento (`sombra-acento`). Lo que flota de verdad (el diálogo de confirmación) lleva `sombra-flotante`. Nada de halos de color sin desplazamiento.
 
 ## Shapes
 
@@ -222,7 +242,7 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 
 ### Buttons
 - **Shape:** esquinas de 10 px, 44 px de alto, 16 px a los costados, peso 600.
-- **Principal:** fondo verde ciudad, texto blanco, un brillo arriba y sombra del acento; al pasar el puntero sube 1 px, se oscurece apenas y la sombra crece. Uno por tarjeta, abajo a la derecha.
+- **Principal:** fondo bordó (acento), texto blanco, un brillo arriba y sombra del acento; al pasar el puntero sube 1 px, se oscurece apenas y la sombra crece. Uno por tarjeta, abajo a la derecha.
 - **Contorno:** la acción secundaria: fondo blanco, borde regla y texto tinta; al pasar el puntero sube 1 px y el borde y el texto toman el acento. Los enlaces con forma de botón («Editar», «Calificar», la paginación) y «Cerrar sesión» usan el mismo estilo y el mismo movimiento.
 - **Peligro:** borde rojo suave y texto rojo; con el puntero encima el relleno rojo entra barriendo desde la izquierda (`clip-path`, 260 ms) y se va en 160 ms al alejarse; con el foco del teclado se llena de una vez. Va apartado de «Cancelar».
 - **Esperando:** deshabilitado, `aria-busy`, un arco SVG que gira cada 650 ms y el texto de espera. La espera entra desde abajo y al terminar el texto vuelve desde arriba (8 px, desenfoque de 4 px, 240 ms); con «reducir movimiento» solo se funde.
@@ -232,10 +252,12 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 - **Banda de prueba:** arriba del encabezado en toda vista, fondo `aviso-fondo`, texto `aviso` de 13 px con un triángulo de aviso: «**Entorno de prueba.** Sesión: simulado, pendiente de M1 · Viajes: simulado, pendiente de M6».
 - **Etiqueta de lo simulado** (dentro de una pantalla, como «M6: simulado, pendiente de M6»): píldora ámbar con un punto, 12 px.
 - **Etiqueta de estado:** píldora de 12 px en la letra del cuerpo, peso 600: verde tenue con texto verde para lo positivo, borde regla con texto suave para lo neutro, rojo tenue para lo bloqueado.
-- **Chip de rol:** verde tenue con texto verde, monoespaciada 600 de 11 px; muestra el valor del rol tal cual.
+- **Chip de rol:** `acento-tenue` con texto del acento, monoespaciada 600 de 11 px; muestra el valor del rol tal cual.
+- **Estado de la cuenta** (Mi perfil): un punto de 10 px en `ok` o `mal` y el texto en la tinta, peso 650: «Cuenta activa» o «Cuenta bloqueada», como la franja de estado de la maqueta. El valor del contrato (`ACTIVO`) queda en el detalle técnico.
 
 ### Cards / Containers
-- **Hoja:** fondo blanco, borde regla de 1 px, esquinas de 18 px, `sombra-hoja`. Los formularios tienen el título arriba sin línea divisoria y un pie gris claro con las acciones; las listas tienen una línea entre fila y fila. Las hojas no se anidan.
+- **Hoja:** fondo blanco, borde regla de 1 px, esquinas de 18 px, `sombra-hoja`. Como en la maqueta, el título de sección va arriba separado por una regla; los formularios tienen además un pie gris claro con las acciones, y las listas, una línea entre fila y fila. Las hojas no se anidan.
+- **Fila con ícono** (Direcciones, Mis viajes y Calificaciones, como «Tu cuenta» y «Últimos viajes» en la maqueta): a la izquierda, el trazo de la sección del menú en un círculo de 40 px con el acento sobre `acento-tenue`; después los datos y, desde 600 px, las acciones a la derecha. En el teléfono las acciones bajan debajo de los datos. En Mis viajes, «Calificar» va con el relleno del acento, como en la maqueta, y «Calificado» es un enlace de contorno a Calificaciones, sin el puntaje.
 
 ### Error de M2
 - **Style:** bloque con borde rojo de 1 px sobre `mal-fondo`, título en rojo y las filas tal como vinieron (código, tipo, detalle, instancia, reintentar en, folio). Debajo, «Reintentar» en contorno.

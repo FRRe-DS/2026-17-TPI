@@ -22,18 +22,55 @@
   margin-top: 0;
 }
 
+.cabecera {
+  padding: 20px var(--e-3) var(--e-3);
+  border-bottom: 1px solid var(--regla);
+}
+
+/* Como el de las hojas de formulario: el título de sección de la spec 119. */
+.cabecera h2 {
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
 .lista,
 .filas {
   display: grid;
 }
 
+/* Ícono, datos y «Ver detalle», como las filas de Direcciones y Mis viajes. En el teléfono el enlace baja debajo de los datos. */
 .fila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: var(--e-2) var(--e-3);
   padding: var(--e-3);
+}
+
+.fila > .enlace {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.marca {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--acento-tenue);
+  color: var(--acento);
+}
+
+.icono {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .fila + .fila {
@@ -44,7 +81,6 @@
   display: grid;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 16rem;
 }
 
 .nombre {
@@ -164,10 +200,20 @@
 }
 
 @media (min-width: 600px) {
+  .cabecera,
   .fila,
   .vacia,
   .ficha {
     padding-inline: var(--e-4);
+  }
+
+  .fila {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .fila > .enlace {
+    grid-column: auto;
   }
 }
 
@@ -183,7 +229,7 @@
   .enlace:hover,
   .volver:hover {
     transform: translateY(-1px);
-    box-shadow: var(--sombra-boton), 0 6px 14px -6px rgb(16 24 40 / 0.18);
+    box-shadow: var(--sombra-boton), var(--sombra-alzada);
   }
 
   .enlace:hover:active,

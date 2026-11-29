@@ -8,6 +8,8 @@ import { Titulo } from '../componentes/titulo.js';
 import type { Sesion } from '../fuentes/fuente-de-sesion.js';
 import { usarAccion } from '../hooks/usar-accion.js';
 import { usarCarga } from '../hooks/usar-carga.js';
+import { usarGuardia } from '../hooks/usar-guardia.js';
+import { hayDiferencias } from '../logica/guardia.js';
 import {
   alternarOpcion,
   CANALES,
@@ -33,7 +35,7 @@ export function PantallaPreferencias({ api, sesion }: Props) {
 
   return (
     <>
-      <Titulo>{TITULOS.preferencias}</Titulo>
+      <Titulo bajada="Cómo querés viajar y por dónde recibir los avisos.">{TITULOS.preferencias}</Titulo>
       <EstadoPantalla estado={estado} vacio="No hay preferencias para mostrar." alReintentar={reintentar}>
         {(preferencias) => <EditarPreferencias key={sesion.sub} api={api} sesion={sesion} inicial={preferencias} />}
       </EstadoPantalla>
@@ -48,6 +50,8 @@ function EditarPreferencias({ api, sesion, inicial }: { api: ApiM2; sesion: Sesi
   const [campos, setCampos] = useState<CamposPreferencias>(() => camposDePreferencias(inicial));
   const [intentado, setIntentado] = useState(false);
   const errores = intentado ? validarPreferencias(campos) : {};
+  // El aviso de cambios sin guardar (spec 119, RNF-15.119.4): lo marcado o escrito distinto de lo guardado.
+  usarGuardia(hayDiferencias(camposDePreferencias(guardadas), campos));
 
   const { estado, esperando, enviar, reintentar, reiniciar } = usarAccion({
     ejecutar: async ({ senal }, escritos: CamposPreferencias) => {
