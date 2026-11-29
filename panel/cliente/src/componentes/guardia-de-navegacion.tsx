@@ -12,6 +12,8 @@ const SIN_PEDIDO: EstadoAccion<unknown> = { fase: 'inactiva' };
 //    no dispara otro, y se corta el evento antes de que `usarRuta` lo vea, así el formulario no se desmonta;
 //  - «Cerrar sesión» y el cambio de espacio pasan por `guardia.salir` desde la app.
 // En los tres casos se abre la confirmación: «Cancelar» deja todo como estaba y «Salir sin guardar» sigue adonde iba la persona.
+// Confirmar no desmarca los formularios (un formulario que sigue montado vuelve a preguntar): el cambio de dirección que provoca la
+// acción confirmada pasa con el pase de un solo uso de la guardia.
 export function GuardiaDeNavegacion() {
   const pendiente = useSyncExternalStore(guardia.suscribir, guardia.pendiente, guardia.pendiente);
 
@@ -35,11 +37,16 @@ export function GuardiaDeNavegacion() {
     };
 
     const alCambiarHash = (evento: HashChangeEvent) => {
-      if (!guardia.hayCambios()) return;
-      evento.stopImmediatePropagation();
       const destino = new URL(evento.newURL).hash;
+      if (!guardia.debePreguntar(destino)) return;
+      evento.stopImmediatePropagation();
       window.history.pushState(null, '', evento.oldURL);
-      guardia.salir(() => void (window.location.hash = destino));
+      // Después del `pushState`, la entrada anterior es justo la del destino (tanto para «atrás» como para «adelante»): volver a ella
+      // no agrega otra al historial.
+      guardia.salir(() => {
+        guardia.dejarPasar(destino);
+        window.history.back();
+      });
     };
 
     // En captura: el clic llega antes que el enlace lo siga, y en `window` el `hashchange` de captura corre antes que el de `usarRuta`.
@@ -51,13 +58,20 @@ export function GuardiaDeNavegacion() {
     };
   }, []);
 
+  // Si la acción confirmada cambió el hash (un enlace, el cambio de espacio), ese `hashchange`, que llega después, no vuelve a preguntar.
+  const confirmar = () => {
+    const antes = window.location.hash;
+    guardia.confirmar();
+    if (window.location.hash !== antes) guardia.dejarPasar(window.location.hash);
+  };
+
   return (
     <DialogoConfirmar
       abierto={pendiente}
       titulo="Hay cambios sin guardar"
       confirmar="Salir sin guardar"
       estado={SIN_PEDIDO}
-      alConfirmar={guardia.confirmar}
+      alConfirmar={confirmar}
       alCancelar={guardia.cancelar}
     >
       <p>Si salís ahora, se pierde lo que escribiste y todavía no guardaste.</p>

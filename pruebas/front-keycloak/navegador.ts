@@ -37,6 +37,21 @@ export async function completar(pagina: Page) {
     await aviso.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await aviso.waitFor({ state: 'hidden' });
     expect(await pagina.getByLabel(/Apellido/).inputValue()).toBe('Prueba');
+    // La puerta dibuja el primer perfil en cualquier ruta: después de confirmar una salida por el menú, el formulario sigue con lo
+    // escrito y la guardia tiene que seguir armada, así «Cerrar sesión» vuelve a preguntar (spec 119, T7).
+    // Ida y vuelta por el menú: la vuelta a Inicio también pregunta.
+    for (const [seccion, hash] of [['Direcciones', '#/direcciones'], ['Inicio', '#/inicio']] as const) {
+      const botonMenu = pagina.getByRole('button', { name: 'Menú', exact: true });
+      if (await botonMenu.isVisible()) await botonMenu.click();
+      await pagina.getByRole('navigation', { name: 'Pantallas' }).getByRole('link', { name: seccion, exact: true }).click();
+      await aviso.getByRole('button', { name: 'Salir sin guardar', exact: true }).click();
+      await pagina.waitForFunction((esperado) => window.location.hash === esperado, hash);
+      expect(await pagina.getByLabel(/Apellido/).inputValue()).toBe('Prueba');
+    }
+    await pagina.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+    await aviso.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await aviso.waitFor({ state: 'hidden' });
+    expect(await pagina.getByLabel(/Apellido/).inputValue()).toBe('Prueba');
     await pagina.getByRole('button', { name: 'Completar perfil', exact: true }).click();
   }
   await pagina.getByRole('heading', { level: 1, name: /^Hola, / }).waitFor();

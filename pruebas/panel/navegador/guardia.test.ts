@@ -109,10 +109,41 @@ describe('aviso de cambios sin guardar (RNF-15.119.4)', () => {
     expect(await nombre.inputValue()).toBe('Nombre sin guardar');
     expect(await pagina.getByRole('heading', { level: 1, name: 'Mi perfil' }).isVisible()).toBe(true);
 
+    // Confirmar vuelve a la entrada a la que iba «atrás», sin agregar una: el historial queda como si no hubiera preguntado.
+    const entradas = await pagina.evaluate(() => history.length);
     await pagina.evaluate(() => history.back());
     await dialogo(pagina).getByRole('button', { name: 'Salir sin guardar' }).click();
     await titulo(pagina, /^Hola, /);
     expect(await hash(pagina)).toBe('#/inicio');
+    expect(await pagina.evaluate(() => history.length)).toBe(entradas);
+    expect(await dialogo(pagina).isVisible()).toBe(false);
+
+    // Y «adelante» vuelve al perfil, sin cambios que preguntar.
+    await pagina.evaluate(() => history.forward());
+    await titulo(pagina, 'Mi perfil');
+    expect(await dialogo(pagina).isVisible()).toBe(false);
+    expect(errores).toEqual([]);
+  });
+
+  it('con el perfil editado, «adelante» también pregunta; confirmar sigue a la pantalla siguiente', async () => {
+    const { clienteId } = await clienteConEjemplo(panel);
+    const { pagina, errores } = await abrir(clienteId, '#/perfil');
+    await menu(pagina, 'Direcciones').click();
+    await titulo(pagina, 'Direcciones frecuentes');
+    await pagina.evaluate(() => history.back());
+    await titulo(pagina, 'Mi perfil');
+    const nombre = campo(pagina, 'Nombre');
+    await nombre.fill('Nombre sin guardar');
+
+    await pagina.evaluate(() => history.forward());
+    await dialogo(pagina).waitFor();
+    expect(await hash(pagina)).toBe('#/perfil');
+    expect(await nombre.inputValue()).toBe('Nombre sin guardar');
+
+    await dialogo(pagina).getByRole('button', { name: 'Salir sin guardar' }).click();
+    await titulo(pagina, 'Direcciones frecuentes');
+    expect(await hash(pagina)).toBe('#/direcciones');
+    expect(await dialogo(pagina).isVisible()).toBe(false);
     expect(errores).toEqual([]);
   });
 

@@ -92,11 +92,12 @@ describe('salir: lo que saca de un formulario', () => {
     expect(guardia.hayCambios()).toBe(true);
   });
 
-  it('confirmar hace la acción una vez y deja sin cambios: lo que venga después no vuelve a preguntar', () => {
+  it('confirmar hace la acción una vez y no desmarca: un formulario que sigue montado vuelve a preguntar en la salida siguiente', () => {
+    // El primer perfil del modo real sigue en pantalla después de navegar (la puerta lo dibuja en cualquier ruta): si confirmar
+    // borrara las marcas, «Cerrar sesión» perdería después lo escrito sin preguntar. Lo desmarca el formulario al desmontarse.
     const guardia = crearGuardia();
-    const accion = vi.fn(() => expect(guardia.hayCambios()).toBe(false));
+    const accion = vi.fn();
     guardia.marcar('perfil', true);
-    guardia.marcar('direccion', true);
     guardia.salir(accion);
 
     guardia.confirmar();
@@ -104,7 +105,12 @@ describe('salir: lo que saca de un formulario', () => {
 
     expect(accion).toHaveBeenCalledOnce();
     expect(guardia.pendiente()).toBe(false);
-    expect(guardia.hayCambios()).toBe(false);
+    expect(guardia.hayCambios()).toBe(true);
+
+    const siguiente = vi.fn();
+    guardia.salir(siguiente);
+    expect(siguiente).not.toHaveBeenCalled();
+    expect(guardia.pendiente()).toBe(true);
   });
 
   it('una segunda salida con otra pendiente reemplaza a la primera', () => {
@@ -141,6 +147,33 @@ describe('salir: lo que saca de un formulario', () => {
     guardia.salir(() => {});
 
     expect(oyente).not.toHaveBeenCalled();
+  });
+});
+
+describe('debePreguntar: si un cambio de dirección tiene que pasar por la confirmación', () => {
+  it('sin cambios no pregunta; con cambios, sí', () => {
+    const guardia = crearGuardia();
+    expect(guardia.debePreguntar('#/direcciones')).toBe(false);
+    guardia.marcar('perfil', true);
+    expect(guardia.debePreguntar('#/direcciones')).toBe(true);
+  });
+
+  it('el pase deja pasar una sola vez la navegación ya confirmada a ese destino', () => {
+    const guardia = crearGuardia();
+    guardia.marcar('perfil', true);
+    guardia.dejarPasar('#/direcciones');
+
+    expect(guardia.debePreguntar('#/direcciones')).toBe(false);
+    expect(guardia.debePreguntar('#/direcciones')).toBe(true);
+  });
+
+  it('un pase a otro destino no vale y se descarta con el primer cambio de dirección', () => {
+    const guardia = crearGuardia();
+    guardia.marcar('perfil', true);
+    guardia.dejarPasar('#/direcciones');
+
+    expect(guardia.debePreguntar('#/preferencias')).toBe(true);
+    expect(guardia.debePreguntar('#/direcciones')).toBe(true);
   });
 });
 

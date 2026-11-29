@@ -2,6 +2,9 @@
 // Cada formulario se marca mientras lo escrito difiere de lo cargado y se desmarca al guardar bien o al desmontarse. Lo que saca de
 // un formulario (un enlace del panel, «atrás», cerrar sesión, cambiar de espacio) pasa por `salir`: sin cambios se hace enseguida;
 // con cambios queda pendiente hasta que la persona confirme o cancele. Cancelar no toca nada: lo escrito sigue en el formulario.
+// Confirmar tampoco desmarca: un formulario que sigue montado después de salir (el primer perfil del modo real, que la puerta dibuja
+// en cualquier ruta) sigue con lo escrito y vuelve a preguntar. Para que el cambio de dirección que provoca la acción confirmada no
+// vuelva a preguntar, quien navega deja un pase de un solo uso a ese destino (`dejarPasar`), que consume `debePreguntar`.
 
 export type Guardia = {
   marcar: (id: string, sucio: boolean) => void;
@@ -11,12 +14,16 @@ export type Guardia = {
   pendiente: () => boolean;
   confirmar: () => void;
   cancelar: () => void;
+  dejarPasar: (destino: string) => void;
+  // Si un cambio de dirección a `destino` tiene que preguntar. Consume el pase, sea o no de ese destino.
+  debePreguntar: (destino: string) => boolean;
   suscribir: (oyente: () => void) => () => void;
 };
 
 export function crearGuardia(): Guardia {
   const sucios = new Set<string>();
   let pendiente: (() => void) | undefined;
+  let pase: string | undefined;
   const oyentes = new Set<() => void>();
   const avisar = () => {
     for (const oyente of oyentes) oyente();
@@ -35,12 +42,10 @@ export function crearGuardia(): Guardia {
       avisar();
     },
     pendiente: () => pendiente !== undefined,
-    // Se descartan los cambios de todos los formularios: lo que la acción provoque (un `hashchange`, por ejemplo) ya no pregunta.
     confirmar() {
       const accion = pendiente;
       if (accion === undefined) return;
       pendiente = undefined;
-      sucios.clear();
       avisar();
       accion();
     },
@@ -48,6 +53,14 @@ export function crearGuardia(): Guardia {
       if (pendiente === undefined) return;
       pendiente = undefined;
       avisar();
+    },
+    dejarPasar(destino) {
+      pase = destino;
+    },
+    debePreguntar(destino) {
+      const pasa = pase === destino;
+      pase = undefined;
+      return !pasa && sucios.size > 0;
     },
     suscribir(oyente) {
       oyentes.add(oyente);

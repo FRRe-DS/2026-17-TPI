@@ -301,3 +301,30 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - Con cuatro anchos, `npm run panel:navegador` tarda más: `base.test.ts` y «Ejecutar todo» de `demostracion.test.ts` duplican sus casos.
   - La «Visión general» de esta guía queda para la validación (`119/V`), como pide el skill de SDD.
+
+### T7 (corrección tras la validación) — La guardia sigue armada con el formulario montado · commit `119/T7`
+- Qué cambió:
+  - `logica/guardia.ts`:
+    - `confirmar` ya no desmarca los formularios. Los desmarca cada uno al desmontarse, como antes.
+    - Hay un pase de un solo uso. `dejarPasar(destino)` lo deja y `debePreguntar(destino)` lo consume. Este último dice si un cambio de dirección tiene que preguntar.
+  - `componentes/guardia-de-navegacion.tsx`:
+    - El `hashchange` pregunta con `debePreguntar`.
+    - Al confirmar, si la acción cambió el hash (un enlace, o el cambio de espacio en el modo real), se deja el pase a ese destino.
+    - Confirmar un «atrás» o un «adelante» vuelve con `history.back()` a la entrada del destino, en vez de asignar el hash.
+- Por qué así:
+  - **El problema** (lo encontró el `reviewer` en `119/V`): en el modo real, la puerta dibuja el primer perfil en cualquier ruta. Después de «Salir sin guardar» desde el menú, el formulario seguía con lo escrito. Pero `confirmar` había borrado las marcas, y `usarGuardia` no vuelve a marcar mientras `sucio` no cambie. Así, «Cerrar sesión» o cambiar de espacio perdían lo escrito sin preguntar (RNF-15.119.4).
+  - **Por qué un pase:** borrar las marcas servía para que el `hashchange` que provoca la propia acción confirmada no volviera a preguntar. El pase hace lo mismo sin tocar las marcas, y solo vale para ese destino y para el primer cambio de dirección que llegue.
+  - **Por qué `history.back()`:** el `pushState` que deshace el «atrás» deja la entrada del destino justo antes de la actual. Volver a ella no agrega otra. Asignar el hash, como antes, sumaba una entrada, y el siguiente «atrás» volvía al formulario.
+- Cómo se conecta: `usarGuardia` y los formularios no cambian. La app sigue pasando «Cerrar sesión» y el cambio de espacio por `guardia.salir`.
+- Tests:
+  - `pruebas/panel/unitarias/guardia.test.ts`:
+    - Confirmar hace la acción una vez y no desmarca: la salida siguiente vuelve a preguntar.
+    - `debePreguntar` sin cambios y con cambios.
+    - El pase vale una sola vez para su destino, y uno a otro destino se descarta.
+  - `pruebas/panel/navegador/guardia.test.ts`:
+    - Confirmar un «atrás» deja `history.length` igual, y «adelante» vuelve al perfil sin preguntar. Con el código anterior fallaba: 4 entradas en vez de 3.
+    - Prueba nueva: «adelante» con el perfil editado pregunta y, al confirmar, sigue a Direcciones.
+  - `pruebas/front-keycloak/navegador.ts` (`completar`): con el primer perfil escrito, va por el menú a Direcciones y vuelve a Inicio, confirmando cada vez. La vuelta también pregunta, el formulario sigue con lo escrito y «Cerrar sesión» vuelve a preguntar. Con el código anterior fallaban las tres pruebas que dan de alta un cliente: el aviso no aparecía.
+  - `npm test` (6182), lint, build, `npm run panel:navegador` (293) y `npm run front:keycloak` (5) en verde.
+- Para mirar con atención:
+  - **Límite de «adelante»:** el `pushState` que deshace un «adelante» reemplaza la entrada siguiente. Si la persona cancela, ya no tiene adónde ir hacia adelante, y «atrás» la lleva a la pantalla a la que iba. Para conservar el historial entero habría que llevar la posición de cada entrada en `history.state`. RNF-15.119.4 no lo pide, así que no se hizo.
