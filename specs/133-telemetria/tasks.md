@@ -18,5 +18,5 @@
   - Hecho cuando: pruebas/integracion/telemetria.test.ts verifica cada lectura exitosa incluso desde caché y rechazos 4xx, sin contar 5xx.
 - [x] **T9. Registrar calificaciones.** RNF-14.133.4, RNF-14.133.6, RNF-14.133.7, RNF-14.133.10
   - Hecho cuando: pruebas/integracion/telemetria.test.ts prueba con Postgres creación única, repetición/concurrencia, 422 por clave reutilizada, 4xx y exclusión 5xx, sin cambiar reglas.
-- [ ] **T10. Integrar y validar.** RNF-20.133.1, RNF-06.133.1
+- [x] **T10. Integrar y validar.** RNF-20.133.1, RNF-06.133.1
   - Hecho cuando: guía, Compose e imagen con preload; npm test (unitarias e integracion), lint, build y spec-check verdes; pruebas/integracion/telemetria-exportacion.test.ts compila dist, prueba el proceso y la imagen contra receptor OTLP/HTTP falso y comprueba parada con destino caído bajo 10 s.
