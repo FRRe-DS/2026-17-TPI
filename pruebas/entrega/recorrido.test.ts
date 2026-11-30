@@ -33,6 +33,29 @@ async function ir(pagina: Page, hash: string, nombre: string | RegExp): Promise<
   await titulo(pagina, nombre).waitFor();
 }
 
+// El primer perfil (crearCliente), «Cliente Prueba» como el `completar` de front-keycloak. Si el usuario ya lo tenía, el entorno no
+// se limpió (RNF-07.120.3).
+async function primerPerfil(pagina: Page, usuario: string, telefono: string): Promise<void> {
+  await pagina.locator('h1').filter({ hasText: /^(Completar perfil|Inicio|Hola, .+)$/ }).waitFor();
+  if (!(await titulo(pagina, 'Completar perfil').isVisible())) throw new Error(`${usuario} ya tenía perfil: el entorno no se limpió`);
+  await sinSecretos(pagina, ORIGEN, `${usuario}, completar perfil`);
+  await pagina.getByLabel(/Nombre/).first().fill('Cliente');
+  await pagina.getByLabel(/Apellido/).fill('Prueba');
+  await pagina.getByLabel(/Teléfono/).fill(telefono);
+  const alta = await pedido(pagina, 'POST', /^\/api\/v1\/clientes$/, () => boton(pagina, 'Completar perfil').click());
+  expect(alta.status(), `crearCliente de ${usuario}`).toBe(201);
+  await titulo(pagina, /^Hola, Cliente/).waitFor();
+}
+
+// Va a Estado de cuenta, recarga (lo que ve el cliente después de que el operador actuó) y espera `estado` en la ficha.
+async function verCuenta(pagina: Page, estado: 'ACTIVO' | 'BLOQUEADO'): Promise<Locator> {
+  await ir(pagina, '#/estado-cuenta', 'Estado de cuenta');
+  await pagina.reload();
+  const cuenta = pagina.getByRole('region', { name: 'Estado de cuenta' });
+  await cuenta.getByText(estado, { exact: true }).waitFor();
+  return cuenta;
+}
+
 let chrome: Browser;
 const contextos: BrowserContext[] = [];
 const vigias: Record<string, Vigia> = {};
@@ -51,23 +74,14 @@ afterAll(async () => {
   await chrome?.close();
 });
 
-it('cliente1 recorre la app de punta a punta desde un entorno limpio', async () => {
+it('cliente1 recorre la app de punta a punta y operador1 bloquea y levanta a cliente2, desde un entorno limpio', async () => {
   const viajes = idsDeEjemplo(CLIENTE1.id);
   const cliente1 = await abrir('cliente1');
   const sesion = await ingresar(cliente1, 'cliente1', ORIGEN);
   const revisar = (donde: string) => sinSecretos(cliente1, ORIGEN, `cliente1, ${donde}`);
   const propio = (resto = '') => new RegExp(`^/api/v1/clientes/${sesion.sub}${resto}$`);
 
-  // El primer perfil (crearCliente). Si cliente1 ya lo tenía, el entorno no se limpió (RNF-07.120.3).
-  await cliente1.locator('h1').filter({ hasText: /^(Completar perfil|Inicio|Hola, .+)$/ }).waitFor();
-  if (!(await titulo(cliente1, 'Completar perfil').isVisible())) throw new Error('cliente1 ya tenía perfil: el entorno no se limpió');
-  await revisar('completar perfil');
-  await cliente1.getByLabel(/Nombre/).first().fill('Cliente');
-  await cliente1.getByLabel(/Apellido/).fill('Prueba');
-  await cliente1.getByLabel(/Teléfono/).fill('+5493624111111');
-  const alta = await pedido(cliente1, 'POST', /^\/api\/v1\/clientes$/, () => boton(cliente1, 'Completar perfil').click());
-  expect(alta.status(), 'crearCliente').toBe(201);
-  await titulo(cliente1, /^Hola, Cliente/).waitFor();
+  await primerPerfil(cliente1, 'cliente1', '+5493624111111');
   await revisar('inicio');
 
   // Mi perfil (actualizarCliente): el teléfono nuevo sigue después de recargar.
@@ -181,5 +195,47 @@ it('cliente1 recorre la app de punta a punta desde un entorno limpio', async () 
   expect(await cliente1.evaluate(async () => (await fetch('/auth/sesion')).status)).toBe(401);
   await revisar('después de cerrar sesión');
 
-  expect(vigias.cliente1).toEqual({ errores: [], evaluacion: [] });
+  // Entre roles (RNF-07.120.2), con tres contextos y en este orden: cliente2 completa su perfil, operador1 lo bloquea, cliente2 lo ve,
+  // operador1 lo levanta y cliente2 vuelve a verse activo.
+  const cliente2 = await abrir('cliente2');
+  const deCliente2 = await ingresar(cliente2, 'cliente2', ORIGEN);
+  await primerPerfil(cliente2, 'cliente2', '+5493624333333');
+
+  const operador1 = await abrir('operador1');
+  await ingresar(operador1, 'operador1', ORIGEN);
+  await ir(operador1, '#/operador', 'Operador: bloqueos');
+  await operador1.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(deCliente2.sub);
+  await boton(operador1, 'Buscar').click();
+  await operador1.getByRole('region', { name: 'Cliente consultado' }).getByText('Cliente Prueba', { exact: true }).waitFor();
+  await operador1.getByRole('textbox', { name: 'Motivo', exact: true }).fill('Bloqueo de la entrega');
+  await boton(operador1, 'Bloquear cliente').click();
+  const confirmarBloqueo = operador1.getByRole('dialog', { name: 'Confirmar el bloqueo' });
+  const bloqueos = new RegExp(`^/api/v1/clientes/${deCliente2.sub}/bloqueos$`);
+  const bloqueo = await pedido(operador1, 'POST', bloqueos, () => boton(confirmarBloqueo, 'Bloquear').click());
+  expect(bloqueo.status(), 'crearBloqueo').toBe(201);
+  await operador1.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
+  await sinSecretos(operador1, ORIGEN, 'operador1, bloquear');
+
+  const bloqueada = await verCuenta(cliente2, 'BLOQUEADO');
+  await bloqueada.getByText('Bloqueo de la entrega', { exact: true }).waitFor();
+  await sinSecretos(cliente2, ORIGEN, 'cliente2, estado de cuenta bloqueado');
+
+  await operador1.getByRole('button', { name: /^Levantar el bloqueo/ }).click();
+  const confirmarLevantar = operador1.getByRole('dialog', { name: 'Levantar el bloqueo' });
+  await confirmarLevantar.getByRole('textbox', { name: 'Motivo del levantamiento', exact: true }).fill('Fin de la prueba');
+  const levantamiento = new RegExp(`^/api/v1/clientes/${deCliente2.sub}/bloqueos/[^/]+$`);
+  const levantado = await pedido(operador1, 'PATCH', levantamiento, () => boton(confirmarLevantar, 'Levantar').click());
+  expect(levantado.status(), 'levantarBloqueo').toBe(200);
+  await operador1.getByRole('status').filter({ hasText: 'Bloqueo levantado.' }).waitFor();
+  await operador1.getByRole('region', { name: 'Bloqueos' }).getByText('LEVANTADO', { exact: true }).first().waitFor();
+  await sinSecretos(operador1, ORIGEN, 'operador1, levantar');
+
+  const activa = await verCuenta(cliente2, 'ACTIVO');
+  await activa.getByText('No hay bloqueos vigentes.', { exact: true }).waitFor();
+
+  expect(vigias).toEqual({
+    cliente1: { errores: [], evaluacion: [] },
+    cliente2: { errores: [], evaluacion: [] },
+    operador1: { errores: [], evaluacion: [] },
+  });
 });

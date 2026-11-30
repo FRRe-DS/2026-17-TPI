@@ -62,3 +62,23 @@ Se escribe al validar (`120/V`).
 - **Para mirar con atención:**
   - Si el inicio de sesión cae en «no disponible», la pantalla pedida todavía se pierde (redirige a `#/ingresar` y, al reintentar, va a Inicio). No rompe ningún requisito, así que queda como está.
   - La primera corrida tardó unos 120 s, casi todo en el arranque de Docker. La prueba en sí tarda unos 20 s.
+
+### T3 — Recorrido entre roles y dos corridas seguidas · commit `120/T3`
+- **Qué cambió:** `pruebas/entrega/recorrido.test.ts` sigue, en la misma prueba y después del cierre de sesión de `cliente1`, con el ida y vuelta entre roles de la Lógica del plan, en tres contextos:
+  - `cliente2` completa su primer perfil (`201`).
+  - `operador1` lo busca por UUID, ve «Cliente Prueba», lo bloquea desde el diálogo «Confirmar el bloqueo» (`201`) y ve «Bloqueo registrado.».
+  - `cliente2` recarga Estado de cuenta y ve `BLOQUEADO` con el motivo «Bloqueo de la entrega».
+  - `operador1` levanta el bloqueo desde el diálogo «Levantar el bloqueo», con motivo (`PATCH`, `200`), y el historial lo muestra `LEVANTADO`.
+  - `cliente2` recarga y ve `ACTIVO`, sin bloqueos vigentes.
+  - Al final, `vigilar` no encontró errores ni pedidos de evaluación en ninguno de los tres contextos, y `sinSecretos` pasó en cada pantalla.
+- **Por qué así:**
+  - El primer perfil pasa a `primerPerfil(pagina, usuario, telefono)`, que usan `cliente1` y `cliente2`. Si el usuario ya tenía perfil, falla con «<usuario> ya tenía perfil: el entorno no se limpió».
+  - `verCuenta` recarga Estado de cuenta, que es lo que haría el cliente después de que actuó el operador. La recarga funciona gracias a la corrección de T2.
+  - Los selectores del operador son los de `pruebas/front-keycloak/operador.test.ts` y `pruebas/panel/navegador/operador.test.ts`.
+- **Cómo se conecta:** `operador1` usa el UUID que devuelve `ingresar(cliente2, …)` (`sesion.sub`). Las rutas de bloqueo y levantamiento se comparan contra ese UUID.
+- **Tests:** `npm run front:entrega && npm run front:entrega`, en verde las dos veces, el 2026-11-30, sobre `77b1dfe` más los cambios de esta tarea:
+  - primera corrida: 1 archivo, 1 prueba, 49,7 s;
+  - segunda corrida: 1 archivo, 1 prueba, 49,6 s.
+
+  La segunda volvió a encontrar «Completar perfil» para `cliente1` y `cliente2`, porque `preparar` borra los volúmenes (RNF-07.120.3). El proyecto `m2-entrega` quedó bajado y sin contenedores.
+- **Para mirar con atención:** la prueba recorre todo en orden y en un solo `it`. Si falla un paso, los siguientes no corren, pero el mensaje dice qué operación falló (por ejemplo, «crearBloqueo», «levantarBloqueo» o «crearCliente de cliente2»).

@@ -30,7 +30,7 @@ Notas:
     - Falla con «cliente1 ya tenía perfil» si no aparece «Completar perfil», y con «M6 simulado sin viajes precargados» si el historial sale vacío.
     - `vigilar` termina sin errores ni pedidos de evaluación, y `sinSecretos` pasa en cada pantalla.
     - `npm run front:entrega` en verde.
-- [ ] **T3. Recorrido entre roles y dos corridas seguidas.** RNF-07.120.2, RNF-07.120.3
+- [x] **T3. Recorrido entre roles y dos corridas seguidas.** RNF-07.120.2, RNF-07.120.3
   - Hecho cuando: la misma prueba sigue con `cliente2` completando su perfil (`201`), `operador1` bloqueándolo desde el diálogo (`201`), `cliente2` viendo `BLOQUEADO` con el motivo vigente, `operador1` levantando con motivo (`200`) y `cliente2` viendo `ACTIVO`.
     - `npm run front:entrega && npm run front:entrega` en verde, y la guía anota los dos resultados con fecha y commit.
 
