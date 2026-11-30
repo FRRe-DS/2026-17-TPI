@@ -1,0 +1,130 @@
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Page } from 'playwright-core';
+import { ANCHOS, controlesChicos, desbordeHorizontal, violacionesAxe, type Violacion } from '../panel/ayudas/navegador.js';
+import { sinSecretos } from '../entrega/vigia.js';
+
+// Las capturas y la medición de cada pantalla (spec 120, RNF-15.120.1 y RNF-15.120.2). Una pantalla se saca en los cuatro anchos y
+// los dos temas, siempre de página completa, sin animaciones ni cursor, para que dos corridas den imágenes comparables. Cada captura
+// suma una entrada a `revision.json` con lo que se midió. Un hallazgo de medición no hace fallar la corrida: la regla de qué es
+// material es de RNF-15.120.3, y esta corrida produce la evidencia para decidirlo (T6). Lo que sí la hace fallar es un secreto en
+// pantalla (RNF-19.120.1).
+
+export const DIRECTORIO_CAPTURAS = fileURLToPath(new URL('../../panel/dist/capturas', import.meta.url));
+export const ARCHIVO_REVISION = join(DIRECTORIO_CAPTURAS, 'revision.json');
+export const TEMAS = ['claro', 'oscuro'] as const;
+export type Tema = (typeof TEMAS)[number];
+
+export type Entrada = {
+  pantalla: string;
+  ancho: number;
+  tema: Tema;
+  archivo: string;
+  desborde: number;
+  controlesChicos: string[];
+  // Las violaciones serias o críticas de axe (sin las de contraste), y aparte las de contraste, con cualquier impacto.
+  axeGraves: Violacion[];
+  axeContraste: Violacion[];
+};
+
+export const nombreDeArchivo = (pantalla: string, ancho: number, tema: Tema) => `${pantalla}-${ancho}-${tema}.png`;
+
+const esHallazgo = (e: Entrada) => e.desborde > 0 || e.controlesChicos.length > 0 || e.axeGraves.length > 0 || e.axeContraste.length > 0;
+
+// Dos cuadros para que el navegador vuelva a dibujar, y que terminen las transiciones (como `medirEnAnchosYTemas`): al cambiar de
+// tema, un botón que anima `color` pasa unos milisegundos con un contraste intermedio que axe mediría.
+async function asentar(pagina: Page): Promise<void> {
+  await pagina.evaluate(async () => {
+    await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
+    await Promise.all(document.getAnimations().map((animacion) => animacion.finished));
+  });
+}
+
+async function leerRevision(): Promise<Entrada[]> {
+  try {
+    return JSON.parse(await readFile(ARCHIVO_REVISION, 'utf8')) as Entrada[];
+  } catch {
+    return [];
+  }
+}
+
+// Captura y mide `pantalla`, que ya está en `pagina` y cargada, en 4 anchos × 2 temas. El tema se pone con `data-tema`, como
+// `medirEnAnchosYTemas`, para no dejar una elección guardada, y al final se devuelven el tema y el tamaño de antes.
+export async function capturar(pagina: Page, pantalla: string, origen: string): Promise<Entrada[]> {
+  await mkdir(DIRECTORIO_CAPTURAS, { recursive: true });
+  await sinSecretos(pagina, origen, `captura de ${pantalla}`);
+  const tamano = pagina.viewportSize() ?? { width: 1280, height: 800 };
+  const temaAntes = await pagina.evaluate(() => document.documentElement.dataset.tema);
+  const entradas: Entrada[] = [];
+  for (const tema of TEMAS) {
+    await pagina.evaluate((elegido) => { document.documentElement.dataset.tema = elegido; }, tema);
+    for (const ancho of ANCHOS) {
+      await pagina.setViewportSize({ width: ancho, height: 800 });
+      await asentar(pagina);
+      const archivo = nombreDeArchivo(pantalla, ancho, tema);
+      await pagina.screenshot({ path: join(DIRECTORIO_CAPTURAS, archivo), fullPage: true, animations: 'disabled', caret: 'hide' });
+      const axe = await violacionesAxe(pagina);
+      entradas.push({
+        pantalla, ancho, tema, archivo,
+        desborde: await desbordeHorizontal(pagina),
+        controlesChicos: await controlesChicos(pagina),
+        axeGraves: axe.filter((v) => v.id !== 'color-contrast' && (v.impacto === 'serious' || v.impacto === 'critical')),
+        axeContraste: axe.filter((v) => v.id === 'color-contrast'),
+      });
+    }
+  }
+  await pagina.evaluate((elegido) => {
+    if (elegido === undefined) delete document.documentElement.dataset.tema;
+    else document.documentElement.dataset.tema = elegido;
+  }, temaAntes);
+  await pagina.setViewportSize(tamano);
+  // Las pruebas de capturas corren de a una (`fileParallelism: false`), así que leer, sumar y escribir no pisa a nadie.
+  await writeFile(ARCHIVO_REVISION, `${JSON.stringify([...(await leerRevision()), ...entradas], null, 2)}\n`);
+  return entradas;
+}
+
+export const ARCHIVO_RESUMEN = join(DIRECTORIO_CAPTURAS, 'resumen.txt');
+
+// El resumen para el final de la corrida: cuántas capturas hay y cuáles tienen algún hallazgo, con qué. No falla: T6 decide. Queda
+// también en `resumen.txt`, porque Vitest no muestra la consola de una prueba que pasa.
+export async function reportarRevision(): Promise<string> {
+  const resumen = await resumenDeRevision();
+  await writeFile(ARCHIVO_RESUMEN, `${resumen}\n`);
+  console.log(resumen);
+  return resumen;
+}
+
+async function resumenDeRevision(): Promise<string> {
+  const revision = await leerRevision();
+  const conHallazgo = revision.filter(esHallazgo);
+  const lineas = conHallazgo.map((e) => {
+    const partes = [
+      e.desborde > 0 ? `desborde ${e.desborde} px` : '',
+      e.controlesChicos.length > 0 ? `controles chicos: ${e.controlesChicos.join(', ')}` : '',
+      e.axeGraves.length > 0 ? `axe: ${e.axeGraves.map((v) => `${v.id} (${v.impacto ?? 'sin impacto'})`).join(', ')}` : '',
+      e.axeContraste.length > 0 ? `contraste: ${e.axeContraste.flatMap((v) => v.nodos).join(', ')}` : '',
+    ].filter(Boolean);
+    return `- ${e.archivo}: ${partes.join('; ')}`;
+  });
+  return [`${revision.length} capturas, ${conHallazgo.length} con algún hallazgo de medición.`, ...lineas].join('\n');
+}
+
+// El juego que se commitea (RNF-15.120.1): 360 y 1280 px, en los dos temas, de las 15 pantallas. Solo se copia una corrida completa
+// (las 120 capturas), y antes se borran los PNG del juego anterior, así una segunda corrida reemplaza los mismos 60 nombres sin sumar
+// archivos. Devuelve cuántos copió, o `undefined` si la corrida no estaba completa.
+export const DIRECTORIO_JUEGO = fileURLToPath(new URL('../../docs/capturas', import.meta.url));
+export const ANCHOS_DEL_JUEGO = [360, 1280] as const;
+export const CAPTURAS_POR_CORRIDA = 120;
+
+export async function copiarJuego(): Promise<number | undefined> {
+  const revision = await leerRevision();
+  if (revision.length !== CAPTURAS_POR_CORRIDA) return undefined;
+  const delJuego = revision.filter((e) => (ANCHOS_DEL_JUEGO as readonly number[]).includes(e.ancho));
+  await mkdir(DIRECTORIO_JUEGO, { recursive: true });
+  for (const viejo of (await readdir(DIRECTORIO_JUEGO)).filter((nombre) => nombre.endsWith('.png'))) {
+    await rm(join(DIRECTORIO_JUEGO, viejo));
+  }
+  for (const { archivo } of delJuego) await copyFile(join(DIRECTORIO_CAPTURAS, archivo), join(DIRECTORIO_JUEGO, archivo));
+  return delJuego.length;
+}

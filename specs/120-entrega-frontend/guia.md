@@ -82,3 +82,34 @@ Se escribe al validar (`120/V`).
 
   La segunda volvió a encontrar «Completar perfil» para `cliente1` y `cliente2`, porque `preparar` borra los volúmenes (RNF-07.120.3). El proyecto `m2-entrega` quedó bajado y sin contenedores.
 - **Para mirar con atención:** la prueba recorre todo en orden y en un solo `it`. Si falla un paso, los siguientes no corren, pero el mensaje dice qué operación falló (por ejemplo, «crearBloqueo», «levantarBloqueo» o «crearCliente de cliente2»).
+
+### T4 — Capturas y medición de la app en modo real · commit `120/T4`
+- **Qué cambió:**
+  - El proyecto `capturas` de `vitest.config.ts` y el script `npm run panel:capturas`, con el entorno `m2-capturas` (38283/38280/38282, `pruebas/capturas/entorno.ts`). `global.ts` borra `panel/dist/capturas/` antes de levantar, así `revision.json` describe solo esa corrida.
+  - `pruebas/capturas/capturar.ts:capturar(pagina, pantalla, origen)`:
+    - corre `sinSecretos` y, en 4 anchos × 2 temas (con `data-tema`, como `medirEnAnchosYTemas`), espera dos cuadros y el fin de las animaciones;
+    - guarda `<pantalla>-<ancho>-<tema>.png` de página completa, sin animaciones ni cursor;
+    - suma a `revision.json` `desborde`, `controlesChicos`, `axeGraves` (serias o críticas, sin contraste) y `axeContraste` (cualquier impacto).
+
+    `reportarRevision` escribe el resumen en `resumen.txt` y en la consola, porque Vitest no muestra la consola de una prueba que pasa.
+  - `pruebas/capturas/app.test.ts`:
+    - Prepara los datos con la sesión real, por la API del panel: un `fetch` desde la página, con la cookie y el Origin del panel, y una `Idempotency-Key` nueva en las altas.
+      - `cliente1` tiene nombre y apellido de 100 caracteres, una dirección con alias de 50 y texto de 255, otra corta, todas las preferencias con observaciones de 255, y la calificación de su viaje completado con comentario de 500.
+      - `operador1` bloquea a `cliente1` con un motivo de 500.
+    - Captura las 11 pantallas de la Lógica del plan: ingresar, completar perfil (`cliente2`), inicio, perfil, direcciones, preferencias, historial, calificar (el completado de `cliente2`), calificaciones, estado de cuenta y operador (con `cliente1` consultado).
+- **Por qué así:**
+  - Las longitudes máximas son las de `logica/` y las de las pruebas de la 119 (`Bartolomeo`/`Montenegro` × 10): la revisión ve los textos más largos que M2 acepta, sin inventar otros.
+  - Un hallazgo de medición no hace fallar la corrida (RNF-15.120.2). T6 decide qué es material. `sinSecretos` sí la hace fallar (RNF-19.120.1).
+  - `copiarJuego()` también está en `capturar.ts`, pero solo copia una corrida completa (las 120 de T5). Con las 88 de T4 deja `docs/capturas/` como estaba, y lo avisa.
+- **Cómo se conecta:**
+  - Usa `ingresar` de `front-keycloak` (T1), `sinSecretos` de `entrega/vigia.ts` (T2) y las medidas de `pruebas/panel/ayudas/navegador.ts`.
+  - Como el perfil de `cliente1` se crea por la API, la página se recarga antes de recorrer sus pantallas para que la puerta del primer perfil lo vea. Eso depende de la corrección de T2.
+- **Tests:** `npm run panel:capturas` en verde el 2026-11-30, sobre `68334ab` más esta tarea:
+  - 1 prueba, 85 s, 88 PNG en `panel/dist/capturas/`;
+  - `resumen.txt`: «88 capturas, 0 con algún hallazgo de medición»;
+  - el proyecto `m2-capturas` quedó bajado y sin contenedores.
+
+  `consistencia.test.ts` suma el octavo proyecto y el script.
+- **Para mirar con atención (para T6):**
+  - En las capturas de página completa, la barra fija del último pedido («GET /api/v1/… 200 · Ver pedidos») queda a la altura de la ventana y tapa una franja del contenido. Es un efecto de la captura de página completa: en la pantalla real, la barra queda abajo y el contenido se desplaza detrás.
+  - El nombre de 100 caracteres se recorta con «…» en el encabezado y en «Cliente consultado». La spec 155 lo decidió así (RF-2.6.155.1, el texto completo queda para los lectores de pantalla) y el diálogo de bloqueo lo muestra entero.

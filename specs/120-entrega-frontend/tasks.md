@@ -36,7 +36,7 @@ Notas:
 
 ## Capturas y revisión
 
-- [ ] **T4. Capturas y medición de la app en modo real.** RNF-15.120.1, RNF-15.120.2, RNF-19.120.1
+- [x] **T4. Capturas y medición de la app en modo real.** RNF-15.120.1, RNF-15.120.2, RNF-19.120.1
   - Hecho cuando: el proyecto `capturas` y el script `panel:capturas` existen, con el entorno `m2-capturas` (38283/38280/38282).
     - `pruebas/capturas/capturar.ts` saca en 360, 768, 1280 y 1440 px, en claro y oscuro, una captura de página completa por pantalla en `panel/dist/capturas/`, y suma a `revision.json` el desborde, los controles chicos y las violaciones de axe (graves y de contraste) de cada una.
     - `sinSecretos` hace fallar la corrida; un hallazgo de medición no.
