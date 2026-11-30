@@ -66,7 +66,14 @@ export async function capturar(pagina: Page, pantalla: string, origen: string): 
       await pagina.setViewportSize({ width: ancho, height: 800 });
       await asentar(pagina);
       const archivo = nombreDeArchivo(pantalla, ancho, tema);
-      await pagina.screenshot({ path: join(DIRECTORIO_CAPTURAS, archivo), fullPage: true, animations: 'disabled', caret: 'hide' });
+      // La ventana crece hasta el alto de la página y la captura es de la ventana, no de página completa: así lo fijo (la barra del
+      // último pedido) queda al pie, como lo ve quien llegó al final, y no tapa una franja del contenido (spec 120, T6).
+      const alto = await pagina.evaluate(() => document.documentElement.scrollHeight);
+      await pagina.setViewportSize({ width: ancho, height: Math.max(800, alto) });
+      await asentar(pagina);
+      await pagina.screenshot({ path: join(DIRECTORIO_CAPTURAS, archivo), animations: 'disabled', caret: 'hide' });
+      await pagina.setViewportSize({ width: ancho, height: 800 });
+      await asentar(pagina);
       const axe = await violacionesAxe(pagina);
       entradas.push({
         pantalla, ancho, tema, archivo,

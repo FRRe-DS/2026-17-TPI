@@ -46,7 +46,7 @@ Notas:
     - `copiarJuego()` deja en `docs/capturas/` los 60 PNG de 360 y 1280 px en los dos temas.
     - Una segunda corrida de `npm run panel:capturas` reemplaza los mismos 60 nombres sin sumar archivos.
     - La guía lista las 15 pantallas con la cantidad.
-- [ ] **T6. Revisión por pantalla y hallazgos materiales.** RNF-15.120.2, RNF-15.120.3
+- [x] **T6. Revisión por pantalla y hallazgos materiales.** RNF-15.120.2, RNF-15.120.3
   - Hecho cuando: la guía tiene la tabla de 15 pantallas con teclado y foco, axe, contraste, textos máximos, estados, hallazgos y destino, y cada celda nombra su fuente: `revision.json`, la prueba y el caso que lo cubre, o «a mano».
     - Cada hallazgo material de la lista de RNF-15.120.3 tiene una prueba que falló antes del arreglo, su arreglo y la prueba en verde.
     - Los demás quedan como «issue a abrir», con una línea cada uno.

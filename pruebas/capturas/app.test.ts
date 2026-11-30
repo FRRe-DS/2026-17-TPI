@@ -8,7 +8,7 @@ import { LARGO_MAXIMO_ALIAS, LARGO_MAXIMO_TEXTO } from '../../panel/cliente/src/
 import { CANALES, LARGO_MAXIMO_OBSERVACIONES, NECESIDADES_DE_ACCESIBILIDAD, TIPOS_DE_VEHICULO } from '../../panel/cliente/src/logica/preferencias.js';
 import { USUARIOS_DE_EJEMPLO } from '../ayudas/realm.js';
 import { ingresar } from '../front-keycloak/navegador.js';
-import { esperarPantalla } from '../panel/ayudas/navegador.js';
+import { esperarPantalla, recorrerConTeclado } from '../panel/ayudas/navegador.js';
 import { capturar, reportarRevision, type Entrada } from './capturar.js';
 import { ENTORNO } from './entorno.js';
 
@@ -77,6 +77,9 @@ it('captura y mide las 11 pantallas de la app y del operador en modo real: 88 ca
   await cliente2.getByRole('heading', { level: 1, name: 'Completar perfil' }).waitFor();
   await esperarPantalla(cliente2);
   entradas.push(...(await capturar(cliente2, 'completar-perfil', ORIGEN)));
+  // El primer perfil es la única pantalla que ninguna prueba recorre con el teclado (spec 120, T6): Tab llega a cada control y el
+  // foco se ve, como en `base.test.ts` para las demás.
+  expect(await recorrerConTeclado(cliente2), 'completar perfil: teclado').toEqual({ sinAlcanzar: [], sinFocoVisible: [] });
   await api(cliente2, 'crearCliente de cliente2', 'POST', '/api/v1/clientes', cuerpoDeAlta(CLIENTE_DE_EJEMPLO));
 
   // cliente1 con los valores de longitud máxima: perfil, dos direcciones, preferencias y la calificación de su viaje completado.

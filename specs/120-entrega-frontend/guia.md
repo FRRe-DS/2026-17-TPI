@@ -142,3 +142,48 @@ Se escribe al validar (`120/V`).
 - **Para mirar con atención:**
   - Los PNG cambian un poco de una corrida a otra, por las fechas y los identificadores que muestra la pantalla. El juego es evidencia, no una referencia para comparar píxel a píxel.
   - Se agrega con `git add docs/capturas`, nunca `git add docs`.
+
+### T6 — Revisión por pantalla y hallazgos materiales · commit `120/T6`
+- **Qué cambió:**
+  - `pruebas/capturas/capturar.ts`: cada captura agranda la ventana hasta el alto de la página y saca la ventana, no la página completa. Así la barra fija del último pedido queda al pie, como la ve quien llegó al final, y deja de tapar una franja del contenido, que justo podía esconder un texto cortado.
+  - `pruebas/capturas/app.test.ts`: Completar perfil, la única pantalla que ninguna prueba recorría con el teclado, pasa por `recorrerConTeclado`. Pasó: todos los controles alcanzados y con foco visible.
+  - `docs/capturas/`: el juego, regenerado con la captura nueva.
+- **Fuentes de la tabla:**
+  - `revision.json` es la corrida de `npm run panel:capturas` de esta tarea: 120 entradas, sin desborde, sin controles de menos de 44 px, sin violaciones serias o críticas de axe y sin violaciones de contraste.
+  - «base» es `pruebas/panel/navegador/base.test.ts`, el caso «$nombre: sin desborde, controles de 44 px, teclado y axe» con `recorrerConTeclado`.
+  - «estados» es `pruebas/panel/navegador/estados.test.ts`, con el nombre del caso.
+  - «a mano» es lo que revisé en las capturas de 360 y 1280 px.
+
+| Pantalla | Teclado y foco | Axe | Contraste | Textos máximos | Estados | Hallazgos | Destino |
+|---|---|---|---|---|---|---|---|
+| Ingresar | base «ingresar» (desarrollo). Modo real: `front-keycloak/sesion.test.ts`, foco en «Iniciar sesión con Keycloak» y Enter | `revision.json`: 0 en 8 | `revision.json`: 0 en 8 | estados «ingresar con nombre recordado de 100 caracteres» | estados «ingresar: error y recuperación sin duplicar». Real: `sesion.test.ts`, el cierre confirmado en Keycloak | — | — |
+| Completar perfil | `capturas/app.test.ts`, `recorrerConTeclado` (nuevo en T6) | 0 en 8 | 0 en 8 | Formulario vacío. Los máximos de los campos, en estados «los campos con el valor máximo en #/perfil» | estados «con M2 detenido, «Reintentar» crea al cliente una sola vez y entra a Inicio». `integracion/primer-perfil.test.ts` «dos pestañas crean un solo perfil y recuperan 409». La guardia, en `completar` de `front-keycloak/navegador.ts` | — | — |
+| Inicio | base «inicio» | 0 en 8 | 0 en 8 | A mano: el nombre de 100 caracteres se recorta con «…» en el saludo, como decidió la 119 (`inicio.test.ts` «… un nombre de 100 caracteres, que el título recorta y se lee entero») | `inicio.test.ts`: «con M6 caído solo los viajes avisan…» y «si el estado de cuenta no llega, solo la franja muestra el error…» | — | — |
+| Mi perfil | base «perfil» | 0 en 8 | 0 en 8 | A mano: 100 + 100 caracteres en los campos, enteros al desplazarse. estados «los campos con el valor máximo en #/perfil» | estados «al cargar cada pantalla: perfil» y los tres de «perfil: espera, confirmación, cancelación, error y recuperación». `guardia.test.ts` | — | — |
+| Direcciones | base «direcciones» y «direcciones/{direccionId}» | 0 en 8 | 0 en 8 | A mano: alias de 50 y texto de 255, enteros a 360 px. estados «direcciones con dirección de 255 caracteres» | estados «direcciones: confirmación, cancelación y rechazo» (4 casos) y «al cargar…» | — | — |
+| Preferencias | base «preferencias» | 0 en 8 | 0 en 8 | A mano: las nueve opciones marcadas y observaciones de 255 en el área de texto, con su contador | estados «guardar: «Guardando…» deshabilitado y después «Preferencias guardadas.»» y «al cargar…» | — | — |
+| Historial | base «historial» | 0 en 8 | 0 en 8 | Sin textos libres: identificadores de viaje, que hacen salto de línea | estados «al cargar…: historial». `integracion/pantalla-historial.test.ts` «M2 responde 503 con los segundos de Retry-After…» | — | — |
+| Calificar | base «calificar/{viajeId}» | 0 en 8 | 0 en 8 | Formulario vacío. El comentario de 500 se ve en Calificaciones | estados «calificar: rechazo, doble clic, error y recuperación» (4 casos) | — | — |
+| Calificaciones | base «calificaciones» y «calificaciones/{calificacionId}» | 0 en 8 | 0 en 8 | A mano: comentario de 500, entero a 360 px. estados «calificaciones con comentario de 500 caracteres» | estados «al cargar…: calificaciones» y «…/{calificacionId}» | — | — |
+| Estado de cuenta | base «estado-cuenta» | 0 en 8 | 0 en 8 | A mano: motivo de 500, entero a 360 px. estados «estado-cuenta con motivo de 500 caracteres» | estados «al cargar…: estado-cuenta». `composicion-cuenta.test.ts` | — | — |
+| Operador | base «operador». Foco de los diálogos en `navegador/operador.test.ts` (8 casos) y `front-keycloak/operador.test.ts` | 0 en 8 | 0 en 8 | A mano: nombre de 100 + 100 recortado en «Cliente consultado» y entero en el diálogo (decisión de la 155), y motivos de 500 enteros. `operador.test.ts` «el diálogo muestra el nombre completo…» | `navegador/operador.test.ts` (alta incierta, 4xx, 400 y 409 al levantar, guardia) | — | — |
+| Otro módulo | base «otro-modulo» | 0 en 8 | 0 en 8 | Motivo corto (el de `prepararCliente`). El de 500 se ve en Estado de cuenta, con la misma `FichaDeCuenta` | estados «al cargar…: otro-modulo». `integracion/pantalla-otro-modulo.test.ts` (404 y 403) | — | — |
+| Detalle técnico | base «detalle-tecnico» | 0 en 8 | 0 en 8 | Sin textos del cliente | `integracion/pantalla-detalle-tecnico.test.ts` (rechazo con su código, sin JWT) | Una animación finita no termina en oscuro a 768 px (T5) | Issue a abrir |
+| M6 simulado | base «m6-simulado» | 0 en 8 | 0 en 8 | Sin textos del cliente | `integracion/pantalla-m6-simulado.test.ts` (normal, lento y caído, y vuelta a normal) | — | — |
+| Demostración | base «demostracion». `demostracion.test.ts` «llega a «Ejecutar todo», lo acciona con Enter…» | 0 en 8 | 0 en 8 | Sin textos del cliente | `demostracion.test.ts` (doble clic, deshabilitados con su motivo, apagar y encender) | — | — |
+
+- **Hallazgos:**
+  - **Material, corregido en T2 con su prueba:** en el modo real, recargar o abrir una dirección perdía la pantalla y llevaba a Inicio. Rompía RNF-12.155.1 y el paso de recarga del recorrido. Lo cubren `rutas.test.ts` («mientras se consulta la sesión no redirige») y `recorrido.test.ts`, que recarga Mi perfil, Preferencias y Estado de cuenta.
+  - **Issue a abrir:** en Detalle técnico, en oscuro a 768 px, queda una animación finita cuyo `finished` no llega nunca. No se ve en pantalla, pero dejaba colgada la espera de las capturas. Hay que ver si es una transición del menú que queda pausada.
+  - **Issue a abrir:** si el inicio de sesión real queda en «no disponible», la pantalla pedida se pierde. Redirige a `#/ingresar` y, al reintentar, va a Inicio. No rompe ningún requisito.
+  - **Ninguno de esta lista, sin destino:**
+    - El nombre largo recortado en el encabezado, el saludo y «Cliente consultado» lo decidieron las specs 119 y 155, y se lee entero en Mi perfil y en el diálogo.
+    - El formato `mm/dd/yyyy` de los campos de fecha lo pone Chrome, no el panel.
+    - La barra que tapaba contenido era de la captura de página completa, y se corrigió en las pruebas.
+- **Por qué así:** los hallazgos se clasificaron con la lista de RNF-15.120.3. Fuera del de T2, ninguno es material: no hay violaciones de axe ni de contraste, no hay desborde, no hay controles chicos, ningún texto queda sin forma de leerlo entero y todos los recorridos se completan. Los dos «issue a abrir» se abren al final, con el acuerdo del responsable.
+- **Tests (puertas de T6, el 2026-11-30):**
+  - `npm run panel:capturas`: 2 archivos, 2 pruebas, 112 s, «120 capturas, 0 con algún hallazgo de medición», 60 copiadas.
+  - `npm run panel:navegador`: 12 archivos, 322 pruebas, 161 s.
+  - `npm run front:keycloak`: 4 archivos, 7 pruebas, 167 s.
+
+  Todas corrieron sobre `f0c4d9e` más esta tarea, y los tres entornos quedaron bajados.
