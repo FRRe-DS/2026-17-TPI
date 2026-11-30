@@ -20,7 +20,7 @@ Todo el trabajo es en el cliente del panel (`panel/cliente/src/`), sus pruebas (
 | `logica/bloqueo-nuevo.ts` (nuevo, puro) | El controlador del alta, sin React, como `crearConfirmacion`. Tiene las fases, la clave y el pedido a M2 (ver Lógica). Lo usan `NuevoBloqueo` y la prueba de integración | RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RF-2.6.83.2 |
 | `hooks/usar-bloqueo-nuevo.ts` (nuevo) | Conecta el controlador con React (`useSyncExternalStore`) y con `usarClaveDeIdempotencia`, que descarta la clave al desmontar | RF-2.6.155.9 |
 | `componentes/identidad-del-cliente.tsx` + CSS (nuevo) | Presentación estática: nombre y apellido recortados con «…» por CSS (el texto completo queda en el DOM para los lectores), o el UUID con el error y «Reintentar» | RF-2.6.155.1, RF-2.6.155.2, RNF-19.155.1 |
-| `pantallas/operador.tsx` + CSS | `BloqueosDelCliente` suma la carga de `obtenerCliente` y la `IdentidadDelCliente` arriba de `FichaDeCuenta`. `NuevoBloqueo` usa `usarBloqueoNuevo` y `DialogoConfirmar`. El levantamiento pasa de la fila a un `DialogoConfirmar` con campo. Los dos se registran en la guardia de la 119. Los títulos «Bloquear al cliente» y «Historial de bloqueos» llevan `tabIndex={-1}`. La función `sePuedeReintentar` de la línea 36 se elimina en T7, cuando el levantamiento pasa a `trasFalloDeLevantamiento` | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.13, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5 |
+| `pantallas/operador.tsx` + CSS | `BloqueosDelCliente` suma la carga de `obtenerCliente` y la `IdentidadDelCliente` arriba de `FichaDeCuenta`. `Operador` pasa la búsqueda de un UUID distinto por `guardia.salir`. `NuevoBloqueo` usa `usarBloqueoNuevo` y `DialogoConfirmar`. El levantamiento pasa de la fila a un `DialogoConfirmar` con campo. Los dos se registran en la guardia de la 119. Los títulos «Bloquear al cliente» y «Historial de bloqueos» llevan `tabIndex={-1}`. La función `sePuedeReintentar` de la línea 36 se elimina en T7, cuando el levantamiento pasa a `trasFalloDeLevantamiento` | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.13, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5, RNF-15.155.6 |
 | `componentes/dialogo-confirmar.tsx` | Cuatro props opcionales, sin cambios para quien no las pasa: `campo` (un control dentro del diálogo, fuera de `aria-describedby`, que recibe el foco al abrir en lugar de «Cancelar»), `mensajeDelError` (el texto que se pasa a `ErrorDeM2`), `textoEsperando` (lo que dice el botón mientras espera; hoy «Enviando…» para todos, y el operador pasa «Bloqueando…» y «Levantando…», como sus botones de hoy) y `trasElError(error)`, que devuelve `'reintentar'` (como hoy: el botón pasa a «Reintentar»), `'corregir'` (el botón conserva su verbo para volver a enviar lo corregido) o `'cancelar'` (queda solo «Cancelar», que recibe el foco: RNF-15.155.4). Por defecto es `'reintentar'`. El resumen ya hace salto de línea (`overflow-wrap: anywhere` en `.mensaje`) | RF-2.6.155.4, RF-2.6.155.6, RF-2.6.155.7, RF-2.6.155.8, RF-2.6.155.10, RNF-15.155.4 |
 | `componentes/formulario.tsx` | `Campo` acepta `deshabilitado` (opcional, falso por defecto). `Formulario` acepta `refDelTitulo` (opcional): si se pasa, su `<h2>` lleva `tabIndex={-1}` y ese ref, para ser el último destino del foco de «Bloquear al cliente»; sin la prop se dibuja igual que hoy | RF-2.6.155.9, RNF-15.155.5 |
 | `pantallas/otro-modulo.tsx`, `detalle-tecnico.tsx`, `m6-simulado.tsx`, `demostracion.tsx` + CSS | No cambia lo que hacen. Solo se ajusta el CSS si hace falta para el contraste o los 44 px dentro del espacio de evaluación | RNF-15.155.3, RNF-07.155.1 |
@@ -117,7 +117,7 @@ Si un levantamiento sin respuesta se aplicó y el reintento recibe `409` «ya es
 - `NuevoBloqueo` llama a `usarGuardia(campos distintos de BLOQUEO_NUEVO)`.
 - El diálogo de levantamiento llama a `usarGuardia(motivo no vacío)` mientras está abierto (RNF-15.155.1, RNF-15.119.4).
 - Con un diálogo modal abierto, el menú queda inerte. «Atrás» sí pasa por la guardia, y su diálogo se apila arriba.
-- Consultar otro UUID no es una navegación y no pasa por la guardia, como hoy.
+- Consultar un UUID distinto del `clienteId` actual pasa por `guardia.salir(() => setClienteId(nuevoId))`: si hay cambios sin guardar o campos trabados en `incierto`, abre el diálogo de la guardia; si cancela, conserva el cliente actual, lo escrito y la clave; si confirma, cambia `clienteId` y desmonta `BloqueosDelCliente`. Buscar el mismo `clienteId` no pasa por la guardia porque no desmonta el formulario (RNF-15.155.6).
 
 ### Espacio de evaluación
 ```
@@ -201,6 +201,7 @@ Ninguna nueva. Todo pedido va a M2 por el proxy del panel, con el tiempo máximo
     - una fecha que vence con el diálogo abierto: al confirmar, el foco va al campo con error;
     - al levantar, un `400` que deja corregir el motivo; un `409` que recarga, deja solo «Cancelar» y lleva el foco a «Historial de bloqueos»; y el foco ahí después de un éxito;
     - con un motivo escrito, un enlace del menú pide confirmación; con el diálogo de levantar abierto, la pide «Atrás»;
+    - con un motivo escrito o en fase `incierto`, buscar otro UUID pide confirmación con la guardia (cancelar conserva cliente y escrito/clave; confirmar carga el otro cliente), mientras que buscar el mismo UUID no pregunta (RNF-15.155.6);
     - el encabezado no muestra el nombre del cliente consultado.
   - `menu-tema.test.ts` suma el menú del teléfono y el selector de tema en el espacio de evaluación.
 - **Modo real** (`pruebas/front-keycloak/`):
@@ -229,6 +230,7 @@ Ninguna nueva. Todo pedido va a M2 por el proxy del panel, con el tiempo máximo
 | RNF-07.155.1 | Las pruebas de arriba; `rediseno.test.ts` en cuatro anchos y dos temas; pruebas de la 072 y la 083 reescritas |
 | RNF-12.155.1 | `menu.ts`, `menu-lateral.tsx`; `permisos-reales.ts` de hoy; `espacio-evaluacion.test.ts` y modo real |
 | RNF-15.155.1 | Composición de la 119 en `operador.tsx`, `usarGuardia`; navegador |
+| RNF-15.155.6 | `guardia.salir` al cambiar de `clienteId` en `Operador` (`operador.tsx`); `operador.test.ts` |
 | RNF-15.155.2 | `menu.ts`, `menu-lateral.tsx`, tokens `--evaluacion-*`; `espacio-evaluacion.test.ts` |
 | RNF-15.155.3 | Misma barra con menú del teléfono y selector de tema; `contraste.test.ts` y navegador |
 | RNF-15.155.4 | `DialogoConfirmar` (`campo`, foco al abrir, sin cancelar mientras espera, foco a «Cancelar» con `'cancelar'`); navegador |
