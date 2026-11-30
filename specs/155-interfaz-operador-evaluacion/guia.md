@@ -287,3 +287,18 @@ Se escribe al validar (T10).
   - `npm run front:keycloak` (6: uno más que en T7), `npm test` (6323), lint, build y spec-check en verde. `panel:navegador` no se volvió a correr: el panel no cambió desde T8 (321).
 - Para mirar con atención:
   - En el modo real, el motivo de un bloqueo vigente aparece en la ficha y en el historial: cualquier búsqueda por texto tiene que acotarse a una región.
+
+### T10 — Documentación y cierre · commit `155/T10`
+- Qué cambió:
+  - `panel/DESIGN.md`:
+    - el encabezado del archivo suma los siete `evaluacion*` (valores del claro) y los componentes `menu-evaluacion-elemento` y `menu-evaluacion-elemento-actual`;
+    - «Overview» deja de decir que la composición del operador y la evaluación queda para #155 y describe lo que hay;
+    - «Colors» suma los `--evaluacion-*` con sus valores en claro y oscuro, su papel y cómo `.evaluacion` los mapea sobre los `--lateral-*`;
+    - «Layout» suma la identidad del cliente (hasta 48rem);
+    - «Components» suma «Identidad del cliente» (recorte con «…», solo nombre y apellido, carga y falla) y «Diálogos de confirmación»: los dos diálogos, los errores, la fase incierta con los campos deshabilitados y el aviso, el orden del foco al cerrar y la guardia de cambios sin guardar;
+    - «Navigation» suma el espacio de evaluación (acceso, etiqueta, herramientas por rol, «Volver a la app») y el modo real.
+  - `panel/PRODUCT.md`: «Capabilities and Constraints» suma la separación entre la app y la evaluación, en desarrollo y en modo real, y lo que ve el operador. El principio 4 suma el espacio propio de la evaluación.
+- Por qué así:
+  - Los valores salen de `estilos/variables.css`, que sigue siendo la fuente normativa; cada afirmación sobre los componentes se comprobó contra el código (por ejemplo, la variante `peligro` y el orden de los botones de `dialogo-confirmar.tsx`).
+- Cómo se conecta: cierra RNF-20.155.1. RNF-02.155.1: `git diff origin/main --stat` no toca `contrato/`, `src/`, `migraciones/` ni `package.json`.
+- Tests: sin código nuevo. `npm test` (6323), `npm run panel:navegador` (321), `npm run front:keycloak` (6), lint, build y spec-check en verde; `git diff origin/main --name-only -- contrato src migraciones package.json` vacío.

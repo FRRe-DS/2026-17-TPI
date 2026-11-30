@@ -22,6 +22,13 @@ colors:
   lateral-regla: "#7a3646"
   lateral-activo: "#f2d4cc"
   lateral-activo-texto: "#3d0f1b"
+  evaluacion: "#2d3035"
+  evaluacion-hover: "#3a3e44"
+  evaluacion-texto: "#f2f3f4"
+  evaluacion-suave: "#c3c7cc"
+  evaluacion-regla: "#4a4f57"
+  evaluacion-activo: "#dde0e4"
+  evaluacion-activo-texto: "#1e2126"
   franja: "#1c0f12"
   franja-texto: "#ecdcd8"
   franja-metodo: "#f5b3c0"
@@ -132,6 +139,15 @@ components:
   menu-elemento-actual:
     backgroundColor: "{colors.lateral-activo}"
     textColor: "{colors.lateral-activo-texto}"
+  menu-evaluacion-elemento:
+    backgroundColor: "{colors.evaluacion}"
+    textColor: "{colors.evaluacion-texto}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "44px"
+  menu-evaluacion-elemento-actual:
+    backgroundColor: "{colors.evaluacion-activo}"
+    textColor: "{colors.evaluacion-activo-texto}"
   hoja:
     backgroundColor: "{colors.hoja}"
     textColor: "{colors.tinta}"
@@ -160,7 +176,7 @@ El panel es una herramienta de una app de movilidad: hojas casi blancas donde se
 
 Es una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos, no en decoración: el acento solo en lo que se toca o lo que está elegido, las etiquetas de lo simulado, los números tabulares.
 
-El cliente entra a Inicio, que lo saluda y resume su cuenta. Las pantallas de operador y evaluación toman los mismos colores y conservan su composición, que rehace #155.
+El cliente entra a Inicio, que lo saluda y resume su cuenta. El operador trabaja con la misma barra bordó y las mismas hojas (spec 155): la identidad del cliente consultado arriba de su ficha, y cada bloqueo o levantamiento pasa por un diálogo de confirmación. Las herramientas de evaluación viven aparte, en un espacio con la misma barra en gris grafito, para que nunca se confundan con la app.
 
 **Antecedente: «Verde ciudad».** Hasta la spec 119, el panel tenía neutros con un tinte verde muy leve, un menú lateral claro y un acento verde azulado. Lautaro eligió ese estilo el 2026-10-28 entre cinco opciones (índigo, grafito, verde ciudad, azul tránsito y arena), y a su vez había reemplazado al «formulario con folio» en papel marrón. La spec 119 lo reemplaza por bordó y marfil.
 
@@ -190,6 +206,13 @@ Neutros marfil con un tinte cálido, un acento bordó y la barra lateral en bord
 - **Borde de campo** (#8c7a74; oscuro #8d7a76): contorno de los campos, 3:1 contra el campo.
 - **Lateral** (#5c1a2b; oscuro #2a0f17) con **texto lateral** (#fbf3ec; oscuro #f6e7e3), **lateral suave** (#e3c9c4; oscuro #cbb0b2) para los títulos de grupo, **lateral hover** (#6d2337; oscuro #3d1823) y **regla lateral** (#7a3646; oscuro #4a2230).
 - **Lateral activo** (#f2d4cc; oscuro #5c2333) con **texto lateral activo** (#3d0f1b; oscuro #fbe9e6): la pastilla de la sección actual del menú.
+- **Evaluación** (spec 155): la barra del espacio de evaluación en gris grafito, con los mismos papeles que los `--lateral-*`. `.evaluacion` de `menu-lateral.module.css` redefine cada `--lateral-*` con su `--evaluacion-*`, así que la barra no tiene reglas propias:
+  - **evaluación** (#2d3035; oscuro #18191c), el fondo;
+  - **texto de evaluación** (#f2f3f4; oscuro #ecedef);
+  - **evaluación suave** (#c3c7cc; oscuro #b1b5bb), para la etiqueta «Evaluación» y los títulos de grupo;
+  - **evaluación hover** (#3a3e44; oscuro #25272b) y **regla de evaluación** (#4a4f57; oscuro #33363c);
+  - **evaluación activo** (#dde0e4; oscuro #3d4148) con **texto de evaluación activo** (#1e2126; oscuro #f3f4f6), la pastilla de la herramienta actual.
+  Todos con 4,5:1 como texto, en claro y en oscuro, en `contraste.test.ts`.
 - **Franja** (#1c0f12; oscuro #0e0807) con su propio texto (#ecdcd8), método (#f5b3c0; oscuro #f0a7b4), código bueno (#86e0a8), código malo (#fca5a5) y pista de la barra (#35211f; oscuro #2a1d1c).
 
 ### Estados
@@ -227,7 +250,7 @@ Una sola grilla de 8 px (4 px para lo muy apretado): `e-1` a `e-6`. Controles de
 - **Desde 960 px:** dos columnas, menú lateral fijo de 248 px a toda la altura (con «TPI 2026 · Grupo 17» al pie) y, a la derecha, encabezado fijo arriba (banda de prueba de 36 px y fila de la sesión de 64 px, translúcida), pantalla y franja técnica de 56 px pegada al pie. Márgenes de la pantalla de 40 px.
 - **De 600 a 959 px:** una columna, márgenes de 32 px; el menú pasa arriba como barra con el botón «Menú».
 - **Menos de 600 px:** márgenes de 16 px; el texto de la banda de prueba ocupa dos líneas, el identificador se corta con puntos suspensivos y la franja se acorta.
-- Las fichas de pocos datos no se estiran: el estado de cuenta hasta 48rem, la consulta de otro módulo hasta 48rem y el operador hasta 56rem. Las listas y los formularios de varios campos llegan hasta 72rem.
+- Las fichas de pocos datos no se estiran: el estado de cuenta hasta 48rem, la consulta de otro módulo hasta 48rem, la identidad del cliente consultado hasta 48rem y el operador hasta 56rem. Las listas y los formularios de varios campos llegan hasta 72rem.
 - `scroll-padding-bottom` deja libre la franja: lo que recibe el foco nunca queda debajo de ella.
 
 ## Elevation & Depth
@@ -265,6 +288,21 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 ### Bloqueo vigente
 - **Style:** caja con fondo `mal-fondo` y borde rojo al 30 %, sin franja lateral gruesa: motivo en negrita, vigencia y quién lo registró debajo.
 
+### Identidad del cliente (operador)
+- **Style:** arriba de la ficha del cliente consultado (spec 155), hasta 48rem: la etiqueta «Cliente consultado» en mayúsculas chicas, en tinta suave, y debajo nombre y apellido en el tamaño de sección (`--t-seccion`, 700).
+- **Nombre largo:** una sola línea, recortada con «…» por CSS (`white-space: nowrap`, `text-overflow: ellipsis`). El texto completo queda en el DOM para los lectores de pantalla. Con 100 + 100 caracteres no desborda a 360 px.
+- **Solo nombre y apellido:** nada de teléfono, fecha de nacimiento ni otros datos personales. El encabezado sigue mostrando al operador, no al cliente.
+- **Mientras carga:** «Cargando…» con el alto del nombre, para que la ficha no salte. **Si falla:** el UUID en monoespaciada en lugar del nombre, el error de M2 y «Reintentar»; la ficha y los bloqueos se siguen operando.
+
+### Diálogos de confirmación (operador)
+Bloquear y levantar pasan por un diálogo modal (`DialogoConfirmar`, un `<dialog>` nativo): hoja con `sombra-flotante`, ancho de hasta 28rem que nunca pasa del ancho de la ventana, velo con desenfoque de 2 px, y entrada desde `scale(0.96)` con un leve desplazamiento. Los botones son de 44 px: «Cancelar» de contorno a la izquierda y la acción de peligro a la derecha, separadas. Escape equivale a «Cancelar».
+- **Confirmar el bloqueo:** un resumen en filas (etiqueta en mayúsculas chicas y valor en 600) con el nombre y el apellido **completos**, con salto de línea y sin recortar (el diálogo existe para confirmar que es la persona correcta), el motivo y el fin o «Hasta que se levante». El foco entra en «Cancelar». Mientras espera, «Bloqueando…» y los dos botones deshabilitados.
+- **Levantar el bloqueo:** el motivo del bloqueo y el campo «Motivo del levantamiento», que recibe el foco al abrir. Un motivo vacío se marca junto al campo, sin pedir nada. Mientras espera, «Levantando…». Cerrar descarta lo escrito.
+- **Errores:** el mensaje de M2 dentro del diálogo, con `role="alert"`. Lo que queda depende del error: «Reintentar» si M2 no respondió o falló, la acción de nuevo si se puede corregir (un `400` al levantar) y solo «Cancelar» cuando repetir no cambia nada.
+- **Fase incierta (bloquear):** si M2 no responde o la respuesta no se puede leer, el bloqueo pudo quedar guardado. Al cerrar el diálogo, el motivo, el fin y «Bloquear cliente» del formulario quedan **deshabilitados** (no se puede mandar otro cuerpo con la misma clave), aparece el aviso «El bloqueo pudo haberse registrado: reintentá con los mismos datos.» y un «Reintentar» que vuelve a abrir el diálogo con los mismos datos. Un éxito o un `4xx` distinto de `401` y `403` destraba los campos.
+- **Foco al cerrar:** va al primero que esté en pantalla y habilitado: el campo con error, el botón que abrió el diálogo, el «Reintentar» del formulario, «Bloquear cliente» y, por último, el título de la sección («Bloquear al cliente» o «Historial de bloqueos»), que lleva `tabIndex={-1}` y siempre lo acepta. Así el foco nunca queda en el cuerpo de la página, ni siquiera cuando la sesión vence y se deshabilitan los botones.
+- **Cambios sin guardar:** un motivo escrito en el formulario o en el diálogo de levantar arma el aviso de cambios sin guardar de la spec 119.
+
 ### Inputs / Fields
 - **Style:** fondo campo, borde `borde-campo` de 1 px, esquinas de 10 px, 44 px de alto y 16 px de letra (sin zoom en el teléfono). Al enfocar, borde del acento y un halo (`anillo`). Una columna en el teléfono y dos desde 600 px.
 - **Opciones (casillas y radios):** cajas de 44 px con borde `borde-campo`; la elegida, con borde y fondo del acento.
@@ -273,6 +311,12 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 ### Navigation
 - **Menú lateral:** la marca es solo texto, «M2» en el acento (800), una línea fina y «Clientes» (650); «TPI 2026 · Grupo 17» va al pie del menú. Grupos por rol con su título chico en mayúsculas; elementos de 44 px. El actual lleva `aria-current="page"` y es una pestaña blanca con el texto en el acento y una sombra mínima; el resto cambia solo de fondo al pasar el puntero.
 - **Teléfono:** barra con la marca y el botón «Menú»; el menú aparece con 200 ms de opacidad y 4 px de desplazamiento y empuja la pantalla.
+- **Espacio de evaluación** (spec 155, solo en el modo de desarrollo): una sola barra con dos variantes, según la pantalla. `data-espacio="app|evaluacion"` dice cuál se ve.
+  - **Acceso:** en la app, «Evaluación» al pie de la barra, sobre el selector de tema, con un ícono de cuatro cuadrados. Lleva a la primera herramienta del rol: no hay pantalla índice. No aparece sin sesión ni en el modo real.
+  - **Dentro:** la barra en grafito (`--evaluacion-*`), la etiqueta «Evaluación» en mayúsculas chicas debajo de la marca (en el teléfono, entre la marca y «Menú») y las herramientas del rol: Otro módulo (solo el SERVICIO), Detalle técnico, M6 simulado y Demostración.
+  - **Regreso:** «Volver a la app» al pie, con una flecha, lleva al inicio del rol. El SERVICIO no lo tiene, porque no tiene pantallas de app.
+  - El menú del teléfono, Escape, el foco y el selector de tema funcionan igual en las dos variantes.
+- **Modo real:** sin «Evaluación» ni herramientas en la barra. Otro módulo, M6 simulado y Demostración dan «Acceso no permitido»; Detalle técnico se abre solo por su dirección, sin enlace (spec 083).
 - **Saltar al contenido:** primer elemento del orden de foco, visible solo con teclado.
 
 ### Franja técnica

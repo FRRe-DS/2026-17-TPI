@@ -98,7 +98,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
     - que, si la sesión vence (`401` fabricado con `route.fulfill`) con el diálogo de bloqueo abierto, al cerrarlo el foco queda en el título «Bloquear al cliente» (RNF-15.155.5).
 
     `npm run front:keycloak` en verde.
-- [ ] **T10. Documentación y cierre.** RNF-20.155.1, RNF-02.155.1
+- [x] **T10. Documentación y cierre.** RNF-20.155.1, RNF-02.155.1
   - Hecho cuando: `panel/DESIGN.md` describe los tokens `--evaluacion-*`, la barra grafito con su acceso y su regreso, la identidad del cliente y los dos diálogos, incluida la fase en la que los campos quedan deshabilitados.
     - `panel/PRODUCT.md` describe la separación entre la app y la evaluación.
     - `git diff origin/main --stat` no toca `contrato/`, `src/`, `migraciones/` ni `package.json`.
