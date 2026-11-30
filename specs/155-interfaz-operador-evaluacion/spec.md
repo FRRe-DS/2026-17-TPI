@@ -1,6 +1,6 @@
 # Spec 155 — Interfaz rediseñada del operador y espacio de evaluación
 
-Estado: implementada
+Estado: aprobada
 Issue: #155
 Etapa: TP3
 Responsable: @sandobaitt
@@ -47,6 +47,7 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 - RNF-07.155.1: EL SISTEMA verifica esta spec con pruebas unitarias de su lógica, pruebas de integración de la pantalla del operador y del espacio de evaluación, y pruebas de navegador en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, sin desplazamiento horizontal, con controles de al menos 44 px y sin violaciones serias o críticas de axe en Operador, Detalle técnico, Otro módulo, M6 simulado y Demostración; las pruebas de las specs 071, 072, 083 y 119 siguen en verde, salvo las que comprueban el grupo «Herramientas» del menú, el formulario de levantar dentro de la fila o un bloqueo sin diálogo de confirmación (por ejemplo, `navegador/estados.test.ts` y `front-keycloak/sesion.test.ts`), que se reescriben con la regla nueva (plan, Pruebas).
 - RNF-12.155.1: MIENTRAS el panel funciona en modo real, EL SISTEMA no muestra el acceso «Evaluación» ni registra las rutas de Otro módulo, M6 simulado y Demostración, que siguen solo en el proceso de desarrollo (RNF-12.83.7 de la spec 083); Detalle técnico queda como lo dejó la spec 083: sin enlace en la barra lateral, se abre solo por su dirección.
 - RNF-15.155.1: EL SISTEMA aplica a la pantalla del operador la barra lateral bordó, el encabezado y los componentes de la spec 119, con el aviso de cambios sin guardar (RNF-15.119.4) en el formulario de bloqueo y en el diálogo de levantamiento.
+- RNF-15.155.6: SI el operador busca un UUID distinto del cliente consultado teniendo cambios sin guardar en el formulario de bloqueo (incluida la fase de RF-2.6.155.9), ENTONCES EL SISTEMA pide confirmación con el aviso de RNF-15.119.4 y, si cancela, conserva el cliente actual y lo escrito.
 - RNF-15.155.4: EL SISTEMA hace que los diálogos de bloqueo y levantamiento se usen con teclado como el de eliminar direcciones: el foco entra al diálogo, no se puede cancelar mientras espera la respuesta de M2 y, si un error quita o deshabilita el botón de confirmar, el foco pasa a «Cancelar».
 - RNF-15.155.5: CUANDO se cierra un diálogo de bloqueo o de levantamiento, EL SISTEMA lleva el foco al primero de estos destinos que esté en pantalla y habilitado: el campo con error, si la validación al confirmar falló; el botón que abrió el diálogo; el «Reintentar» del formulario, en la fase de RF-2.6.155.11; «Bloquear cliente», en el diálogo de bloqueo; y, por último, el título de la sección («Bloquear al cliente» o «Historial de bloqueos»), que siempre lo acepta, para que nunca quede en el cuerpo de la página.
 - RNF-15.155.2: MIENTRAS el panel funciona en modo de desarrollo, EL SISTEMA muestra al pie de la barra lateral un acceso «Evaluación» que abre un espacio con su propia barra lateral en gris grafito, la etiqueta «Evaluación», las herramientas que corresponden a la identidad simulada y un enlace «Volver a la app».
@@ -78,7 +79,8 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 - Identidad simulada CONDUCTOR: el espacio de evaluación muestra las herramientas generales (Detalle técnico, M6 simulado, Demostración), como hoy.
 - Se abre por URL una ruta de Otro módulo, M6 simulado o Demostración en modo real: «Acceso no permitido», como en la 083. Detalle técnico sí abre (RNF-12.155.1).
 - Sin sesión (Ingresar): no aparece «Evaluación».
-- Con los campos deshabilitados por RF-2.6.155.9, el operador consulta otro UUID: el formulario se desmonta y la clave se descarta sin pasar por la guardia, como hoy; el historial del cliente anterior muestra si el bloqueo quedó registrado.
+- Con los campos sin guardar o deshabilitados por RF-2.6.155.9, el operador busca un UUID distinto del consultado: el sistema pide confirmación con el aviso de RNF-15.119.4; si cancela, conserva el cliente actual, el formulario (incluida su `Idempotency-Key` pendiente) y el texto escrito en el buscador; si confirma, carga el nuevo cliente y descarta lo anterior (el historial del cliente anterior muestra si el bloqueo quedó registrado).
+- El operador busca el mismo UUID que ya está consultando con cambios sin guardar en el formulario de bloqueo: el formulario no se desmonta, así que no pide confirmación ni descarta lo escrito.
 - M2 rechaza un levantamiento con `400`: el diálogo muestra el error, conserva el motivo escrito y deja corregirlo y volver a confirmar.
 - El operador reabre el diálogo desde el «Reintentar» del formulario y el reintento termina (éxito, `4xx` distinto de `401` y `403`, o el `422` de clave reutilizada): ese «Reintentar» ya no existe, así que el foco va a «Bloquear cliente» (RNF-15.155.5).
 - Levantar recibe `404` o `409`: la lista se recarga y el «Levantar» que abrió el diálogo desaparece; al cerrar el diálogo, el foco va a «Historial de bloqueos» (RNF-15.155.5).
@@ -116,6 +118,7 @@ M2, su contrato y su base no cambian. Depende de la spec 119: usa su sistema vis
 - Un `401` o `403` en un reintento desde la fase de RF-2.6.155.11 no destraba los campos (RF-2.6.155.13). Delegado por Lautaro el 2026-11-29, tras la tercera revisión: M2 comprueba la autenticación antes que la idempotencia, así que ese rechazo no prueba que el primer intento no se haya guardado.
 - El foco al cerrar un diálogo sigue el orden de RNF-15.155.5, que termina en un título que siempre acepta el foco. Delegado por Lautaro el 2026-11-29, tras la tercera revisión: `<dialog>` devuelve el foco al elemento que lo abrió, y si ya no existe, el teclado queda en el cuerpo de la página.
 - Las reglas nuevas llevan `.155.`; RF-2.6.83.2 se conserva tal como lo dejó la división del PR #118.
+- Buscar otro UUID con cambios sin guardar en el formulario de bloqueo (observación 2 de #171) pasa por la guardia de RNF-15.119.4 (RNF-15.155.6), incluida la fase `incierto` de RF-2.6.155.9 para no descartar por accidente una `Idempotency-Key` pendiente de reintento; buscar el mismo UUID ya consultado no pregunta porque no desmonta el formulario. Alternativa descartada: dejar el cambio de cliente sin guardia o permitir descartar la clave en `incierto` sin confirmar.
 
 ## Dudas abiertas
 Ninguna.
