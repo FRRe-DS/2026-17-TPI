@@ -14,7 +14,7 @@ Notas:
 
 ## Entorno
 
-- [ ] **T1. Entorno real parametrizable.** RNF-07.120.3, RNF-07.120.4, RNF-19.120.1
+- [x] **T1. Entorno real parametrizable.** RNF-07.120.3, RNF-07.120.4, RNF-19.120.1
   - Hecho cuando: `pruebas/entorno-real/entorno.ts` exporta `crearEntorno({ proyecto, puertos, keycloak, vidaDelAccesoS? })` y `pruebas/entorno-real/preparar.ts` exporta `preparar(entorno)`, que ajusta `m2-front` al origen del entorno, hace `down -v` antes de levantar y devuelve un `cerrar` con `docker compose -p <proyecto> down -v`.
     - `pruebas/front-keycloak/entorno.ts` y `global.ts` usan esas funciones con `m2-front-keycloak`, 28083/28080/28082 y 40 s, y siguen exportando `PROYECTO`, `ORIGEN`, `REALM`, `compose`, `docker` y `envFront`.
     - `ingresar` y `completar` reciben un origen opcional; sin él hacen lo de hoy.
