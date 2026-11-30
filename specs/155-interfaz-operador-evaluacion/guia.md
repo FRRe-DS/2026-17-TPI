@@ -363,6 +363,7 @@ Quedan como deuda, sin cambio de código:
 Verificación final: `npm test` 6323, `panel:navegador` 322 y `front:keycloak` 7 en verde, con lint, build y `spec-check --rama` también en verde, y sin cambios en `contrato/`, `src/`, `migraciones/` ni `package.json`. En la corrida completa, `demostracion.test.ts` volvió a dar el `EADDRINUSE` de `puertoLibre()` (ya anotado en T6); corrido solo, pasaron sus 17 casos.
 
 ### T11 — Confirmar al buscar otro cliente con cambios sin guardar · commit `155/T11`
+
 - Qué cambió:
   - `panel/cliente/src/pantallas/operador.tsx`: `Operador` pasa un manejador `buscar` a `BuscarCliente` en lugar de `setClienteId` directo. Si `nuevoId === clienteId`, retorna sin hacer nada; si es otro UUID, llama a `guardia.salir(() => setClienteId(nuevoId))`.
 - Por qué así:
