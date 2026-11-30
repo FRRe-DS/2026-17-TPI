@@ -212,3 +212,24 @@ Se escribe al validar (`120/V`).
 - **Para mirar con atención:**
   - La imagen es `:latest` y M1 la actualiza: el mismo día pasó de `sha256:4dd73c71…` (14:09 UTC) a `sha256:ef1f7adf…` (19:22 UTC). El digest de la tabla es el que se probó.
   - Si M1 cambia el realm (por ejemplo, la vuelta de `m2-front` o las contraseñas de los usuarios de ejemplo), esta verificación puede pasar a «fallida» sin que cambie nada de M2.
+
+### T8 — Azure e imágenes del commit verificado · commit `120/T8`
+- **Imágenes del commit (RNF-04.120.1): aprobada.**
+
+  | Fecha | Commit | Comando | Resultado |
+  |---|---|---|---|
+  | 2026-11-30 | `bd2fec5` | `M2_PUERTO=48082 PANEL_PUERTO=48083 PANEL_PUERTO_BD=45433 M6_PUERTO_CONTROL=43007 M6_REAL_PUERTO=43016 KEYCLOAK_PUERTO=48080 docker compose -p m2-entrega-imagenes --profile panel up -d --build --wait` | Los 6 servicios sanos: `m2-clientes:0.1.0`, `m2-panel:0.1.0`, `m2-m6-simulado:0.1.0`, `m2-puente-bd:0.1.0`, `postgres:18.6` y `redis:8.6.8-alpine` |
+  | 2026-11-30 | `bd2fec5` | `node scripts/panel-humo.mjs --panel http://localhost:48083` | 6 de 6 comprobaciones aprobadas |
+  | 2026-11-30 | `bd2fec5` | `docker compose -p m2-entrega-imagenes down -v` | Bajado. `docker compose ls` muestra lo mismo que antes (solo un proyecto ajeno a este repositorio) |
+
+- **Lista de control de Azure (RNF-12.120.1, RNF-18.120.1):** 2026-11-30, 22:37 UTC. Panel `https://m2-panel.politemoss-047e935c.brazilsouth.azurecontainerapps.io`, M2 `https://m2-api.politemoss-047e935c.brazilsouth.azurecontainerapps.io`.
+
+  | Ítem | Resultado | Observado |
+  |---|---|---|
+  | 1. Etiqueta `sha-` de la revisión activa contra el commit verificado | «No ejecutada» | Acá no hay `az`, y quien despliega (#161) todavía no leyó la revisión activa. Como referencia, que no prueba qué corre: la última corrida exitosa de `desplegar.yml` es de `9454bf9` (2026-11-30 18:00 UTC, manual), y las siguientes salieron `skipped`. Este commit no está en `main`, así que no puede estar desplegado. Hay que desplegar después del merge y pedir la etiqueta activa para compararla |
+  | 2. Solo HTTPS | Aprobado | `http://` del panel y de M2 responde `301` a `https://`. `https://…/salud-panel` y `https://…/health` dan `200` |
+  | 3. Inicio de sesión con `cliente1` | «No ejecutada» | La contraseña privada de `cliente1` la tiene Lautaro y no se usa desde las pruebas ni se escribe en ningún archivo (RNF-19.120.1). Queda para una verificación a mano. Sin sesión, `/auth/sesion` da `401`, y `/panel/config` dice `modoAuth: oidc` y `m6Simulado: false` |
+  | 4. Recorrido principal del cliente | «No ejecutada» | Depende del ítem 3. Con `m6Simulado: false`, el historial viene del M6 real: si sale vacío, se anota «estado vacío del M6 real» |
+  | 5. Nada expuesto | Aprobado en lo que se puede ver sin sesión | El 5432 del panel y de M2 no responde desde afuera. `/control/estado` da `404` en el panel y en M2, y `/panel/demo/estado` da `404`. Que `#/otro-modulo`, `#/m6-simulado` y `#/demostracion` digan «Acceso no permitido» necesita la sesión del ítem 3 («no ejecutada»), y en local lo cubren `front-keycloak/operador.test.ts` y RNF-12.155.1 |
+
+  Ningún token, cookie ni contraseña está en esta guía. Las «no ejecutada» no bloquean el cierre (RNF-07.120.6), pero se completan cuando estén la etiqueta activa y la verificación a mano.
