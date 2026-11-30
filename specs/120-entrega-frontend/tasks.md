@@ -66,7 +66,7 @@ Notas:
 
 ## Documentación
 
-- [ ] **T9. Guía de uso, README y Visión general.** RNF-20.120.1, RNF-20.120.2, RNF-19.120.1
+- [x] **T9. Guía de uso, README y Visión general.** RNF-20.120.1, RNF-20.120.2, RNF-19.120.1
   - Hecho cuando: `docs/guia-de-uso.md` tiene las diez secciones de la Documentación del plan, con enlaces a `docs/capturas/` que existen; dice que en Azure la contraseña se pide al grupo y no contiene la contraseña de Azure ni ningún token.
     - La sección «El panel» del `README.md` enlaza la guía de uso, la guía de implementación y las capturas, nombra `front:entrega` y `panel:capturas`, y ya no dice que #119 y #120 siguen por separado.
     - La guía de la spec tiene el borrador de la Visión general: las 15 pantallas con su spec, el camino de un pedido del navegador a M6 y los enlaces a las guías de 071, 083, 119 y 155. La validación la termina.

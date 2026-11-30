@@ -10,7 +10,7 @@ El frontend también permite ingresar con Keycloak y completar el perfil propio,
 docker compose -p m2-front -f docker-compose.yml -f docker-compose.front.yml --env-file ejemplo-front-keycloak.env up -d --build --wait
 ```
 
-Abrir http://localhost:8083. Los puertos deben estar libres; si el panel de desarrollo ya los ocupa, detener ese proceso antes o usar `npm run front:keycloak`, que prueba con puertos propios. Usuarios, límites y variables permitidas están en [Probar el frontend con Keycloak](docs/probar-m2.md#frontend-con-keycloak-spec-083). Es la adaptación de sesión sobre las pantallas existentes; el rediseño #119 y la entrega integral #120 continúan por separado.
+Abrir http://localhost:8083. Los puertos deben estar libres; si el panel de desarrollo ya los ocupa, detener ese proceso antes o usar `npm run front:keycloak`, que prueba con puertos propios. Usuarios, límites y variables permitidas están en [Probar el frontend con Keycloak](docs/probar-m2.md#frontend-con-keycloak-spec-083). Cómo usarlo, en local y en Azure: [Guía de uso del frontend](docs/guia-de-uso.md).
 
 ## Contenido
 
@@ -174,6 +174,12 @@ Después se abre <http://localhost:8083> (`node scripts/panel-humo.mjs` comprueb
 
 Qué hace cada vista, qué está simulado, qué comprueba cada prueba de integridad y cómo activar Docker: [`docs/probar-m2.md`](docs/probar-m2.md), sección 7.
 
+Para evaluar el frontend:
+- [Guía de uso](docs/guia-de-uso.md): cómo entrar (local, Azure y Keycloak compartido), las tareas del cliente y del operador, y qué hacer ante cada falla recuperable.
+- [Guía de implementación de la entrega](specs/120-entrega-frontend/guia.md): cómo está construido y qué se verificó.
+- [Capturas](docs/capturas/): las 15 pantallas a 360 y 1280 px, en tema claro y oscuro.
+- `npm run front:entrega` recorre la app en modo real de punta a punta (Keycloak, M2 y el M6 simulado, desde un entorno limpio), y `npm run panel:capturas` regenera las capturas y mide cada pantalla.
+
 ### A mano, con `curl`
 
 #### Generar un token
@@ -263,6 +269,8 @@ npm test
 | `npm run integracion:m6` | M2 con el M6 real del Grupo 12: historial, calificación, qué pasa cuando M6 se cae (spec 081) y el token de servicio de Keycloak (spec 125) | Docker, e internet la primera vez (construye M6 y baja Keycloak, unos 470 MB) |
 | `npm run keycloak:test` | M2 en modo `jwks` junto a Keycloak, con tokens RS256 pedidos al realm: cada rol ve lo suyo y M2 sigue de pie si Keycloak se cae (spec 080) | Docker |
 | `npm run panel:navegador` | El panel en Chrome | Chrome y Docker |
+| `npm run front:entrega` | La app en modo real de punta a punta, de cliente1 al operador, desde un entorno limpio (spec 120) | Chrome y Docker |
+| `npm run panel:capturas` | Captura y mide las 15 pantallas; copia el juego a `docs/capturas/` (spec 120) | Chrome y Docker |
 | `npx --yes @redocly/cli@2.62.1 lint contrato/openapi.yml` | Que el contrato es un OpenAPI válido | — |
 | `node scripts/spec-check.mjs` | El formato de las specs, lo mismo que corre CI | — |
 
@@ -271,7 +279,7 @@ Notas:
 - **Prueba de contrato.** No hay un M6, así que `listarHistorialViajes` y `calificarConductor` responden el `503` que el contrato declara, y `schemathesis.toml` lo acepta solo en esas dos. Con `--contrato <ruta>` prueba otro archivo: `npm run contrato:test -- --contrato pruebas/ayudas/contrato-salud.yml`. Si el servicio no responde, lo dice y termina con error.
 - **Con el M6 real.** Cómo levantar M2 con el M6 real, qué commit de M6 usa y qué salida esperar: [`docs/probar-m2.md`](docs/probar-m2.md), sección 8.
 - **Con Keycloak.** Cómo levantarlo, pedir un token de persona y uno de servicio, y probar una operación a mano: [`docs/probar-m2.md`](docs/probar-m2.md), sección 9.
-- `integracion:m6`, `keycloak:test` y `panel:navegador` son aparte de `npm test`: hay que correrlas a propósito.
+- `integracion:m6`, `keycloak:test`, `panel:navegador`, `front:entrega` y `panel:capturas` son aparte de `npm test`: hay que correrlas a propósito.
 
 ## 6. Variables de entorno
 

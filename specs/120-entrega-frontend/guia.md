@@ -1,7 +1,37 @@
 # Guía — Spec 120 Entrega integral del frontend
 
 ## Visión general
-Se escribe al validar (`120/V`).
+> Borrador de T9. La validación (`120/V`) lo termina.
+
+- **Qué se construyó.** La 120 no agrega pantallas: prueba de punta a punta y documenta el frontend que armaron 071, 072, 083, 119 y 155. Deja:
+  - un entorno real parametrizable (`pruebas/entorno-real/`) con proyecto y puertos propios;
+  - el recorrido de entrega (`npm run front:entrega`), que va de cliente1 al operador desde un entorno limpio, y su variante con el Keycloak del consorcio (`npm run front:entrega:compartido`);
+  - las capturas medidas de las 15 pantallas (`npm run panel:capturas`), con el juego de 360 y 1280 px en `docs/capturas/`;
+  - la revisión por pantalla (T6), la verificación en Azure (T8) y la [guía de uso](../../docs/guia-de-uso.md).
+  El único cambio de la app es el hallazgo material de T2: al recargar en el modo real ya no se pierde la pantalla pedida.
+- **Las 15 pantallas** (el nombre es el de su captura):
+
+  | Pantalla | Espacio | Spec que la creó | Rediseño |
+  |---|---|---|---|
+  | `ingresar` | Sin sesión, modo real | 083 | 119 |
+  | `completar-perfil` | Cliente, modo real | 083 | 119 |
+  | `inicio` | Cliente | 119 | — |
+  | `perfil`, `direcciones`, `preferencias`, `historial`, `calificaciones`, `calificar`, `estado-cuenta` | Cliente | 071 | 119 |
+  | `operador` | Operación | 071 | 155 |
+  | `detalle-tecnico`, `otro-modulo`, `m6-simulado` | Evaluación, solo en desarrollo | 071 | 155 |
+  | `demostracion` | Evaluación, solo en desarrollo | 072 | 155 |
+
+- **Recorrido: un pedido del navegador a M6** (el historial de viajes en el modo real):
+  1. La página pide `GET /api/v1/clientes/{id}/viajes` a su mismo origen. Solo lleva la cookie opaca `m2_sesion` (`panel/servidor/auth/cookies.ts`), nunca un token.
+  2. El servidor del panel busca la sesión de esa cookie (`auth/sesiones.ts`, `auth/almacen.ts`). Si el acceso venció, lo renueva con Keycloak (`auth/renovacion.ts`). Si Keycloak rechaza la renovación, responde `401` y la página muestra «Tu sesión venció»; si Keycloak no contesta, `503` con `Retry-After`, y la página muestra «Identidad no disponible» (`auth/estado.ts`).
+  3. `proxy.ts` rechaza un pedido que traiga `authorization` propio, copia lo permitido y agrega `Authorization: Bearer <token de la persona>`. El token queda en el servidor.
+  4. M2 valida el token contra el JWKS de Keycloak (spec 080), comprueba que el `sub` sea el del camino y pide el historial a M6 (`src/historial/m6.ts`) con timeout, reintentos limitados y su token de servicio.
+  5. Si M6 contesta, M2 devuelve la página de viajes. Si no contesta, M2 devuelve `503` con `Retry-After`, y la pantalla lo muestra con «Reintentar».
+- **Guías relacionadas:**
+  - [071, el panel](../071-front-m2/guia.md)
+  - [083, el frontend con Keycloak](../083-front-keycloak/guia.md)
+  - [119, la interfaz del cliente](../119-interfaz-cliente/guia.md)
+  - [155, el operador y el espacio de evaluación](../155-interfaz-operador-evaluacion/guia.md)
 
 ## Tareas
 
@@ -233,3 +263,14 @@ Se escribe al validar (`120/V`).
   | 5. Nada expuesto | Aprobado en lo que se puede ver sin sesión | El 5432 del panel y de M2 no responde desde afuera. `/control/estado` da `404` en el panel y en M2, y `/panel/demo/estado` da `404`. Que `#/otro-modulo`, `#/m6-simulado` y `#/demostracion` digan «Acceso no permitido» necesita la sesión del ítem 3 («no ejecutada»), y en local lo cubren `front-keycloak/operador.test.ts` y RNF-12.155.1 |
 
   Ningún token, cookie ni contraseña está en esta guía. Las «no ejecutada» no bloquean el cierre (RNF-07.120.6), pero se completan cuando estén la etiqueta activa y la verificación a mano.
+
+### T9 — Guía de uso, README y Visión general · commit `120/T9`
+- **Qué se hizo.**
+  - `docs/guia-de-uso.md`, escrita para quien evalúa, con las diez secciones del plan: qué es, entrar en local, en Azure y con el Keycloak compartido, usuarios de ejemplo, tareas del cliente, tareas del operador, espacio de evaluación, fallas recuperables y capturas.
+  - En el `README.md`, el primer párrafo del frontend enlaza la guía de uso y ya no dice que #119 y #120 siguen por separado. «El panel» enlaza la guía de uso, esta guía y `docs/capturas/`, y nombra `front:entrega` y `panel:capturas`. La tabla de pruebas suma los dos comandos.
+  - El borrador de la Visión general de esta guía.
+- **Por qué así.**
+  - La guía de uso no copia las contraseñas de desarrollo: enlaza la sección de `docs/probar-m2.md` que las explica. Para Azure dice que la contraseña se pide al grupo por un canal privado (RNF-19.120.1).
+  - Tampoco enlaza `docs/guias/173-keycloak-compartido.md`, que todavía no está en `main` (PR #174). Para el Keycloak compartido nombra `npm run front:entrega:compartido` y la condición del puerto 8083.
+  - Cada texto de la interfaz que cita la guía (botones, títulos y avisos de las fallas) se buscó en `panel/cliente/src/` antes de escribirlo. En la Visión general, el camino del pedido sale de `panel/servidor/auth/`, `proxy.ts` y del contrato (`/api/v1/clientes/{clienteId}/viajes`).
+- **Verificación.** Los enlaces relativos de la guía de uso, del README y de la Visión general apuntan a archivos que existen. Ninguno de los tres archivos tiene un token ni una contraseña. `node scripts/spec-check.mjs` en verde.
