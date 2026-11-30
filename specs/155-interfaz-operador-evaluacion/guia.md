@@ -18,7 +18,7 @@
   | `logica/bloqueo-nuevo.ts`, `hooks/usar-bloqueo-nuevo.ts` | Fases del alta, la clave y la fase incierta | RF-2.6.155.3, RF-2.6.155.5 a RF-2.6.155.13 |
   | `componentes/dialogo-confirmar.tsx` + CSS | El diálogo: foco al entrar, sin cancelar mientras espera, «Cancelar» si el error quita o deshabilita la acción, campo opcional | RNF-15.155.4, RF-2.6.155.4 |
   | `logica/foco.ts` | El destino del foco al cerrar | RNF-15.155.5 |
-  | `pantallas/operador.tsx` + CSS, `componentes/formulario.tsx` | La pantalla: identidad, alta y levantamiento con diálogo, la guardia | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.13, RNF-15.155.1 |
+  | `pantallas/operador.tsx` + CSS, `componentes/formulario.tsx` | La pantalla: identidad, alta y levantamiento con diálogo, la guardia (incluye cambio de cliente) | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.13, RNF-15.155.1, RNF-15.155.6 |
   | `pruebas/panel/navegador/rediseno.test.ts`, `operador.test.ts`, `menu-tema.test.ts` | Anchos, temas, axe, 44 px, teclado y foco en el navegador | RNF-07.155.1 |
   | `pruebas/front-keycloak/operador.test.ts` | El modo real con `operador1` | RNF-12.155.1, RNF-15.155.4, RNF-15.155.5 |
   | `panel/DESIGN.md`, `panel/PRODUCT.md` | Lo construido, documentado | RNF-20.155.1 |
