@@ -1,0 +1,177 @@
+name: Desplegar en Azure Container Apps
+
+on:
+  workflow_run:
+    workflows: ["Publicar imagen en GHCR"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Tag de la imagen en GHCR a desplegar (ej: latest, main, sha-xxxxxxx)"
+        required: false
+        default: "latest"
+      min_replicas:
+        description: "Mínimo de réplicas para M2 API (1 = sin réplicas fijas)"
+        required: false
+        default: "1"
+      max_replicas:
+        description: "Máximo de réplicas para M2 API (1 = sin escalado, 3-5 = auto-escalado bajo carga)"
+        required: false
+        default: "3"
+      resource_group:
+        description: "Grupo de recursos en Azure"
+        required: false
+        default: "rg-m2-g17"
+
+concurrency:
+  group: deploy-azure-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  API_IMAGE: ghcr.io/${{ github.repository }}-api
+  PANEL_IMAGE: ghcr.io/${{ github.repository }}-panel
+
+jobs:
+  desplegar:
+    name: Actualizar M2 API y Panel en Azure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    steps:
+      - name: Resolver tag de imagen y parámetros
+        id: params
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.image_tag }}
+          INPUT_RG: ${{ inputs.resource_group }}
+          INPUT_MIN_REP: ${{ inputs.min_replicas }}
+          INPUT_MAX_REP: ${{ inputs.max_replicas }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="${INPUT_TAG:-latest}"
+            RG="${INPUT_RG:-rg-m2-g17}"
+            MIN_REP="${INPUT_MIN_REP:-1}"
+            MAX_REP="${INPUT_MAX_REP:-3}"
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          else
+            MAIN_SHA=$(git ls-remote "https://github.com/${REPO}.git" refs/heads/main | cut -f1)
+            if [ -n "$MAIN_SHA" ] && [ "$HEAD_SHA" != "$MAIN_SHA" ]; then
+              echo "stale=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::El commit ${HEAD_SHA} ya fue superado por ${MAIN_SHA} en main; se omite este despliegue."
+              exit 0
+            fi
+            SHORT_SHA="${HEAD_SHA:0:7}"
+            TAG="sha-${SHORT_SHA}"
+            RG="rg-m2-g17"
+            MIN_REP=""
+            MAX_REP=""
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "rg=${RG}" >> "$GITHUB_OUTPUT"
+          echo "min_replicas=${MIN_REP}" >> "$GITHUB_OUTPUT"
+          echo "max_replicas=${MAX_REP}" >> "$GITHUB_OUTPUT"
+          echo "Desplegando tag: ${TAG} en grupo de recursos: ${RG}"
+
+      - name: Verificar credenciales de Azure
+        id: creds
+        if: steps.params.outputs.stale != 'true'
+        env:
+          AZURE_CREDS_PRESENT: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        run: |
+          if [ "$AZURE_CREDS_PRESENT" != "true" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::El secreto AZURE_CREDENTIALS no está configurado en el repositorio; se omite el despliegue automático en Azure."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Login en Azure
+        if: steps.creds.outputs.enabled == 'true'
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Verificar si el entorno de Azure está encendido
+        id: env_check
+        if: steps.creds.outputs.enabled == 'true'
+        env:
+          RG: ${{ steps.params.outputs.rg }}
+        run: |
+          set +e
+          ERR=$(az containerapp show --name m2-api --resource-group "$RG" 2>&1 >/dev/null)
+          CODE=$?
+          set -e
+          if [ "$CODE" -eq 0 ]; then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          elif echo "$ERR" | grep -qiE "ResourceNotFound|ResourceGroupNotFound"; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::El grupo de recursos ${RG} está apagado actualmente (terraform destroy); se omite la actualización de contenedores."
+          else
+            echo "::error::Error al consultar el estado de m2-api en Azure: ${ERR}"
+            exit 1
+          fi
+
+      - name: Actualizar contenedor m2-api en Azure Container Apps
+        if: steps.creds.outputs.enabled == 'true' && steps.env_check.outputs.active == 'true'
+        env:
+          RG: ${{ steps.params.outputs.rg }}
+          TAG: ${{ steps.params.outputs.tag }}
+          MIN_REP: ${{ steps.params.outputs.min_replicas }}
+          MAX_REP: ${{ steps.params.outputs.max_replicas }}
+        run: |
+          if [ -n "$MIN_REP" ] && [ -n "$MAX_REP" ]; then
+            az containerapp update \
+              --name m2-api \
+              --resource-group "$RG" \
+              --image "${API_IMAGE}:${TAG}" \
+              --min-replicas "$MIN_REP" \
+              --max-replicas "$MAX_REP"
+          else
+            az containerapp update \
+              --name m2-api \
+              --resource-group "$RG" \
+              --image "${API_IMAGE}:${TAG}"
+          fi
+
+      - name: Actualizar contenedor m2-panel en Azure Container Apps
+        if: steps.creds.outputs.enabled == 'true' && steps.env_check.outputs.active == 'true'
+        env:
+          RG: ${{ steps.params.outputs.rg }}
+          TAG: ${{ steps.params.outputs.tag }}
+        run: |
+          az containerapp update \
+            --name m2-panel \
+            --resource-group "$RG" \
+            --image "${PANEL_IMAGE}:${TAG}"
+
+      - name: Verificar estado de salud (/health) de M2 API en Azure
+        if: steps.creds.outputs.enabled == 'true' && steps.env_check.outputs.active == 'true'
+        env:
+          RG: ${{ steps.params.outputs.rg }}
+        run: |
+          FQDN=$(az containerapp show \
+            --name m2-api \
+            --resource-group "$RG" \
+            --query "properties.configuration.ingress.fqdn" \
+            --output tsv)
+
+          echo "Verificando https://${FQDN}/health ..."
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "https://${FQDN}/health"; then
+              echo ""
+              echo "M2 API saludable en https://${FQDN}"
+              exit 0
+            fi
+            echo "Intento $i falló, esperando 10s..."
+            sleep 10
+          done
+          echo "::error::M2 API no respondió 200 en https://${FQDN}/health tras el despliegue"
+          exit 1
