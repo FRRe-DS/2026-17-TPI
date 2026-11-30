@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { crearEntorno } from '../../entorno-real/entorno.js';
+import { IMAGEN_KEYCLOAK_COMPARTIDO, overrideCompartido } from '../../entorno-real/preparar.js';
+import { parse as parseYaml } from 'yaml';
 import * as frontKeycloak from '../../front-keycloak/entorno.js';
 
 // El entorno real parametrizable (spec 120, T1, RNF-07.120.3, RNF-07.120.4, RNF-19.120.1).
@@ -44,5 +46,30 @@ describe('crearEntorno', () => {
     expect(typeof frontKeycloak.compose).toBe('function');
     expect(typeof frontKeycloak.docker).toBe('function');
     expect(frontKeycloak.describirFallaDocker({ stderr: 'x' })).toContain('m2-front-keycloak');
+  });
+});
+
+// El override del Keycloak compartido (spec 120, T7, RNF-07.120.5; plan, Integraciones).
+describe('overrideCompartido', () => {
+  const COMPARTIDO = crearEntorno({ proyecto: 'm2-entrega-compartido', puertos: { panel: 8083, keycloak: 38180, m2: 38182 }, keycloak: 'compartido' });
+  const texto = overrideCompartido(COMPARTIDO);
+
+  it('usa la imagen del consorcio con su realm, sin montar nada ni depender de la base de Keycloak', () => {
+    expect(texto).toContain(`image: ${IMAGEN_KEYCLOAK_COMPARTIDO}`);
+    expect(texto).toContain('command: !reset []');
+    expect(texto).toContain('volumes: !reset []');
+    expect(texto).toContain('depends_on: !reset {}');
+    expect(texto).not.toContain('/opt/keycloak/data/import');
+  });
+
+  it('fija el emisor en localhost y el puerto del entorno, y mira /health/ready en el 8080', () => {
+    // Las etiquetas `!reset` y `!override` son de Compose: para leer el YAML se las saca.
+    const servicio = (parseYaml(texto.replaceAll(/ !(reset|override)/g, '')) as { services: { keycloak: { environment: Record<string, string>; healthcheck: { test: string[] } } } }).services.keycloak;
+    expect(servicio.environment).toMatchObject({ KC_HOSTNAME: 'localhost', KC_HOSTNAME_PORT: '38180', KC_HTTP_ENABLED: 'true', KC_HEALTH_ENABLED: 'true' });
+    expect(COMPARTIDO.realm).toBe('http://localhost:38180/realms/ds-2026-realm');
+    const salud = servicio.healthcheck.test.at(-1)!;
+    expect(salud).toContain('/dev/tcp/127.0.0.1/8080');
+    expect(salud).toContain('GET /health/ready');
+    expect(salud).toContain('$$estado');
   });
 });

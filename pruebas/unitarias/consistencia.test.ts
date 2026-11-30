@@ -117,6 +117,11 @@ describe('vitest.config.ts: unitarias, integracion, navegador, distribuida y key
     expect(entrega?.test.include).toEqual(['pruebas/entrega/**/*.test.ts']);
     expect(entrega?.test.globalSetup).toEqual(['pruebas/entrega/global.ts']);
   });
+  // El mismo recorrido contra el Keycloak del consorcio (spec 120, RNF-07.120.5): la variable sale de un archivo, para Windows también.
+  it('front:entrega:compartido corre el mismo proyecto con ENTREGA_KEYCLOAK=compartido desde pruebas/entrega/compartido.env', () => {
+    expect(paquete.scripts?.['front:entrega:compartido']).toBe('npm run panel:build && node --env-file=pruebas/entrega/compartido.env node_modules/vitest/vitest.mjs run --project entrega');
+    expect(readFileSync(new URL('pruebas/entrega/compartido.env', raiz), 'utf8')).toMatch(/^ENTREGA_KEYCLOAK=compartido$/m);
+  });
   // Las capturas y la medición (spec 120, RNF-15.120.1): su propio entorno `m2-capturas`, fuera de `npm test`.
   it('panel:capturas compila y captura con su entorno aislado, sin mezclarlo con npm test', () => {
     expect(paquete.scripts?.['panel:capturas']).toBe('npm run panel:build && vitest run --project capturas');

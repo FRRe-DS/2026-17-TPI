@@ -187,3 +187,28 @@ Se escribe al validar (`120/V`).
   - `npm run front:keycloak`: 4 archivos, 7 pruebas, 167 s.
 
   Todas corrieron sobre `f0c4d9e` más esta tarea, y los tres entornos quedaron bajados.
+
+### T7 — Recorrido con el Keycloak compartido · commit `120/T7`
+- **Qué cambió:**
+  - `pruebas/entorno-real/preparar.ts:overrideCompartido` arma el override de Integraciones del plan:
+    - la imagen `IMAGEN_KEYCLOAK_COMPARTIDO`, con `command`, `volumes` y `depends_on` vaciados (`!reset`), porque la imagen ya hace `start-dev --import-realm` con su realm;
+    - `environment: !override` con `KC_HOSTNAME=localhost`, `KC_HOSTNAME_PORT=<puerto del entorno>`, HTTP, salud y la administración de desarrollo;
+    - el healthcheck en `/health/ready` del 8080, porque la 23 no tiene el puerto 9000.
+  - `pruebas/entrega/global.ts`: con `compartido`, antes de levantar comprueba que 8083 esté libre y hace `docker pull` de la imagen. Si algo falla, corta con «No ejecutada: …» y el motivo.
+  - `npm run front:entrega:compartido` carga `ENTREGA_KEYCLOAK=compartido` desde `pruebas/entrega/compartido.env` con `node --env-file`, así funciona igual en Windows y sin dependencias nuevas.
+- **Por qué así:**
+  - El realm de la imagen tiene el mismo `m2-front` (público, PKCE S256) y los mismos usuarios, con los mismos identificadores. Lo comparé extrayendo su JSON de la imagen. Pero su `m2-front` solo vuelve a `localhost:8083`, así que el entorno `m2-entrega-compartido` publica el panel en 8083.
+  - El servicio `keycloak-bd` igual arranca, porque está en el perfil, aunque el Keycloak compartido no lo usa. No molesta.
+- **Tests:**
+  - `pruebas/panel/unitarias/entorno-real.test.ts`, «overrideCompartido» (2 casos): imagen, `!reset`, sin montar el realm, emisor `localhost:38180` y `/health/ready` en el 8080.
+  - `consistencia.test.ts`: el script y el `.env`.
+- **Verificación externa (RNF-07.120.5): aprobada.**
+
+  | Fecha | Commit | Imagen | Resultado |
+  |---|---|---|---|
+  | 2026-11-30 | `9d174ec` más esta tarea | `ghcr.io/lucasbarbagallo/2026-tpi-m1/keycloak@sha256:ef1f7adfa90cbb735f4d0a0b512f88a381518c542d68a51359c6de62cc36f59d` (Keycloak 23.0.6, creada el 2026-11-30 19:22 UTC) | Aprobada: `npm run front:entrega:compartido` en verde, 1 prueba, 38 s |
+
+  Corrió dos veces. La segunda (36 s) registró con `docker events` que los contenedores eran de `m2-entrega-compartido` y que `keycloak` usaba la imagen del consorcio. El proyecto quedó bajado.
+- **Para mirar con atención:**
+  - La imagen es `:latest` y M1 la actualiza: el mismo día pasó de `sha256:4dd73c71…` (14:09 UTC) a `sha256:ef1f7adf…` (19:22 UTC). El digest de la tabla es el que se probó.
+  - Si M1 cambia el realm (por ejemplo, la vuelta de `m2-front` o las contraseñas de los usuarios de ejemplo), esta verificación puede pasar a «fallida» sin que cambie nada de M2.

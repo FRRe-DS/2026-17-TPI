@@ -55,7 +55,7 @@ Notas:
 
 ## Verificaciones externas
 
-- [ ] **T7. Recorrido con el Keycloak compartido.** RNF-07.120.5, RNF-07.120.6, RNF-07.120.8
+- [x] **T7. Recorrido con el Keycloak compartido.** RNF-07.120.5, RNF-07.120.6, RNF-07.120.8
   - Hecho cuando: `crearEntorno` con `keycloak: 'compartido'` arma el override de Integraciones del plan (imagen, `KC_HOSTNAME`, `KC_HOSTNAME_PORT`, healthcheck en `/health/ready`, sin realm montado), y `pruebas/entrega/global.ts` falla con un motivo legible si 8083 está ocupado o la imagen no se baja.
     - `npm run front:entrega:compartido` corrió una vez.
     - La guía registra la fecha, el commit, la imagen con su digest y el resultado: aprobada, «no ejecutada» con el motivo o «fallida» con lo observado y su issue.
