@@ -1,3 +1,4 @@
+import { Problema } from '../errores.js';
 import { randomUUID } from 'node:crypto';
 import type { Identidad } from '../auth/tokens.js';
 import { buscarRespuesta, conIdempotencia, type RespuestaIdempotente, type SolicitudIdempotente } from '../bd/idempotencia.js';
@@ -7,9 +8,12 @@ import { exigirPerfil } from '../clientes/repositorio.js';
 import { exigirPropietario, normalizarUuid } from '../clientes/servicio.js';
 import { CalificacionDuplicada, NoEncontrado, ViajeNoCompletado } from '../errores.js';
 import type { M6 } from '../historial/m6.js';
+import { obtenerMetricasModulo } from '../telemetria.js';
 import type { Calificacion, CalificacionNueva, PaginaCalificaciones } from './modelo.js';
 import * as repositorio from './repositorio.js';
 import type { PedidoListado } from './repositorio.js';
+
+const metricas = obtenerMetricasModulo();
 
 // Las reglas de las calificaciones que el contrato no expresa (plan, Estructura): la propiedad, la idempotencia, el perfil, el
 // duplicado y lo que informa M6. No sabe de HTTP: lo llamará `operaciones.ts`. La propiedad es la de la spec 004
@@ -46,48 +50,61 @@ export async function calificarConductor(
   datos: CalificacionNueva,
   idCorrelacion: string,
 ): Promise<RespuestaIdempotente> {
-  exigirPropietario(identidad, clienteId, rolesOperacion);
-  const cliente = normalizarUuid(clienteId);
-  const viajeId = normalizarUuid(datos.viajeId);
-  const solicitud: SolicitudIdempotente = {
-    operacion: 'calificarConductor',
-    sujeto: normalizarUuid(identidad.sub),
-    clienteId: cliente,
-    clave,
-    huella: { cuerpo: { ...datos, viajeId }, ruta: { clienteId: cliente } },
-  };
-  const consultar = delPool(pool);
-
-  const guardada = await buscarRespuesta(consultar, solicitud);
-  if (guardada !== null) return guardada;
-  await exigirPerfil(consultar, cliente);
-  if (await repositorio.existeCalificacion(consultar, cliente, viajeId)) {
-    // La calificación puede ser de esta misma solicitud, confirmada por otra igual después de la primera lectura: entonces
-    // corresponde su respuesta y no el 409.
-    const confirmada = await buscarRespuesta(consultar, solicitud);
-    if (confirmada !== null) return confirmada;
-    throw new CalificacionDuplicada();
-  }
-
-  const viaje = await m6.obtenerViaje(viajeId, cliente, idCorrelacion);
-  if (viaje === null) throw new NoEncontrado(VIAJE_NO_EXISTE);
-  // `obtenerViaje` solo devuelve el conductor de un viaje completado.
-  if (viaje.conductorId === undefined) throw new ViajeNoCompletado();
-  const { conductorId } = viaje;
-
-  return conIdempotencia(pool, solicitud, async (consultarEnTransaccion) => {
-    const calificacion = await repositorio.crearCalificacion(consultarEnTransaccion, cliente, randomUUID(), {
-      viajeId,
-      conductorId,
-      puntaje: datos.puntaje,
-      ...(datos.comentario === undefined ? {} : { comentario: datos.comentario }),
-    });
-    return {
-      estado: 201,
-      ubicacion: `/api/v1/clientes/${cliente}/calificaciones/${calificacion.calificacionId}`,
-      cuerpo: calificacion,
+  try {
+    exigirPropietario(identidad, clienteId, rolesOperacion);
+    const cliente = normalizarUuid(clienteId);
+    const viajeId = normalizarUuid(datos.viajeId);
+    const solicitud: SolicitudIdempotente = {
+      operacion: 'calificarConductor',
+      sujeto: normalizarUuid(identidad.sub),
+      clienteId: cliente,
+      clave,
+      huella: { cuerpo: { ...datos, viajeId }, ruta: { clienteId: cliente } },
     };
-  });
+    const consultar = delPool(pool);
+
+    const guardada = await buscarRespuesta(consultar, solicitud);
+    if (guardada !== null) {
+      return guardada;
+    }
+    await exigirPerfil(consultar, cliente);
+    if (await repositorio.existeCalificacion(consultar, cliente, viajeId)) {
+      // La calificación puede ser de esta misma solicitud, confirmada por otra igual después de la primera lectura: entonces
+      // corresponde su respuesta y no el 409.
+      const confirmada = await buscarRespuesta(consultar, solicitud);
+      if (confirmada !== null) {
+        return confirmada;
+      }
+      throw new CalificacionDuplicada();
+    }
+
+    const viaje = await m6.obtenerViaje(viajeId, cliente, idCorrelacion);
+    if (viaje === null) throw new NoEncontrado(VIAJE_NO_EXISTE);
+    // `obtenerViaje` solo devuelve el conductor de un viaje completado.
+    if (viaje.conductorId === undefined) throw new ViajeNoCompletado();
+    const { conductorId } = viaje;
+
+    let creada = false;
+    const respuesta = await conIdempotencia(pool, solicitud, async (consultarEnTransaccion) => {
+      const calificacion = await repositorio.crearCalificacion(consultarEnTransaccion, cliente, randomUUID(), {
+        viajeId,
+        conductorId,
+        puntaje: datos.puntaje,
+        ...(datos.comentario === undefined ? {} : { comentario: datos.comentario }),
+      });
+      creada = true;
+      return {
+        estado: 201,
+        ubicacion: `/api/v1/clientes/${cliente}/calificaciones/${calificacion.calificacionId}`,
+        cuerpo: calificacion,
+      };
+    });
+    if (creada) metricas.calificacionesRegistradas.add(1, { resultado: 'creada' });
+    return respuesta;
+  } catch (error) {
+    if (error instanceof Problema && error.codigo >= 400 && error.codigo < 500) metricas.calificacionesRegistradas.add(1, { resultado: 'rechazada' });
+    throw error;
+  }
 }
 
 // Una página de las calificaciones de `clienteId` (RF-2.5.8), si quien llama puede verlas. 404 si no existe el perfil

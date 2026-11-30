@@ -34,10 +34,24 @@ export function secretosDeConfig({
   claveTokens,
   urlBd,
   tokenServicio,
-}: Pick<Config, 'claveTokens' | 'urlBd'> & Partial<Pick<Config, 'tokenServicio'>>): string[] {
+  otelHeaders,
+}: Pick<Config, 'claveTokens' | 'urlBd'> & Partial<Pick<Config, 'tokenServicio' | 'otelHeaders'>>): string[] {
   const secretos = new Set([claveTokens]);
   // El secreto del cliente con el que M2 pide su token de servicio a Keycloak (spec 125, RNF-19).
   if (tokenServicio !== undefined) secretos.add(tokenServicio.secreto);
+  // Credenciales OTLP hacia Grafana Cloud (spec 133, RNF-19): la cabecera completa y sus tokens largos.
+  if (otelHeaders !== undefined && otelHeaders.trim() !== '') {
+    secretos.add(otelHeaders);
+    for (const par of otelHeaders.split(',')) {
+      const separador = par.indexOf('=');
+      if (separador < 0) continue;
+      const valor = par.slice(separador + 1).trim();
+      const decodificado = decodificar(valor);
+      for (const secreto of [valor, decodificado, decodificado.split(/\s+/).at(-1) ?? '']) {
+        if (secreto.length >= 8) secretos.add(secreto);
+      }
+    }
+  }
   if (URL.canParse(urlBd)) {
     const url = new URL(urlBd);
     for (const contrasena of [url.password, /[?&]password=([^&]*)/.exec(url.search)?.[1] ?? '']) {
