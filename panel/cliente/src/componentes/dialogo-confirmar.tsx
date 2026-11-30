@@ -22,16 +22,22 @@ type Props = {
   // Qué ofrece después de un error (spec 155): «Reintentar» (lo de siempre), el verbo de la acción para volver a mandar lo corregido,
   // o ningún botón de confirmar, y entonces el foco pasa a «Cancelar» (RNF-15.155.4).
   trasElError?: TrasElError | undefined;
+  // Deshabilita el botón de confirmar mientras falta un dato previo (por ejemplo, la identidad del cliente en #171).
+  confirmarDeshabilitado?: boolean | undefined;
   // Un campo que el diálogo pide completar (spec 155, T7: el motivo del levantamiento). Con él, el foco entra al campo y no a «Cancelar».
   campo?: ReactNode;
   // El mensaje: qué se va a hacer y sobre qué.
   children: ReactNode;
 };
 
+function etiquetaConfirmar(fallida: boolean, trasElError: TrasElError, confirmar: string): string {
+  return fallida && trasElError === 'reintentar' ? 'Reintentar' : confirmar;
+}
+
 // La confirmación de lo que no se deshace (RF-2.2.7), en un `<dialog>` modal: el foco queda adentro y empieza en «Cancelar», que
 // cierra sin llamar a M2. Mientras espera no se confirma dos veces ni se cierra; si falla, muestra el error y la acción pasa a
 // «Reintentar» (RNF-15.2, RNF-15.4).
-export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirmar, alCancelar, mensajeDelError, textoEsperando, trasElError = 'reintentar', campo, children }: Props) {
+export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirmar, alCancelar, mensajeDelError, textoEsperando, trasElError = 'reintentar', confirmarDeshabilitado = false, campo, children }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const lugarDelCampo = useRef<HTMLDivElement>(null);
   const cancelar = useRef<HTMLButtonElement>(null);
@@ -88,8 +94,8 @@ export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirm
           Cancelar
         </button>
         {!sinConfirmar && (
-          <BotonAccion esperando={modelo.confirmarDeshabilitado} textoEsperando={textoEsperando} variante="peligro" onClick={alConfirmar}>
-            {fallida && trasElError === 'reintentar' ? 'Reintentar' : confirmar}
+          <BotonAccion esperando={modelo.confirmarDeshabilitado} textoEsperando={textoEsperando} deshabilitado={confirmarDeshabilitado} variante="peligro" onClick={alConfirmar}>
+            {etiquetaConfirmar(fallida, trasElError, confirmar)}
           </BotonAccion>
         )}
       </div>
