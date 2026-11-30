@@ -19,10 +19,6 @@
   font-weight: 650;
 }
 
-.errorAlLevantar {
-  max-width: 56rem;
-}
-
 .hoja {
   border: 1px solid var(--regla);
   border-radius: var(--radio-hoja);

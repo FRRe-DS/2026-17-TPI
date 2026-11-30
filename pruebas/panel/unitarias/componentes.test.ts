@@ -375,6 +375,18 @@ describe('DialogoConfirmar con las props de la spec 155 (T6; RF-2.6.155.6, RF-2.
     // Sin error, `trasElError` no cambia nada.
     expect(botones(await dialogo({ estado: estados.inactiva, trasElError: 'cancelar' }))).toEqual(['Cancelar', 'Eliminar']);
   });
+
+  it('campo (T7): va después del mensaje y antes de los botones, y «Cancelar» deja de tener el foco inicial', async () => {
+    const campo = createElement('textarea', { 'aria-label': 'Motivo del levantamiento' });
+
+    const html = await dialogo({ estado: estados.inactiva, campo });
+
+    expect(html.indexOf('Se borra «Casa».')).toBeLessThan(html.indexOf('<textarea'));
+    expect(html.indexOf('<textarea')).toBeLessThan(html.indexOf('Cancelar'));
+    expect(html).not.toContain('autofocus');
+    // El campo no es parte de la descripción del diálogo: el lector lo lee por su etiqueta.
+    expect(html).toMatch(/id="[^"]+-mensaje"[^>]*>Se borra «Casa».<\/div>/);
+  });
 });
 
 describe('Campo deshabilitado, Formulario con refDelTitulo y BotonAccion con ref (spec 155, T6)', () => {

@@ -211,3 +211,37 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - En la corrida completa de `panel:navegador`, `demostracion.test.ts` no arrancó por `EADDRINUSE`: `puertoLibre()` de `ayudas/panel-con-m2.ts` suelta el puerto antes de escuchar, y otro archivo que corre en paralelo puede tomarlo en el medio. Sola pasó (17). Es de las ayudas, no de esta spec, y no lo toqué; cuenta como una inestabilidad más para `docs/guias/136-pruebas-inestables.md`.
   - Un `<dialog>` cerrado sigue en el DOM con su texto: en las pruebas, el nombre y el aviso se buscan dentro de la región o del formulario, no en toda la página.
+
+### T7 — Levantar con diálogo y motivo · commit `155/T7`
+- Qué cambió:
+  - `componentes/dialogo-confirmar.tsx` + CSS: acepta `campo`, que va entre el mensaje y los botones. Con él, «Cancelar» pierde el `autoFocus` y, al abrir, el foco va al primer control del campo. Sin `campo` se dibuja igual que antes (la comparación literal de T6 lo sigue comprobando).
+  - `pantallas/operador.tsx`:
+    - «Levantar» abre un solo `DialogoConfirmar` «Levantar el bloqueo», con el motivo del bloqueo y el campo «Motivo del levantamiento». El formulario ya no está dentro de la fila: `FilaDeBloqueo` solo tiene su botón y `FormularioDeLevantar` desapareció;
+    - el diálogo dice «Levantando…» mientras espera y usa `mensajeDeBloqueo` como frase del error;
+    - `trasElError` es `trasFalloDeLevantamiento(error)`: «Reintentar» ante un `5xx` o sin respuesta, «Levantar» para corregir ante un `400`, y solo «Cancelar» ante `404` y los dos `409`, que además recargan la cuenta y el historial;
+    - un motivo inválido se marca junto al campo, con el foco ahí, y no se pide nada; «Cancelar» o Escape descartan lo escrito;
+    - al cerrar, el foco va con `destinoDelFoco` al «Levantar» que abrió el diálogo (su `ref` lo pasa la fila) o al título «Historial de bloqueos» (`tabIndex={-1}`); después de un éxito va directo al título;
+    - con el diálogo abierto y un motivo escrito, se registra en la guardia;
+    - se eliminó `sePuedeReintentar`, y con ella el bloque de error que había entre el formulario de bloqueo y el historial;
+    - la región `aria-live` del levantamiento solo lee «Bloqueo levantado.»: el error ya está en el diálogo, con `role="alert"`.
+  - `pantallas/operador.module.css`: sin `.errorAlLevantar`; el motivo del bloqueo en el diálogo usa la `.resumen` de T6.
+- Por qué así:
+  - Un solo diálogo para todas las filas, con el bloqueo elegido en el estado: la fila puede desaparecer al recargar sin llevarse el diálogo ni su error.
+  - El botón del diálogo llama siempre a validar y mandar lo que hay en el campo. Tras un `5xx` eso es lo mismo que repetir el pedido; tras un `400`, manda lo corregido. Levantar no lleva clave: es un `PATCH`, y repetirlo da `409`.
+  - Un `2xx` que no se pudo leer también recarga, como anotó T3: el levantamiento pudo aplicarse, y la lista dice la verdad. El diálogo deja solo «Cancelar», igual que antes.
+  - El éxito manda el foco al título sin probar el «Levantar» primero: ese botón está por desaparecer con la recarga, pero en el render en que se cierra el diálogo puede seguir conectado.
+- Cómo se conecta: `NuevoBloqueo` (T6) no cambia. T8 suma el diálogo de levantar a las pruebas de anchos, temas y axe de `rediseno.test.ts`.
+- Tests:
+  - `pruebas/panel/navegador/operador.test.ts` suma siete casos, escritos antes del código (los siete en rojo):
+    - el motivo del bloqueo en el diálogo, el foco en el campo, Escape sin `PATCH`, el foco de vuelta en «Levantar», y al reabrir el campo vacío;
+    - ningún campo dentro de las filas, y un motivo vacío marcado junto al campo sin pedir nada;
+    - motivos de 500 caracteres, el del bloqueo y el del levantamiento, sin desborde a 360 px;
+    - «Levantando…» deshabilitado, «Bloqueo levantado.», sin «Levantar» en la lista y el foco en «Historial de bloqueos»;
+    - un `400` fabricado: «Cancelar» y «Levantar», el campo editable, y lo corregido llega a M2;
+    - un `409` real (otro operador lo levantó con el diálogo abierto): «Ese bloqueo ya estaba levantado.», solo «Cancelar» con el foco, la lista recargada y el foco en «Historial de bloqueos» al cerrar;
+    - «atrás» con el diálogo abierto y un motivo escrito: la guardia pregunta, y al cancelar siguen el diálogo y lo escrito.
+  - `pruebas/panel/unitarias/componentes.test.ts`: `campo` va entre el mensaje y los botones, fuera de la descripción del diálogo, y sin `autofocus` en «Cancelar».
+  - `navegador/estados.test.ts` («Cancelar» al levantar no pide nada a M2) pasó sin cambios: busca los botones por su nombre, y el formulario de la fila no aparecía en la prueba. `pantalla-operador.test.ts` prueba los dos `409` contra la API y tampoco cambió.
+  - `npm test` (6323), `npm run panel:navegador` (319), `npm run front:keycloak` (5), lint y build en verde.
+- Para mirar con atención:
+  - El aviso «Bloqueo levantado.» es una región aparte de la de «Bloqueo registrado.», como antes: las dos acciones pueden avisar en la misma pantalla.

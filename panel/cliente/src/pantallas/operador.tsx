@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ErrorDeApi, type DatosDeError } from '../api/errores.js';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ErrorDeApi } from '../api/errores.js';
 import type { ApiM2 } from '../api/m2.js';
 import { Aviso } from '../componentes/aviso.js';
 import { BotonAccion } from '../componentes/boton-accion.js';
@@ -27,6 +27,7 @@ import {
   nombreDelCliente,
   nombreParaConfirmar,
   resumenDeBloqueo,
+  trasFalloDeLevantamiento,
   validarLevantamiento,
   type CamposBloqueo,
   type NombreDelCliente,
@@ -41,8 +42,6 @@ import estilos from './operador.module.css';
 
 type Bloqueo = components['schemas']['Bloqueo'];
 
-// Un `400` o un `409` se corrige o se abandona; repetir el mismo pedido solo sirve si M2 no contestó o falló por su cuenta.
-const sePuedeReintentar = (error: DatosDeError | undefined) => error !== undefined && (error.sinRespuesta || error.estado >= 500);
 
 // La vista del operador (RF-2.6.6): busca un cliente por su UUID, muestra su estado de cuenta y su historial de bloqueos, bloquea y
 // levanta. Tras cada acción vuelve a pedir el estado a M2, así lo que se ve es lo que M2 tiene.
@@ -77,23 +76,32 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
     (datos) => datos.totalElementos === 0,
   );
 
-  // «Levantar»: un solo formulario abierto a la vez, dentro de la fila del bloqueo. Su aviso y su error viven acá, no en la fila,
-  // porque la fila desaparece al recargar la lista.
-  const [levantando, setLevantando] = useState<string | undefined>();
+  // «Levantar» (RF-2.6.155.4): un diálogo con el motivo del bloqueo y el campo del motivo del levantamiento. Lo escrito vive acá
+  // mientras el diálogo está abierto y se descarta al cerrarlo (RF-2.6.155.5).
+  const [levantando, setLevantando] = useState<Bloqueo | undefined>();
   const [motivo, setMotivo] = useState('');
   const [intentado, setIntentado] = useState(false);
+  usarGuardia(levantando !== undefined && motivo !== '');
+  const id = useId();
+  const tituloDelHistorial = useRef<HTMLHeadingElement>(null);
+  // El «Levantar» que abrió el diálogo, y si se cerró por un éxito: entonces el botón ya no existe y el foco va al historial.
+  const queAbrio = useRef<HTMLButtonElement | null>(null);
+  const levantado = useRef(false);
+
   const levantar = usarAccion({
     ejecutar: async ({ senal }, bloqueoId: string, escrito: string) => {
       try {
-        const levantado = await api.levantarBloqueo(clienteId, bloqueoId, cuerpoDeLevantamiento({ motivo: escrito }), { senal });
+        const resultado = await api.levantarBloqueo(clienteId, bloqueoId, cuerpoDeLevantamiento({ motivo: escrito }), { senal });
+        levantado.current = true;
         setLevantando(undefined);
         setMotivo('');
         setIntentado(false);
         recargar();
-        return levantado;
+        return resultado;
       } catch (error) {
-        // Un 409 o un 404 dicen que lo que se ve está viejo: se vuelve a pedir, y el error queda a la vista.
-        if (error instanceof ErrorDeApi && (error.estado === 409 || error.estado === 404)) recargar();
+        // Un 404 o un 409 dicen que lo que se ve está viejo: se vuelve a pedir, y el error queda en el diálogo (RF-2.6.155.7). Un 2xx que
+        // no se pudo leer también: el levantamiento pudo aplicarse, y la lista lo muestra.
+        if (error instanceof ErrorDeApi && (error.estado === 404 || error.estado === 409 || (error.estado >= 200 && error.estado < 300))) recargar();
         throw error;
       }
     },
@@ -101,22 +109,38 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
   });
   const errorAlLevantar = levantar.estado.fase === 'fallida' ? levantar.estado.error : undefined;
 
-  const abrirLevantar = (bloqueoId: string) => {
+  const abrirLevantar = (bloqueo: Bloqueo, boton: HTMLButtonElement | null) => {
     levantar.reiniciar();
+    queAbrio.current = boton;
+    levantado.current = false;
     setMotivo('');
     setIntentado(false);
-    setLevantando(bloqueoId);
+    setLevantando(bloqueo);
   };
+  // «Cancelar» o Escape: cierra sin llamar a M2 y descarta lo escrito. Mientras espera no hace nada.
   const cerrarLevantar = () => {
     if (levantar.esperando) return;
     levantar.reiniciar();
     setLevantando(undefined);
+    setMotivo('');
+    setIntentado(false);
   };
+  // «Levantar» en el diálogo: valida y manda. También tras un 400 (corregir) o un 5xx (reintentar), con lo que haya en el campo.
   const enviarLevantar = () => {
     setIntentado(true);
-    if (levantando === undefined || validarLevantamiento({ motivo }).motivo !== undefined) return;
-    void levantar.enviar(levantando, motivo);
+    if (levantando === undefined || validarLevantamiento({ motivo }).motivo !== undefined) return document.getElementById(`${id}-motivo`)?.focus();
+    void levantar.enviar(levantando.bloqueoId, motivo);
   };
+
+  // Al cerrarse el diálogo, el foco va al «Levantar» que lo abrió si sigue en pantalla, o al título del historial (RNF-15.155.5).
+  const estabaAbierto = useRef(false);
+  useEffect(() => {
+    const seCerro = estabaAbierto.current && levantando === undefined;
+    estabaAbierto.current = levantando !== undefined;
+    if (!seCerro) return;
+    const candidatos = levantado.current ? [tituloDelHistorial.current] : [queAbrio.current, tituloDelHistorial.current];
+    destinoDelFoco(candidatos)?.focus();
+  });
 
   return (
     <div className={estilos.cliente}>
@@ -147,17 +171,10 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
               recargar();
             }}
           />
-          <Aviso estado={levantar.estado} />
-          {errorAlLevantar !== undefined && (
-            <div role="alert" className={estilos.errorAlLevantar}>
-              <ErrorDeM2
-                error={errorAlLevantar}
-                mensaje={mensajeDeBloqueo(errorAlLevantar)}
-                alReintentar={sePuedeReintentar(errorAlLevantar) ? levantar.reintentar : undefined}
-              />
-            </div>
-          )}
-          <h2 className={estilos.subtitulo}>Historial de bloqueos</h2>
+          <Aviso estado={levantar.estado.fase === 'hecha' ? levantar.estado : SIN_AVISO} />
+          <h2 ref={tituloDelHistorial} tabIndex={-1} className={estilos.subtitulo}>
+            Historial de bloqueos
+          </h2>
           <EstadoPantalla estado={historial.estado} vacio="Este cliente nunca tuvo bloqueos." alReintentar={historial.reintentar}>
             {(datos) => (
               <section className={estilos.hoja} aria-label="Bloqueos">
@@ -171,22 +188,7 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
                 ) : (
                   <ul className={estilos.lista}>
                     {datos.items.map((bloqueo) => (
-                      <FilaDeBloqueo
-                        key={bloqueo.bloqueoId}
-                        bloqueo={bloqueo}
-                        abierta={levantando === bloqueo.bloqueoId}
-                        alAbrir={() => abrirLevantar(bloqueo.bloqueoId)}
-                        formulario={
-                          <FormularioDeLevantar
-                            motivo={motivo}
-                            alCambiar={setMotivo}
-                            error={intentado ? validarLevantamiento({ motivo }).motivo : undefined}
-                            esperando={levantar.esperando}
-                            alEnviar={enviarLevantar}
-                            alCancelar={cerrarLevantar}
-                          />
-                        }
-                      />
+                      <FilaDeBloqueo key={bloqueo.bloqueoId} bloqueo={bloqueo} alAbrir={(boton) => abrirLevantar(bloqueo, boton)} />
                     ))}
                   </ul>
                 )}
@@ -196,14 +198,46 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
           </EstadoPantalla>
         </>
       )}
+
+      <DialogoConfirmar
+        abierto={levantando !== undefined}
+        titulo="Levantar el bloqueo"
+        confirmar="Levantar"
+        textoEsperando="Levantando…"
+        estado={levantar.estado.fase === 'hecha' ? SIN_AVISO : levantar.estado}
+        mensajeDelError={errorAlLevantar === undefined ? undefined : mensajeDeBloqueo(errorAlLevantar)}
+        trasElError={errorAlLevantar === undefined ? undefined : trasFalloDeLevantamiento(errorAlLevantar)}
+        alConfirmar={enviarLevantar}
+        alCancelar={cerrarLevantar}
+        campo={
+          <Campo
+            id={`${id}-motivo`}
+            etiqueta="Motivo del levantamiento"
+            valor={motivo}
+            alCambiar={setMotivo}
+            error={intentado ? validarLevantamiento({ motivo }).motivo : undefined}
+            ayuda={`${motivo.trim().length} de ${LARGO_MAXIMO_MOTIVO} caracteres.`}
+            multilinea
+            autoComplete="off"
+          />
+        }
+      >
+        <dl className={estilos.resumen}>
+          <div>
+            <dt>Bloqueo</dt>
+            <dd>{levantando?.motivo}</dd>
+          </div>
+        </dl>
+      </DialogoConfirmar>
     </div>
   );
 }
 
 const NOMBRE_DEL_ESTADO = { vigente: 'VIGENTE', levantado: 'LEVANTADO', vencido: 'VENCIDO' } as const;
 
-function FilaDeBloqueo({ bloqueo, abierta, alAbrir, formulario }: { bloqueo: Bloqueo; abierta: boolean; alAbrir: () => void; formulario: ReactNode }) {
+function FilaDeBloqueo({ bloqueo, alAbrir }: { bloqueo: Bloqueo; alAbrir: (boton: HTMLButtonElement | null) => void }) {
   const estado = estadoDeBloqueo(bloqueo);
+  const boton = useRef<HTMLButtonElement>(null);
   return (
     <li className={estilos.bloqueo}>
       <div className={estilos.cabeza}>
@@ -223,57 +257,13 @@ function FilaDeBloqueo({ bloqueo, abierta, alAbrir, formulario }: { bloqueo: Blo
             </p>
           )}
         </div>
-        {estado === 'vigente' && !abierta && (
-          <BotonAccion esperando={false} variante="peligro" onClick={alAbrir}>
+        {estado === 'vigente' && (
+          <BotonAccion ref={boton} esperando={false} variante="peligro" onClick={() => alAbrir(boton.current)}>
             Levantar<span className={estilos.oculto}> el bloqueo «{bloqueo.motivo}»</span>
           </BotonAccion>
         )}
       </div>
-      {abierta && formulario}
     </li>
-  );
-}
-
-type PropsLevantar = {
-  motivo: string;
-  alCambiar: (motivo: string) => void;
-  error: string | undefined;
-  esperando: boolean;
-  alEnviar: () => void;
-  alCancelar: () => void;
-};
-
-function FormularioDeLevantar({ motivo, alCambiar, error, esperando, alEnviar, alCancelar }: PropsLevantar) {
-  const id = useId();
-  // El foco pasa al campo al abrirse: quien tocó «Levantar» sigue donde estaba, no se pierde.
-  useEffect(() => document.getElementById(`${id}-motivo`)?.focus(), [id]);
-  return (
-    <Formulario
-      titulo="Levantar el bloqueo"
-      alEnviar={alEnviar}
-      acciones={
-        <>
-          <BotonAccion variante="contorno" esperando={false} onClick={alCancelar}>
-            Cancelar
-          </BotonAccion>
-          <BotonAccion tipo="submit" variante="peligro" esperando={esperando} textoEsperando="Levantando…">
-            Levantar bloqueo
-          </BotonAccion>
-        </>
-      }
-    >
-      <Campo
-        id={`${id}-motivo`}
-        numero={1}
-        etiqueta="Motivo del levantamiento"
-        valor={motivo}
-        alCambiar={alCambiar}
-        error={error}
-        ayuda={`${motivo.trim().length} de ${LARGO_MAXIMO_MOTIVO} caracteres.`}
-        multilinea
-        autoComplete="off"
-      />
-    </Formulario>
   );
 }
 

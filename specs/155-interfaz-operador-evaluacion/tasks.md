@@ -69,7 +69,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
     - `navegador/operador.test.ts` (nuevo, escrito antes del código) comprueba para bloquear: el nombre completo de 100 + 100 caracteres y un motivo de 500 en el diálogo, sin desborde a 360 px; el foco al abrir, Escape y el foco de vuelta; cancelar sin pedidos y con lo escrito; un `4xx` con el error en el diálogo y solo «Cancelar»; una respuesta perdida (`page.route`, `route.fetch()` y `abort`), con los campos deshabilitados, el aviso, «Reintentar» y el foco ahí; reabrir desde ese «Reintentar», recibir un `4xx` (con `route.fulfill`) y cancelar, con el foco en «Bloquear cliente»; una fecha que vence con el diálogo abierto, con el foco en el campo; la guardia con un enlace del menú; y que el encabezado no muestra el nombre del cliente.
     - `componentes.test.ts` comprueba que `DialogoConfirmar` sin las props nuevas se dibuja igual que hoy.
     - Las pruebas de hoy de Direcciones y de la guardia siguen en verde.
-- [ ] **T7. Levantar con diálogo y motivo.** RF-2.6.155.4, RF-2.6.155.5, RF-2.6.155.7, RF-2.6.83.2, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5
+- [x] **T7. Levantar con diálogo y motivo.** RF-2.6.155.4, RF-2.6.155.5, RF-2.6.155.7, RF-2.6.83.2, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5
   - Hecho cuando: `DialogoConfirmar` acepta `campo` (el foco va al campo al abrir), y el diálogo de levantar dice «Levantando…» mientras espera.
     - «Levantar» abre el diálogo con el motivo del bloqueo y «Motivo del levantamiento». El formulario ya no está dentro de la fila.
     - Un motivo inválido se marca junto al campo sin pedir nada.

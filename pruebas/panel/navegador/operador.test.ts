@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Browser, BrowserContext, Locator, Page, Route } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -51,11 +52,12 @@ const botonesDe = (lugar: Locator) => lugar.getByRole('button').allTextContents(
 // Un `datetime-local` (hora de quien corre la prueba), como lo escribe el operador.
 const horaLocal = (fecha: Date) => new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
-// Abre la pantalla del operador y consulta al cliente.
-async function consultar(clienteId: string, ancho = 1280): Promise<{ pagina: Page; errores: string[] }> {
+// Abre la pantalla del operador y consulta al cliente. Con `desde`, pasa antes por esa pantalla, para que «atrás» tenga adónde ir.
+async function consultar(clienteId: string, ancho = 1280, desde?: string): Promise<{ pagina: Page; errores: string[] }> {
   contexto = await abrirContexto(chrome, { ancho, esquema: 'light', sesion: { rol: 'OPERADOR', sub: 'operador-1' } });
   const pagina = await contexto.newPage();
   const errores = juntarErrores(pagina);
+  if (desde !== undefined) await irA(pagina, panel.origen, desde);
   await irA(pagina, panel.origen, '#/operador');
   await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(clienteId);
   await boton(pagina, 'Buscar').click();
@@ -282,5 +284,164 @@ describe('bloquear con diálogo (spec 155, T6)', () => {
     expect(encabezado).not.toContain('Clarisa');
     expect(encabezado).toContain('operador-1');
     expect(await pagina.evaluate(() => window.location.href)).not.toContain(clienteId);
+  });
+});
+
+const operadorDeApi = () => panel.api(() => ({ rol: 'OPERADOR', sub: 'operador-1' }));
+const dialogoDeLevantar = (pagina: Page) => pagina.getByRole('dialog', { name: 'Levantar el bloqueo' });
+const motivoDelLevantamiento = (lugar: Page | Locator) => lugar.getByRole('textbox', { name: 'Motivo del levantamiento', exact: true });
+const historial = (pagina: Page) => pagina.getByRole('heading', { level: 2, name: 'Historial de bloqueos' });
+const botonLevantar = (pagina: Page) => pagina.getByRole('button', { name: /^Levantar el bloqueo/ });
+const PATCH_DE_LEVANTAR = (url: URL) => /^\/api\/v1\/clientes\/[^/]+\/bloqueos\/[^/]+$/.test(url.pathname);
+
+// Un cliente con un bloqueo vigente de ese motivo.
+async function clienteBloqueado(motivoDelBloqueo = 'Pagos pendientes') {
+  const { clienteId } = await clienteConEjemplo(panel);
+  const bloqueo = await operadorDeApi().crearBloqueo(clienteId, { motivo: motivoDelBloqueo }, randomUUID());
+  return { clienteId, bloqueoId: bloqueo.bloqueoId };
+}
+
+// Toca «Levantar» en el único bloqueo vigente: el diálogo queda abierto.
+async function abrirLevantar(pagina: Page): Promise<Locator> {
+  await botonLevantar(pagina).click();
+  const dialogo = dialogoDeLevantar(pagina);
+  await dialogo.waitFor();
+  return dialogo;
+}
+
+describe('levantar con diálogo y motivo (spec 155, T7)', () => {
+  it('el diálogo muestra el motivo del bloqueo; el foco va al campo; Escape descarta lo escrito y el foco vuelve a «Levantar» (RF-2.6.155.4, RF-2.6.155.5)', async () => {
+    const { clienteId } = await clienteBloqueado();
+    const { pagina, errores } = await consultar(clienteId);
+    const pedidos = verPedidosAM2(pagina);
+
+    const dialogo = await abrirLevantar(pagina);
+    expect(await dialogo.textContent()).toContain('Pagos pendientes');
+    expect(await tieneFoco(motivoDelLevantamiento(dialogo))).toBe(true);
+    await motivoDelLevantamiento(dialogo).fill('Se pagó');
+    await pagina.keyboard.press('Escape');
+    await dialogo.waitFor({ state: 'hidden' });
+
+    expect(await tieneFoco(botonLevantar(pagina))).toBe(true);
+    expect(pedidos.filter((p) => p.metodo === 'PATCH')).toEqual([]);
+    await abrirLevantar(pagina);
+    expect(await motivoDelLevantamiento(dialogo).inputValue()).toBe('');
+    expect(errores).toEqual([]);
+  });
+
+  it('el formulario ya no está dentro de la fila, y un motivo vacío se marca junto al campo sin pedir nada', async () => {
+    const { clienteId } = await clienteBloqueado();
+    const { pagina } = await consultar(clienteId);
+    const pedidos = verPedidosAM2(pagina);
+
+    const dialogo = await abrirLevantar(pagina);
+    expect(await pagina.getByRole('listitem').getByRole('textbox').count()).toBe(0);
+    await boton(dialogo, 'Levantar').click();
+
+    expect(await dialogo.getByText('Escribí el motivo.').isVisible()).toBe(true);
+    expect(await motivoDelLevantamiento(dialogo).getAttribute('aria-invalid')).toBe('true');
+    expect(await dialogo.isVisible()).toBe(true);
+    expect(pedidos.filter((p) => p.metodo === 'PATCH')).toEqual([]);
+  });
+
+  it('motivos de 500 caracteres, el del bloqueo y el del levantamiento, sin desborde a 360 px', async () => {
+    const { clienteId } = await clienteBloqueado(MOTIVO);
+    const { pagina } = await consultar(clienteId, 360);
+
+    const dialogo = await abrirLevantar(pagina);
+    await motivoDelLevantamiento(dialogo).fill(MOTIVO);
+
+    expect(await dialogo.textContent()).toContain(MOTIVO);
+    expect(await desbordeHorizontal(pagina)).toBe(0);
+    const caja = await dialogo.evaluate((elemento) => ({
+      sobra: elemento.scrollWidth - elemento.clientWidth,
+      derecha: elemento.getBoundingClientRect().right,
+      ventana: document.documentElement.clientWidth,
+    }));
+    expect(caja.sobra).toBe(0);
+    expect(caja.derecha).toBeLessThanOrEqual(caja.ventana);
+  });
+
+  it('«Levantando…» mientras espera; el éxito cierra, avisa, recarga y deja el foco en «Historial de bloqueos» (RF-2.6.83.2)', async () => {
+    const { clienteId } = await clienteBloqueado();
+    const { pagina } = await consultar(clienteId);
+    await pagina.route(PATCH_DE_LEVANTAR, async (ruta) => {
+      await new Promise((listo) => setTimeout(listo, 800));
+      await ruta.fallback();
+    });
+
+    const dialogo = await abrirLevantar(pagina);
+    await motivoDelLevantamiento(dialogo).fill('Se pagó');
+    await boton(dialogo, 'Levantar').click();
+    expect(await boton(dialogo, 'Levantando…').isDisabled()).toBe(true);
+    await dialogo.waitFor({ state: 'hidden' });
+
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo levantado.' }).waitFor();
+    await esperarPantalla(pagina);
+    expect(await tieneFoco(historial(pagina))).toBe(true);
+    expect(await botonLevantar(pagina).count()).toBe(0);
+  });
+
+  it('un 400 deja corregir el motivo y volver a confirmar (RF-2.6.155.7)', async () => {
+    const { clienteId } = await clienteBloqueado();
+    const { pagina } = await consultar(clienteId);
+    let rechazados = 0;
+    await pagina.route(PATCH_DE_LEVANTAR, async (ruta) => {
+      if (rechazados++ > 0) return ruta.fallback();
+      await ruta.fulfill({
+        status: 400,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ type: '/errores/validacion', title: 'Solicitud inválida', status: 400, detail: 'motivo: no se acepta.' }),
+      });
+    });
+
+    const dialogo = await abrirLevantar(pagina);
+    await motivoDelLevantamiento(dialogo).fill('Primero');
+    await boton(dialogo, 'Levantar').click();
+    await dialogo.getByRole('alert').filter({ hasText: 'Solicitud inválida' }).waitFor();
+    expect(await botonesDe(dialogo)).toEqual(['Cancelar', 'Levantar']);
+    expect(await motivoDelLevantamiento(dialogo).isEditable()).toBe(true);
+    await motivoDelLevantamiento(dialogo).fill('Corregido');
+    await boton(dialogo, 'Levantar').click();
+    await dialogo.waitFor({ state: 'hidden' });
+
+    const { items } = await operadorDeApi().listarBloqueos(clienteId);
+    expect(items[0]).toMatchObject({ vigente: false, motivoLevantamiento: 'Corregido' });
+  });
+
+  it('un 409 (otro operador ya lo levantó) recarga, deja solo «Cancelar» y al cerrar el foco va a «Historial de bloqueos» (RF-2.6.155.7)', async () => {
+    const { clienteId, bloqueoId } = await clienteBloqueado();
+    const { pagina } = await consultar(clienteId);
+
+    const dialogo = await abrirLevantar(pagina);
+    await operadorDeApi().levantarBloqueo(clienteId, bloqueoId, { motivo: 'Lo levantó otro' });
+    await motivoDelLevantamiento(dialogo).fill('Tarde');
+    await boton(dialogo, 'Levantar').click();
+    await dialogo.getByRole('alert').filter({ hasText: 'Ese bloqueo ya estaba levantado.' }).waitFor();
+
+    expect(await botonesDe(dialogo)).toEqual(['Cancelar']);
+    expect(await textoDelFoco(pagina)).toBe('Cancelar');
+    await boton(dialogo, 'Cancelar').click();
+    await dialogo.waitFor({ state: 'hidden' });
+    await esperarPantalla(pagina);
+    expect(await tieneFoco(historial(pagina))).toBe(true);
+    expect(await botonLevantar(pagina).count()).toBe(0);
+    expect(await pagina.getByText('Lo levantó otro').isVisible()).toBe(true);
+  });
+
+  it('con el diálogo abierto y un motivo escrito, «atrás» pide confirmación y cancelar deja todo como estaba (RNF-15.155.1)', async () => {
+    const { clienteId } = await clienteBloqueado();
+    const { pagina } = await consultar(clienteId, 1280, '#/detalle-tecnico');
+
+    const dialogo = await abrirLevantar(pagina);
+    await motivoDelLevantamiento(dialogo).fill('Sin guardar');
+    await pagina.evaluate(() => history.back());
+    await guardia(pagina).waitFor();
+    await boton(guardia(pagina), 'Cancelar').click();
+    await guardia(pagina).waitFor({ state: 'hidden' });
+
+    expect(await pagina.evaluate(() => window.location.hash)).toBe('#/operador');
+    expect(await dialogo.isVisible()).toBe(true);
+    expect(await motivoDelLevantamiento(dialogo).inputValue()).toBe('Sin guardar');
   });
 });
