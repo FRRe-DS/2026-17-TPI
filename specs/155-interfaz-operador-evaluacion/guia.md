@@ -268,3 +268,22 @@ Se escribe al validar (T10).
   - Las dos pruebas juntas: 61 en verde. `npm test` (6323), `npm run panel:navegador` (321: dos casos más en `operador.test.ts`; `rediseno.test.ts` cambia diez casos por diez), lint, build y spec-check en verde.
 - Para mirar con atención:
   - Cualquier medida de un diálogo recién abierto tiene que esperar su transición de entrada: los anchos y altos salen un 4 % más chicos.
+
+### T9 — Modo real del operador y de la evaluación · commit `155/T9`
+- Qué cambió:
+  - `pruebas/front-keycloak/operador.test.ts` (nuevo), contra Keycloak, M2 y el panel de `docker-compose.front.yml`:
+    - `cliente3` completa su perfil («Cliente Prueba», con `completar`), así el operador tiene a quién consultar. Ninguna otra prueba del proyecto usa a `cliente3`;
+    - `operador1` lo consulta, ve «Cliente Prueba» en la región «Cliente consultado» y también en el diálogo, confirma el bloqueo (`201`), recibe «Bloqueo registrado.» y encuentra el motivo en la región «Bloqueos»;
+    - la barra no tiene «Evaluación» ni enlaces a las cuatro herramientas;
+    - `#/otro-modulo`, `#/m6-simulado` y `#/demostracion` dan «Acceso no permitido»; `#/detalle-tecnico` abre con su título y sin enlace en la barra;
+    - con el diálogo de bloqueo abierto, un `401` fabricado con `route.fulfill` vence la sesión. El error aparece en el diálogo, «Bloquear cliente» queda deshabilitado y, al cerrar con Escape, el foco queda en el título «Bloquear al cliente».
+- Por qué así:
+  - Un archivo aparte de `sesion.test.ts`, que ya prueba el doble rol y la sesión: este solo sigue al operador. `fileParallelism: false` hace que los dos compartan Keycloak sin pisarse.
+  - El `401` se fabrica, como pide la tarea: hacer vencer la sesión real con el diálogo abierto obligaría a cerrar la sesión en el servidor y esperar la consulta siguiente, y esta prueba es del foco, no de la sesión, que ya prueba `sesion.test.ts`.
+  - Se usa Escape y no «Cancelar» del diálogo: es la forma de cerrar que no depende de que el botón siga habilitado con la sesión vencida.
+- Cómo se conecta: completa RNF-12.155.1 y RNF-15.155.5 en el modo real; el de desarrollo ya lo probaron `operador.test.ts` (T6, T7 y T8) y `espacio-evaluacion.test.ts` (T2). No cambió código del panel.
+- Tests:
+  - Primera corrida en rojo por la prueba: el motivo sale dos veces, en el estado de cuenta (bloqueo vigente) y en el historial, y `getByText` encontraba dos elementos. Ahora se busca dentro de la región «Bloqueos».
+  - `npm run front:keycloak` (6: uno más que en T7), `npm test` (6323), lint, build y spec-check en verde. `panel:navegador` no se volvió a correr: el panel no cambió desde T8 (321).
+- Para mirar con atención:
+  - En el modo real, el motivo de un bloqueo vigente aparece en la ficha y en el historial: cualquier búsqueda por texto tiene que acotarse a una región.
