@@ -46,9 +46,11 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
       - el exchange `m2.events` es topic y durable, y la única cola es la de la prueba;
       - con el contenedor detenido, `publicar` rechaza con `sin-conexion` y, al volver, el siguiente `publicar` reconecta solo;
       - contra un `net.Server` que acepta y no responde, `publicar` rechaza con `tiempo-agotado` en `tiempoMs` más 500 ms;
+      - contra ese mismo servidor, `cerrar()` en medio de un `publicar` lo rechaza con `canal-cerrado` en menos de 500 ms;
       - ningún error ni log incluye la contraseña de la URL.
-- [ ] **T6. Despachador.** RNF-10.176.4, RNF-10.176.6, RNF-10.176.8, RNF-09.176.2, RNF-08.176.2, RNF-13.176.1, RNF-14.176.1
-  - Hecho cuando: `outbox.ts` suma `pendientes`, `marcarPublicado`, `marcarFallo` y `contarPendientes`, y `src/mensajeria/despachador.ts` exporta `crearDespachador` y `esperaTrasFallo` con el ciclo del plan (Lógica), incluido `pg_try_advisory_xact_lock` y el corte del lote en el primer fallo.
+- [ ] **T6. Despachador.** RNF-10.176.4, RNF-10.176.6, RNF-10.176.8, RNF-09.176.2, RNF-08.176.2, RNF-13.176.1, RNF-13.176.2, RNF-14.176.1
+  - Hecho cuando: `outbox.ts` suma `pendientes`, `marcarPublicado`, `marcarFallo` y `contarPendientes`, y `src/mensajeria/despachador.ts` exporta `crearDespachador` y `esperaTrasFallo` con el ciclo del plan (Lógica), incluidos `pg_try_advisory_xact_lock`, el corte del lote en el primer fallo y `detener()` sin esperar la confirmación en curso.
+    - `PoolBd` y `crearPool` aceptan `maximo`; sin él siguen en 10, y `pruebas/unitarias/bd.test.ts` lo comprueba.
     - `pruebas/unitarias/mensajeria/despachador.test.ts` comprueba que `esperaTrasFallo` da 1, 2, 4, 8 s, llega al tope y se queda ahí.
     - `pruebas/integracion/despachador.test.ts` (nuevo, con filas insertadas con `guardarEvento` y el broker real) comprueba:
       - que los pendientes salen en orden de `secuencia` y quedan con `publicado_en`, y que un evento publicado no vuelve a salir;
@@ -57,18 +59,18 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
       - al volver el broker, salen todas en orden y con el mismo `eventoId`;
       - sin publicador, `iniciar()` registra el aviso con la cantidad pendiente y no programa ciclos;
       - con eventos pendientes al iniciar, registra el aviso de RNF-14.176.1;
-      - `detener()` termina en menos de `tiempoMs` × lote aunque el broker no responda.
+      - con el `net.Server` mudo y `tiempoMs` en 30 000, `detener()` en medio de un lote termina en menos de 1 s, sin `marcarFallo`, y el evento en curso queda pendiente; otro despachador lo publica después con el mismo `eventoId`.
 
 ## Integración y verificación
 
 - [ ] **T7. Despachador en la app y en el arranque.** RNF-13.176.1, RNF-13.176.2, RNF-14.176.1, RNF-14.176.2, RNF-10.176.5, RNF-06.176.1
-  - Hecho cuando: `app.ts` crea el publicador (si hay URL) y el despachador y los decora en la app; `arranque.ts` llama a `despachador.iniciar()` después de `listen`, y `detenerEnOrden` llama a `despachador.detener()` antes de `pool.end()`.
+  - Hecho cuando: `app.ts` crea el publicador (si hay URL), el pool de una conexión del despachador y el despachador, y los decora en la app; `arranque.ts` llama a `despachador.iniciar()` después de `listen`, y `detenerEnOrden` llama a `despachador.detener()` antes de `pool.end()`.
     - `mensajeria.test.ts` pasa a levantar RabbitMQ en `beforeAll` y suma:
       - un bloqueo y su levantamiento por HTTP llegan a la cola de prueba como `bloqueo.creado` y `bloqueo.levantado`, en ese orden, con el `correlacionId` del pedido, y las filas quedan con `publicado_en`;
       - con el broker detenido, los bloqueos responden `201` y `200`, `/health` responde como siempre y, al volver, salen los pendientes;
       - sin `M2_RABBITMQ_URL`, los bloqueos funcionan y el log de arranque tiene el aviso;
-      - con el `net.Server` mudo como broker, un `POST` de bloqueo responde en menos de 500 ms.
-    - `arranque.test.ts`, `parada.test.ts` y `salud.test.ts` siguen en verde, y `parada.test.ts` suma que el apagado termina en su tiempo de siempre con el broker mudo.
+      - con el `net.Server` mudo como broker, un `POST` de bloqueo responde en menos de 500 ms, también con el pool de los pedidos HTTP limitado a una conexión.
+    - `arranque.test.ts`, `parada.test.ts` y `salud.test.ts` siguen en verde, y `parada.test.ts` suma que, con el broker mudo y `M2_TIEMPO_RABBITMQ_MS` en 30 000, el apagado termina antes de los 8 s de `CORTE_MS`.
 - [ ] **T8. Concurrencia, dos instancias y privacidad.** RNF-08.176.1, RNF-08.176.2, RNF-10.176.6, RNF-07.176.1, RNF-19.176.1
   - Hecho cuando: `mensajeria.test.ts` suma:
     - 20 rondas del levantamiento de B1 y el alta de B2 de un mismo cliente a la vez: recorrer sus eventos por `secuencia` y aplicar cada `estadoCuenta` termina en lo mismo que `obtenerEstadoCuenta`, y ningún `bloqueo.levantado` dice `ACTIVO` con otro bloqueo vigente confirmado antes;
@@ -80,6 +82,6 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
   - Hecho cuando: `docker-compose.yml` tiene el servicio `rabbitmq` con `IMAGEN_RABBITMQ`, los puertos `127.0.0.1:5672` y `127.0.0.1:15672`, credenciales por variables, `healthcheck` con `rabbitmq-diagnostics -q ping` y su volumen; `m2` recibe `M2_RABBITMQ_URL` y no depende de `rabbitmq`.
     - `consistencia.test.ts` suma `rabbitmq` a la lista de servicios y comprueba que su imagen es `IMAGEN_RABBITMQ`.
     - Con `docker compose up -d --build --wait`, un bloqueo hecho con curl aparece en una cola enlazada a mano desde `http://localhost:15672`.
-    - `docs/catalogo-eventos.md` tiene lo que pide el plan (Documentación), con un ejemplo JSON por evento, y `docs/probar-m2.md` suma la sección para ver los eventos.
+    - `docs/catalogo-eventos.md` tiene lo que pide el plan (Documentación), con un ejemplo JSON por evento y el aviso de que los eventos no reemplazan a `obtenerEstadoCuenta` para autorizar, y `docs/probar-m2.md` suma la sección para ver los eventos.
     - `git diff origin/main --stat` no toca `contrato/`.
     - `npm test`, lint, build, `npm run contrato:test` y `spec-check` en verde.

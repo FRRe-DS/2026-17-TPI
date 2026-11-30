@@ -22,7 +22,7 @@ Esta spec hace que M2 publique un evento cada vez que un operador registra o lev
 - **Quien opera M2:** necesita saber si hay eventos sin publicar, sin leer datos de ningún cliente.
 
 ## Historias de usuario
-- HU-1. Como módulo que acepta viajes o reservas, quiero enterarme cuando cambia el estado de cuenta de un cliente, para no tener que consultarlo antes de cada operación.
+- HU-1. Como módulo que acepta viajes o reservas, quiero enterarme cuando cambia el estado de cuenta de un cliente, para reaccionar al cambio sin esperar a la próxima consulta. Para autorizar una operación sigo consultando `obtenerEstadoCuenta`, porque un bloqueo que vence no genera evento.
 - HU-2. Como operador, quiero que un bloqueo se registre aunque la mensajería no funcione, para no depender de ella en una tarea de seguridad.
 - HU-3. Como consumidor, quiero descartar un evento repetido por su identificador, para no aplicar dos veces el mismo cambio.
 
@@ -35,19 +35,19 @@ Esta spec hace que M2 publique un evento cada vez que un operador registra o lev
 - RNF-10.176.4: EL SISTEMA publica cada evento guardado en el exchange topic durable `m2.events`, con la routing key igual a su `tipoEvento`, como mensaje persistente con `contentType` `application/json`, `messageId` igual a su `eventoId` y `appId` `M2`, y lo da por publicado solo cuando el broker confirma.
 - RNF-10.176.5: EL SISTEMA envía cada evento con un sobre que tiene `eventoId` (UUID), `tipoEvento`, `versionEvento` (`1`), `ocurridoEn` (el `creadoEn` del bloqueo o su `levantadoEn`, en ISO 8601 UTC), `correlacionId` (el identificador de correlación del pedido HTTP que lo originó) y `datos`.
 - RNF-10.176.6: EL SISTEMA publica los eventos de un mismo cliente en el orden en que se confirmaron sus operaciones.
-- RNF-10.176.8: EL SISTEMA conserva cada evento publicado con el instante en que el broker lo confirmó (`publicadoEn`), y nunca lo vuelve a publicar después de esa confirmación.
+- RNF-10.176.8: EL SISTEMA conserva cada evento publicado con el instante en que el broker lo confirmó (`publicadoEn`), y nunca lo vuelve a publicar después de registrar esa confirmación en la base. Si el broker confirma y la base no llega a registrarlo, lo vuelve a publicar con el mismo `eventoId` (entrega «al menos una vez»).
 - RNF-10.176.7: EL SISTEMA declara solo el exchange `m2.events`, y no colas, porque cada consumidor crea y enlaza la suya.
 - RNF-09.176.1: CUANDO un OPERADOR repite un alta de bloqueo con la misma `Idempotency-Key` y M2 devuelve la respuesta original (RF-2.6.1.3), EL SISTEMA no guarda un evento nuevo.
 - RNF-09.176.2: SI la publicación de un evento falla o el broker no confirma dentro de `M2_TIEMPO_RABBITMQ_MS`, ENTONCES EL SISTEMA deja ese evento pendiente y lo vuelve a intentar, con el mismo `eventoId`, después de una espera que crece en cada fallo hasta el tope `M2_RABBITMQ_ESPERA_MAX_S` (60 por defecto), sin bloquear ningún pedido HTTP, el arranque ni el apagado.
 - RNF-08.176.1: MIENTRAS haya operaciones de bloqueo concurrentes sobre un mismo cliente, EL SISTEMA las hace esperar una a la otra en la base, de modo que cada evento lleva el `estadoCuenta` que resulta de aplicar todas las operaciones confirmadas antes que la suya.
 - RNF-08.176.2: MIENTRAS corren varias instancias de M2 sobre la misma base, EL SISTEMA publica desde una sola instancia a la vez, así que no envía el mismo evento desde dos instancias y conserva el orden por cliente.
-- RNF-13.176.1: SI el broker no responde, no confirma o no está configurado, ENTONCES EL SISTEMA registra y levanta los bloqueos con las mismas respuestas que hoy, sin esperar al broker dentro del pedido HTTP, y conserva los eventos para publicarlos cuando el broker vuelva.
-- RNF-13.176.2: EL SISTEMA espera la conexión y la confirmación del broker como mucho `M2_TIEMPO_RABBITMQ_MS` por intento, y nunca bloquea indefinidamente el arranque, el apagado ni un pedido HTTP por la mensajería.
+- RNF-13.176.1: SI el broker no responde, no confirma o no está configurado, ENTONCES EL SISTEMA registra y levanta los bloqueos con las mismas respuestas que hoy, sin esperar al broker dentro del pedido HTTP ni ocupar, mientras lo espera, las conexiones a la base que usan los pedidos HTTP, y conserva los eventos para publicarlos cuando el broker vuelva.
+- RNF-13.176.2: EL SISTEMA espera la conexión y la confirmación del broker como mucho `M2_TIEMPO_RABBITMQ_MS` por intento, y nunca bloquea indefinidamente el arranque, el apagado ni un pedido HTTP por la mensajería. Al apagarse, deja de publicar sin esperar la confirmación en curso, así que el apagado termina en su tiempo de siempre (RNF-04.5) aunque `M2_TIEMPO_RABBITMQ_MS` sea mayor.
 - RNF-14.176.1: CUANDO M2 arranca con eventos pendientes o falla un intento de publicación, EL SISTEMA registra en sus logs estructurados la cantidad pendiente y el motivo del fallo, como mucho una vez por espera y sin datos de clientes.
 - RNF-14.176.2: EL SISTEMA responde `/health` según la base, como hoy, sin depender del broker.
 - RNF-19.176.1: EL SISTEMA no incluye en los eventos el motivo del bloqueo o del levantamiento, el `sub` del operador ni datos del perfil del cliente, y no escribe en los logs la URL del broker con sus credenciales.
 - RNF-06.176.1: EL SISTEMA toma la dirección del broker de `M2_RABBITMQ_URL`, el tiempo máximo por intento de `M2_TIEMPO_RABBITMQ_MS` y el tope de espera de `M2_RABBITMQ_ESPERA_MAX_S`; sin `M2_RABBITMQ_URL` no se conecta a ningún broker y guarda los eventos igual.
-- RNF-03.176.1: EL SISTEMA documenta en `docs/catalogo-eventos.md` el exchange, las routing keys, el sobre, los `datos` de cada evento con un ejemplo, la garantía de entrega (al menos una vez), que el consumidor descarta repetidos por `eventoId`, y que un consumidor que se suscribe tarde no recibe los eventos anteriores y consulta `obtenerEstadoCuenta` para el estado actual.
+- RNF-03.176.1: EL SISTEMA documenta en `docs/catalogo-eventos.md` el exchange, las routing keys, el sobre, los `datos` de cada evento con un ejemplo, la garantía de entrega (al menos una vez), que el consumidor descarta repetidos por `eventoId`, que los eventos avisan un cambio pero no reemplazan a `obtenerEstadoCuenta` para autorizar una operación, y que un consumidor que se suscribe tarde no recibe los eventos anteriores y consulta `obtenerEstadoCuenta` para el estado actual.
 - RNF-04.176.1: EL SISTEMA incluye en el compose un servicio RabbitMQ con versión fija y su healthcheck, al que M2 se conecta en desarrollo y en las pruebas.
 - RNF-07.176.1: EL SISTEMA incluye en el proyecto `integracion` de `npm test` pruebas con PostgreSQL y RabbitMQ reales en contenedores que comprueban la publicación, el reintento tras una caída del broker, la repetición idempotente sin evento nuevo, el estado y el orden con operaciones concurrentes sobre un mismo cliente, y que dos instancias no publican el mismo evento.
 
@@ -67,6 +67,8 @@ Esta spec hace que M2 publique un evento cada vez que un operador registra o lev
 - **Alta repetida con la misma `Idempotency-Key`:** devuelve la respuesta original y no agrega un evento.
 - **Levantar un bloqueo ya levantado o vencido:** responde `409` y no guarda evento.
 - **M2 se apaga con eventos pendientes:** quedan en la base y salen en el próximo arranque.
+- **M2 se apaga mientras espera una confirmación:** no la espera. El evento queda pendiente y sale en el próximo arranque; si el broker ya lo había recibido, el consumidor lo ve dos veces y descarta el repetido.
+- **Broker lento con todas las conexiones de la base ocupadas por pedidos HTTP:** el despachador no compite por ellas, porque usa la suya, y los pedidos no esperan al broker.
 - **Dos instancias de M2:** no publican el mismo evento a la vez.
 - **Sin `M2_RABBITMQ_URL`:** M2 funciona igual y los eventos quedan pendientes, con un aviso en el log al arrancar.
 
@@ -101,6 +103,13 @@ Esta spec hace que M2 publique un evento cada vez que un operador registra o lev
 - **Suscripción tardía:** los eventos que llegan sin una cola enlazada se descartan, y el catálogo lo dice. Se descartan que M2 cree las colas de cada consumidor (contradice RNF-10.176.7) y reenviar eventos viejos (cambio de contrato). Aceptado por @sandobaitt el 2026-11-30.
 - **Pruebas en `npm test`:** con RabbitMQ en un contenedor genérico de Testcontainers, sin dependencia nueva, para que corran en CI como las de PostgreSQL. Aceptado por @sandobaitt el 2026-11-30.
 - **Dependencia y esquema:** se aprueban la dependencia `amqplib`, el cliente de RabbitMQ que usan M6 y M9, y la tabla nueva de eventos en la base de M2. Sin una outbox en la base no se puede garantizar que el evento salga junto con el bloqueo. Aprobado por @sandobaitt el 2026-11-30.
+- **Revisión de la PR #178 (Codacy):**
+  - Los eventos avisan pero no autorizan: un consumidor sigue consultando `obtenerEstadoCuenta` antes de aceptar una operación (HU-1, RNF-03.176.1).
+  - «Nunca lo vuelve a publicar» cuenta desde que la confirmación quedó registrada en la base, no desde que el broker la mandó (RNF-10.176.8).
+  - Al apagarse, M2 no espera la confirmación en curso (RNF-13.176.2).
+  - Mientras espera al broker, el despachador no ocupa las conexiones a la base de los pedidos HTTP (RNF-13.176.1).
+
+  Aceptado por @sandobaitt el 2026-11-30.
 - **Supuesto, consumidores:** alcanza con publicar y documentar; M5, M9 y M8 se suscriben con su propia cola si quieren. Si piden otros campos, sale una versión 2 del evento (`versionEvento`) sin romper la 1.
 - **Supuesto, respuesta del profe sobre RNF-10:** RabbitMQ sirve, porque es lo que nombra el enunciado. Si pide otra alternativa o dice que no hace falta, la spec queda como trabajo adelantado y la outbox sirve igual con otro transporte.
 - **Supuesto, broker común:** el consorcio no tiene uno. Si se arma, se cambia `M2_RABBITMQ_URL` sin tocar código.
