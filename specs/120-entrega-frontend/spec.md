@@ -42,14 +42,15 @@ M2, su contrato y su base no cambian.
 - RNF-07.120.3: CUANDO se corre la prueba de RNF-07.120.1, EL SISTEMA arranca un entorno propio, con su propio proyecto de compose y sus propios puertos y sin detener ni borrar otros entornos de la máquina, con las bases vacías, en el que `cliente1` no tiene perfil y M6 simulado tiene precargados los viajes de `cliente1` y `cliente2`, de modo que dos corridas seguidas dan el mismo resultado.
 - RNF-07.120.4: EL SISTEMA mantiene en verde, sin modificar sus datos de prueba, las pruebas de modo real de la spec 083 (doble rol, sesión vencida, renovación y operador) y las de navegador del proceso de desarrollo (evaluación y demostración en HS256), que ahora corren sobre las pantallas rediseñadas.
 - RNF-07.120.5: CUANDO se valida esta spec, EL SISTEMA corre una vez el recorrido de RNF-07.120.1 contra la imagen del Keycloak compartido del consorcio y registra en la guía la fecha, el commit, la imagen usada y el resultado.
-- RNF-07.120.6: SI la verificación de RNF-07.120.5 o la de RNF-12.120.1 no se puede correr, ENTONCES EL SISTEMA la registra como «no ejecutada» con el motivo y la fecha, sin darla por aprobada.
+- RNF-07.120.6: SI la verificación de RNF-07.120.5, la de RNF-12.120.1 o la de RNF-18.120.1 no se puede correr, ENTONCES EL SISTEMA la registra como «no ejecutada» con el motivo y la fecha, sin darla por aprobada.
+- RNF-07.120.8: SI la verificación de RNF-07.120.5, la de RNF-12.120.1 o la de RNF-18.120.1 corre y algún ítem no da lo esperado, ENTONCES EL SISTEMA la registra como «fallida» con lo observado, la fecha y el enlace a un issue abierto para quien puede corregirlo, sin darla por aprobada.
 - RNF-07.120.7: CUANDO se valida esta spec, EL SISTEMA registra en la guía cada puerta con su comando, su resultado (casos aprobados y fallidos), la fecha y el commit: build, lint, unitarias e integración, navegador, modo real con Keycloak, Keycloak con M2, contrato y spec-check.
 - RNF-15.120.1: EL SISTEMA genera con un comando capturas de cada ruta de cliente, de operador y del espacio de evaluación, con la lista y la cantidad de rutas escritas en la guía, en 360, 768, 1280 y 1440 píxeles, en claro y oscuro, con datos obtenidos de respuestas reales de M2, y guarda en `docs/capturas/` el juego de 360 y 1280 píxeles en los dos temas.
 - RNF-15.120.2: EL SISTEMA registra en la guía, por pantalla, la revisión de teclado y foco, axe, contraste, textos de longitud máxima y estados de espera, vacío, error, confirmación, rechazo y recuperación.
 - RNF-15.120.3: SI la revisión de RNF-15.120.2 encuentra un hallazgo material (una violación seria o crítica de axe, desplazamiento horizontal, un objetivo táctil de menos de 44 píxeles, contraste por debajo de WCAG AA, un texto cortado sin forma de leerlo completo o un recorrido que no se puede completar), ENTONCES EL SISTEMA lo corrige en esta spec con una prueba que lo cubre; cualquier otro hallazgo queda anotado en la guía y en un issue aparte, que se abre con el acuerdo del responsable.
 - RNF-12.120.1: CUANDO se valida esta spec, EL SISTEMA verifica a mano en el entorno publicado en Azure que el panel y M2 responden solo por HTTPS, que se inicia sesión con un usuario de ejemplo y se completa el recorrido principal del cliente, y que no quedan expuestos la base, el control del M6 simulado ni las herramientas de evaluación; el resultado queda en la guía con fecha y commit desplegado.
-- RNF-04.120.1: CUANDO se valida esta spec, EL SISTEMA construye las imágenes de M2, del panel y del M6 simulado desde el commit validado con `docker compose --profile panel up -d --build --wait`, pasa `scripts/panel-humo.mjs` y registra en la guía el comando, el resultado, la fecha y el commit.
-- RNF-18.120.1: EL SISTEMA registra en la guía que la etiqueta `sha-` de la imagen desplegada en Azure corresponde al commit verificado en local, sin cambios de código entre los dos entornos.
+- RNF-04.120.1: CUANDO se valida esta spec, EL SISTEMA construye las imágenes de M2, del panel y del M6 simulado desde el commit validado con `docker compose -p m2-entrega-imagenes --profile panel up -d --build --wait`, en un proyecto propio y con puertos propios, sin tocar el proyecto por defecto ni otros entornos de la máquina; pasa `scripts/panel-humo.mjs`, lo cierra con `docker compose -p m2-entrega-imagenes down -v` y registra en la guía el comando, el resultado, la fecha y el commit.
+- RNF-18.120.1: EL SISTEMA registra en la guía que la etiqueta `sha-` de la imagen que corre en la revisión activa de Azure, leída de Azure y no del historial de despliegues, corresponde al commit verificado en local, sin cambios de código entre los dos entornos.
 - RNF-19.120.1: EL SISTEMA no incluye en las capturas, la guía de uso ni el registro de verificación tokens, cookies, códigos de autorización, secretos ni contraseñas reales; solo los usuarios y las contraseñas de desarrollo que ya son públicos en el realm. La contraseña de los usuarios de ejemplo de Azure (`keycloak_demo_password`) no se escribe en ningún archivo del repositorio.
 - RNF-20.120.1: EL SISTEMA documenta en `docs/guia-de-uso.md`, para quien evalúa, cómo entrar en local, en Azure y con el Keycloak compartido, los usuarios de ejemplo (en Azure, `cliente1`, `operador1` y `cliente-operador1`, con una contraseña que se pide al grupo por un canal privado), las tareas de cliente y de operador, el espacio de evaluación y qué hacer ante cada falla recuperable, con enlaces a las capturas.
 - RNF-20.120.2: EL SISTEMA describe en la Visión general de la guía de esta spec el frontend entero, con la spec de la que sale cada pantalla y el camino de un pedido del navegador a M2, y remite a las guías de las specs 071, 083, 119 y 155 sin repetirlas.
@@ -100,7 +101,7 @@ M2, su contrato y su base no cambian.
 - Las pruebas existentes de modo real (incluido el usuario de doble rol) y de desarrollo siguen en verde sin cambiar sus datos de prueba.
 - `docs/capturas/` tiene el juego de 360 y 1280 píxeles en claro y oscuro, el comando regenera el juego completo y ninguna captura contiene datos sensibles.
 - La revisión por pantalla está en la guía, y cada hallazgo material está corregido con su prueba o enlazado a su issue si no es material.
-- Las verificaciones de Azure y del Keycloak compartido figuran como aprobadas o como «no ejecutadas», con su motivo.
+- Las verificaciones de Azure y del Keycloak compartido figuran como aprobadas, como «no ejecutadas» con su motivo o como «fallidas» con lo observado y su issue.
 - `docs/guia-de-uso.md`, la Visión general de la guía, la sección «El panel» del `README.md`, `panel/PRODUCT.md`, `panel/DESIGN.md`, `panel/.impeccable/design.json` y los briefs de cliente, operador y evaluación están actualizados.
 - Las puertas propias están en verde y registradas con sus números: build, lint, unitarias e integración, navegador, modo real, Keycloak con M2, imágenes con humo, contrato y spec-check.
 
@@ -119,9 +120,16 @@ M2, su contrato y su base no cambian.
 - **Verificaciones externas:**
   - Las puertas propias bloquean el cierre.
   - Azure y el Keycloak compartido se intentan y, si no se pueden correr, se registran como «no ejecutada», sin bloquear.
+  - Si corren y fallan, se registran como «fallida», con lo observado y un issue para quien puede corregirlo, también sin bloquear: cambiar Azure o el Keycloak compartido está fuera del alcance de esta spec.
   - Así la entrega no depende de crédito de Azure ni de otro repositorio, y tampoco se atribuye una prueba que no corrió.
 
   Decidido por @sandobaitt el 2026-11-30.
+- **Revisión de la PR #175 (Codacy):**
+  - Un tercer resultado para las verificaciones externas, «fallida», separado de «no ejecutada» (RNF-07.120.8). No bloquea el cierre, pero deja un issue enlazado. Se descartó que bloquee: la spec dependería de que otro grupo arregle su infraestructura.
+  - La etiqueta desplegada se lee de la revisión activa de Azure y no de la última corrida de `desplegar.yml`, que no prueba qué corre: hubo despliegues manuales y varias corridas en un mismo día (RNF-18.120.1).
+  - Las imágenes se construyen en el proyecto `m2-entrega-imagenes`, con sus puertos, y no en el proyecto por defecto (RNF-04.120.1).
+
+  Aceptado por @sandobaitt el 2026-11-30.
 - **Responsable:** @sandobaitt. Lautaro decidió el 2026-11-28 que el frontend no se asigna a otra persona.
 
 - **Sidecar y brief:** son los términos de Impeccable para `panel/.impeccable/design.json` y los briefs de `panel/.impeccable/surfaces/`. Están sin tocar desde el 2026-10-28 y el único brief apunta al panel de evaluación, así que se regenera el sidecar desde `DESIGN.md` y se deja un brief por superficie (RNF-20.120.3). Aceptado por @sandobaitt el 2026-11-30.

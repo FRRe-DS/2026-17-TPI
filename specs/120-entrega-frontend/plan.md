@@ -6,7 +6,7 @@ No cambian M2, su contrato, su base ni las pantallas, salvo para corregir un hal
 1. **Entorno real parametrizable.** Lo que hoy levanta el proyecto `front-keycloak` (Keycloak, M2 en `jwks`, M6 simulado precargado y el panel en su imagen, con `docker-compose.front.yml`) pasa a una función con nombre de proyecto, puertos y Keycloak (`propio` o `compartido`). `front-keycloak` la usa con sus valores de hoy, así que ni sus datos ni sus puertos cambian (RNF-07.120.4).
 2. **Recorrido de entrega.** Es un proyecto de Vitest nuevo, `entrega` (`npm run front:entrega`), con su propio entorno (`m2-entrega`) que arranca de cero en cada corrida. Una sola prueba recorre `cliente1` de punta a punta y después el ida y vuelta entre `operador1` y `cliente2` (RNF-07.120.1 a 3).
 3. **Capturas.** Es otro proyecto, `capturas` (`npm run panel:capturas`). Saca las pantallas de la app y del operador en el modo real y las del espacio de evaluación en el modo de desarrollo, en cuatro anchos y dos temas. Mide cada pantalla (axe, desplazamiento, objetivos de 44 px) y copia a `docs/capturas/` el juego de 360 y 1280 (RNF-15.120.1, RNF-15.120.2).
-4. **Verificaciones externas.** Son una corrida del recorrido con la imagen del Keycloak compartido (`npm run front:entrega:compartido`, RNF-07.120.5) y una lista de control manual para Azure (RNF-12.120.1, RNF-18.120.1). Las dos se registran en la guía y pueden quedar «no ejecutada» (RNF-07.120.6).
+4. **Verificaciones externas.** Son una corrida del recorrido con la imagen del Keycloak compartido (`npm run front:entrega:compartido`, RNF-07.120.5) y una lista de control manual para Azure (RNF-12.120.1, RNF-18.120.1). Las dos se registran en la guía y pueden quedar «no ejecutada» (RNF-07.120.6) o «fallida» con su issue (RNF-07.120.8).
 5. **Documentación.** Son `docs/guia-de-uso.md`, la sección «El panel» del `README.md`, `PRODUCT.md`, `DESIGN.md`, el sidecar y los briefs de Impeccable, y la Visión general de la guía (RNF-20.120.1 a 3).
 
 ## Estructura
@@ -47,7 +47,7 @@ No hay base nueva ni cambios de esquema.
 **Entornos y datos de prueba:**
 - Cada entorno usa su propio proyecto de compose, con volúmenes propios. `preparar` hace `down -v` antes y después, así que las bases (M2 y Keycloak) arrancan vacías en cada corrida (RNF-07.120.3).
 - El M6 simulado precarga los viajes de `cliente1`, `cliente2` y `cliente-operador1` con `M6_CLIENTES_PRECARGA` de `docker-compose.front.yml`, que no cambia. Los ids de esos viajes salen de `idsDeEjemplo(sub)` (`panel/m6-simulado/ids.js`).
-- Los entornos nunca tocan el proyecto por defecto (`2026-17-tpi`) ni contenedores ajenos. El `down -v` va siempre con `-p <proyecto>` (regla de esta máquina).
+- Los entornos nunca tocan el proyecto por defecto (`2026-17-tpi`) ni contenedores ajenos. El `down -v` va siempre con el proyecto, y `-p` antes del subcomando: `docker compose -p <proyecto> down -v` (regla de esta máquina).
 
 **Lo que deja cada corrida en `panel/dist/capturas/`** (ignorado por `dist/` en `.gitignore`): 120 PNG y `revision.json`, con una entrada por pantalla, ancho y tema: `desborde`, `controlesChicos`, `axeGraves` y `axeContraste`. En `docs/capturas/` se reemplazan los 60 PNG del juego commiteado.
 
@@ -124,12 +124,15 @@ otro     → fila en la guía con «issue a abrir»; se abren al final, con el a
 npm run front:entrega:compartido
   global: ¿8083 libre? ¿docker pull de la imagen? si no → error «no ejecutada: <motivo>»
   mismo recorrido.test.ts, contra el entorno m2-entrega-compartido
-guía: fecha, commit, imagen con su digest (docker image inspect), resultado o «no ejecutada» con el motivo
+guía: fecha, commit, imagen con su digest (docker image inspect), resultado: aprobada, «no ejecutada» con el motivo o «fallida» con lo observado y su issue
 ```
 Si da `401` porque el emisor no coincide, se registra el motivo. Se revisa que el override tenga `KC_HOSTNAME` y `KC_HOSTNAME_PORT` (caso límite de la spec) y se repite una vez.
 
 ### Azure (RNF-12.120.1, RNF-18.120.1), lista de control manual
-1. **Qué está desplegado:** se toma la última corrida exitosa de `desplegar.yml` (`gh run list --workflow desplegar.yml`) y su etiqueta `sha-xxxxxxx`. Se compara con el commit validado en local. Si no coinciden, se registra la diferencia y RNF-18.120.1 no se da por cumplido.
+1. **Qué está desplegado:** se lee la imagen de la revisión activa de cada aplicación (M2 y panel) en Azure, con `az containerapp show --query "properties.template.containers[].image"` o desde el portal. Acá no hay `az`, así que se le pide a quien despliega (#161), con captura o salida del comando. La última corrida de `desplegar.yml` (`gh run list --workflow desplegar.yml`) sirve solo como referencia, porque no prueba qué corre. La etiqueta `sha-xxxxxxx` se compara con el commit validado en local:
+   - si coinciden, RNF-18.120.1 queda aprobada;
+   - si no coinciden, queda «fallida» con las dos etiquetas y un issue para quien despliega (RNF-07.120.8);
+   - si nadie puede leer la revisión activa, queda «no ejecutada» con el motivo (RNF-07.120.6).
 2. **Solo HTTPS:** `curl -sI http://<panel>` y `http://<m2>` redirigen a `https` o no responden; `curl -sI https://…/salud-panel` y `https://<m2>/health` dan `200`.
 3. **Inicio de sesión:** con `cliente1` y la contraseña privada, que se pide a quien despliega y no se escribe en ningún archivo. Si no hay usuarios de ejemplo, el ítem queda «no ejecutada» y se anota el motivo.
 4. **Recorrido principal del cliente:** perfil, una dirección, preferencias, historial (si está vacío, se anota «estado vacío del M6 real») y estado de cuenta. Sin calificar si no hay viaje completado.
@@ -138,6 +141,7 @@ Si da `401` porque el emisor no coincide, se registra el motivo. Se revisa que e
    - el control del M6 simulado: `/control/estado` da `404`;
    - las herramientas de evaluación: `#/otro-modulo`, `#/m6-simulado` y `#/demostracion` dicen «Acceso no permitido», y `/panel/demo/estado` da `404`.
 6. Todo queda en la guía con fecha, commit, etiqueta y el resultado de cada ítem, sin tokens, cookies ni contraseñas (RNF-19.120.1).
+7. **Resultado de cada ítem:** aprobado, «no ejecutada» si no se pudo correr (RNF-07.120.6) o «fallida» si corrió y no dio lo esperado (RNF-07.120.8). Una «fallida» lleva lo observado y el enlace a un issue abierto para quien despliega. No bloquea el cierre, porque cambiar Azure está fuera del alcance.
 
 ### Documentación (RNF-20.120.1 a 3)
 **`docs/guia-de-uso.md`**, para quien evalúa, con estas secciones:
@@ -187,11 +191,11 @@ Ninguna llamada nueva de M2 a otro módulo, así que RNF-13 no cambia. Los tiemp
 | Pruebas de hallazgos materiales | según el caso, en `pruebas/panel/navegador/` o `pruebas/front-keycloak/` | Cada hallazgo corregido tiene una prueba que antes fallaba | RNF-15.120.3 |
 | Unitarias e integración | `npm test` | Lo de siempre; un arreglo de lógica pura suma su unitaria | RNF-07.120.7 |
 | Keycloak con M2 | `npm run keycloak:test` | Lo de siempre | RNF-07.120.7 |
-| Imágenes | `docker compose --profile panel up -d --build --wait` y `node scripts/panel-humo.mjs` | Las imágenes del commit validado levantan y el panel está sano | RNF-04.120.1 |
+| Imágenes | `docker compose -p m2-entrega-imagenes --profile panel up -d --build --wait` con `M2_PUERTO=48082`, `PANEL_PUERTO=48083`, `PANEL_PUERTO_BD=45433`, `M6_PUERTO_CONTROL=43007`, `M6_REAL_PUERTO=43016` y `KEYCLOAK_PUERTO=48080`; `node scripts/panel-humo.mjs --panel http://localhost:48083`; al final, `docker compose -p m2-entrega-imagenes down -v` | Las imágenes del commit validado levantan y el panel está sano, sin tocar el proyecto por defecto | RNF-04.120.1 |
 | Contrato | `npx --yes @redocly/cli@2.62.1 lint contrato/openapi.yml` y `npm run contrato:test` | Sin cambios en el contrato ni en el servicio | RNF-07.120.7 |
 | Build, lint y spec-check | `npm run build`, `npm run lint`, `node scripts/spec-check.mjs` | Lo de siempre | RNF-07.120.7 |
 
-**El registro de puertas en la guía** (RNF-07.120.7) es una tabla con puerta, comando, aprobados y fallidos (de la salida de Vitest o de la herramienta), fecha y commit. Las externas van aparte, con «aprobada» o «no ejecutada» y el motivo.
+**El registro de puertas en la guía** (RNF-07.120.7) es una tabla con puerta, comando, aprobados y fallidos (de la salida de Vitest o de la herramienta), fecha y commit. Las externas van aparte, con «aprobada», «no ejecutada» y el motivo, o «fallida» con lo observado y su issue.
 
 ## Cobertura de requisitos
 | Requisito | Dónde |
@@ -202,12 +206,13 @@ Ninguna llamada nueva de M2 a otro módulo, así que RNF-13 no cambia. Los tiemp
 | RNF-07.120.4 | `front-keycloak` sobre el entorno parametrizable sin cambiar sus datos; `npm run front:keycloak` y `npm run panel:navegador` |
 | RNF-07.120.5 | `front:entrega:compartido`, override del compartido; registro en la guía |
 | RNF-07.120.6 | `pruebas/entrega/global.ts` (mensaje de «no ejecutada»); lista de Azure; registro en la guía |
+| RNF-07.120.8 | Lista de Azure, ítem 7; registro de la corrida compartida; issue enlazado en la guía |
 | RNF-07.120.7 | Registro de puertas en la guía |
 | RNF-15.120.1 | `pruebas/capturas/`, `capturar.ts`, `docs/capturas/` |
 | RNF-15.120.2 | `revision.json` y la tabla de revisión de la guía |
 | RNF-15.120.3 | Clasificación de hallazgos; corrección con su prueba; filas «issue a abrir» |
 | RNF-12.120.1 | Lista de control de Azure, ítems 2 a 5 |
-| RNF-18.120.1 | Lista de control de Azure, ítem 1 |
+| RNF-18.120.1 | Lista de control de Azure, ítem 1 (revisión activa leída de Azure) |
 | RNF-04.120.1 | Puerta de imágenes con humo |
 | RNF-19.120.1 | `sinSecretos` en el recorrido y en cada captura; `describirFallaDocker`; la contraseña de Azure fuera del repositorio |
 | RNF-20.120.1 | `docs/guia-de-uso.md` |

@@ -9,13 +9,13 @@ Modelo sugerido:
 Notas:
 - T6 depende de T4 y T5: revisa lo que midieron.
 - T7 necesita el puerto 8083 libre (sin el panel de desarrollo).
-- T8 puede quedar «no ejecutada» si Azure está apagado o no tiene usuarios de ejemplo (RNF-07.120.6). No bloquea el cierre.
+- T8 puede quedar «no ejecutada» si Azure está apagado o no tiene usuarios de ejemplo (RNF-07.120.6), o «fallida» con su issue si algo corre y no da lo esperado (RNF-07.120.8). Ninguna de las dos bloquea el cierre.
 - La validación (`120/V`) vuelve a correr las puertas sobre el commit final, termina la Visión general y actualiza el registro.
 
 ## Entorno
 
 - [ ] **T1. Entorno real parametrizable.** RNF-07.120.3, RNF-07.120.4, RNF-19.120.1
-  - Hecho cuando: `pruebas/entorno-real/entorno.ts` exporta `crearEntorno({ proyecto, puertos, keycloak, vidaDelAccesoS? })` y `pruebas/entorno-real/preparar.ts` exporta `preparar(entorno)`, que ajusta `m2-front` al origen del entorno, hace `down -v` antes de levantar y devuelve un `cerrar` con `down -v -p <proyecto>`.
+  - Hecho cuando: `pruebas/entorno-real/entorno.ts` exporta `crearEntorno({ proyecto, puertos, keycloak, vidaDelAccesoS? })` y `pruebas/entorno-real/preparar.ts` exporta `preparar(entorno)`, que ajusta `m2-front` al origen del entorno, hace `down -v` antes de levantar y devuelve un `cerrar` con `docker compose -p <proyecto> down -v`.
     - `pruebas/front-keycloak/entorno.ts` y `global.ts` usan esas funciones con `m2-front-keycloak`, 28083/28080/28082 y 40 s, y siguen exportando `PROYECTO`, `ORIGEN`, `REALM`, `compose`, `docker` y `envFront`.
     - `ingresar` y `completar` reciben un origen opcional; sin él hacen lo de hoy.
     - Una unitaria de `describirFallaDocker` comprueba que tapa los valores secretos de un entorno con otros puertos.
@@ -55,13 +55,13 @@ Notas:
 
 ## Verificaciones externas
 
-- [ ] **T7. Recorrido con el Keycloak compartido.** RNF-07.120.5, RNF-07.120.6
+- [ ] **T7. Recorrido con el Keycloak compartido.** RNF-07.120.5, RNF-07.120.6, RNF-07.120.8
   - Hecho cuando: `crearEntorno` con `keycloak: 'compartido'` arma el override de Integraciones del plan (imagen, `KC_HOSTNAME`, `KC_HOSTNAME_PORT`, healthcheck en `/health/ready`, sin realm montado), y `pruebas/entrega/global.ts` falla con un motivo legible si 8083 está ocupado o la imagen no se baja.
     - `npm run front:entrega:compartido` corrió una vez.
-    - La guía registra la fecha, el commit, la imagen con su digest y el resultado, o «no ejecutada» con el motivo.
-- [ ] **T8. Azure e imágenes del commit verificado.** RNF-12.120.1, RNF-18.120.1, RNF-04.120.1, RNF-07.120.6, RNF-19.120.1
-  - Hecho cuando: `docker compose --profile panel up -d --build --wait` desde el commit verificado y `node scripts/panel-humo.mjs` en verde, registrados en la guía con comando, resultado, fecha y commit.
-    - La guía tiene la lista de control de Azure del plan, con el resultado de cada ítem: etiqueta `sha-` contra el commit local, solo HTTPS, inicio de sesión, recorrido principal del cliente, y que no responden la base, `/control/estado`, `/panel/demo/estado` ni las rutas de evaluación. Si algo no se pudo correr, queda «no ejecutada» con el motivo.
+    - La guía registra la fecha, el commit, la imagen con su digest y el resultado: aprobada, «no ejecutada» con el motivo o «fallida» con lo observado y su issue.
+- [ ] **T8. Azure e imágenes del commit verificado.** RNF-12.120.1, RNF-18.120.1, RNF-04.120.1, RNF-07.120.6, RNF-07.120.8, RNF-19.120.1
+  - Hecho cuando: `docker compose -p m2-entrega-imagenes --profile panel up -d --build --wait` desde el commit verificado, con los puertos del plan (Pruebas), y `node scripts/panel-humo.mjs --panel http://localhost:48083` en verde, registrados en la guía con comando, resultado, fecha y commit; después, `docker compose -p m2-entrega-imagenes down -v`, y `docker compose ls` muestra el proyecto por defecto igual que antes.
+    - La guía tiene la lista de control de Azure del plan, con el resultado de cada ítem: etiqueta `sha-` de la revisión activa, leída de Azure (por quien despliega, si no hay `az`), contra el commit local, solo HTTPS, inicio de sesión, recorrido principal del cliente, y que no responden la base, `/control/estado`, `/panel/demo/estado` ni las rutas de evaluación. Si algo no se pudo correr, queda «no ejecutada» con el motivo; si corrió y no dio lo esperado, «fallida» con lo observado y el enlace a su issue.
     - Ningún token, cookie ni contraseña aparece en la guía.
 
 ## Documentación
@@ -70,8 +70,8 @@ Notas:
   - Hecho cuando: `docs/guia-de-uso.md` tiene las diez secciones de la Documentación del plan, con enlaces a `docs/capturas/` que existen; dice que en Azure la contraseña se pide al grupo y no contiene la contraseña de Azure ni ningún token.
     - La sección «El panel» del `README.md` enlaza la guía de uso, la guía de implementación y las capturas, nombra `front:entrega` y `panel:capturas`, y ya no dice que #119 y #120 siguen por separado.
     - La guía de la spec tiene el borrador de la Visión general: las 15 pantallas con su spec, el camino de un pedido del navegador a M6 y los enlaces a las guías de 071, 083, 119 y 155. La validación la termina.
-- [ ] **T10. Documentos de diseño y registro de puertas.** RNF-20.120.3, RNF-07.120.7
+- [ ] **T10. Documentos de diseño y registro de puertas.** RNF-20.120.3, RNF-07.120.7, RNF-07.120.8
   - Hecho cuando: `panel/DESIGN.md` y `panel/.impeccable/design.json` están regenerados con `/impeccable document` y revisados contra el código.
     - `panel/PRODUCT.md` describe el espacio de evaluación y la identidad del operador.
     - `panel/.impeccable/surfaces/` tiene `cliente-app-real.md`, `operador.md` y `evaluacion.md`, y ya no tiene `cliente-src-app-tsx.md`.
-    - La guía tiene el registro de puertas (build, lint, unitarias e integración, navegador, modo real, Keycloak con M2, imágenes con humo, contrato y spec-check) con comando, aprobados y fallidos, fecha y commit. Las verificaciones de T7 y T8 van aparte, como aprobadas o «no ejecutada».
+    - La guía tiene el registro de puertas (build, lint, unitarias e integración, navegador, modo real, Keycloak con M2, imágenes con humo, contrato y spec-check) con comando, aprobados y fallidos, fecha y commit. Las verificaciones de T7 y T8 van aparte, como aprobadas, «no ejecutada» o «fallida» con su issue.
