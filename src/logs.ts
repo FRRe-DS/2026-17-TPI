@@ -42,7 +42,15 @@ export function secretosDeConfig({
   // Credenciales OTLP hacia Grafana Cloud (spec 133, RNF-19): la cabecera completa y sus tokens largos.
   if (otelHeaders !== undefined && otelHeaders.trim() !== '') {
     secretos.add(otelHeaders);
-    for (const trozo of otelHeaders.split(/[,\s=]+/)) if (trozo.length >= 8) secretos.add(trozo);
+    for (const par of otelHeaders.split(',')) {
+      const separador = par.indexOf('=');
+      if (separador < 0) continue;
+      const valor = par.slice(separador + 1).trim();
+      const decodificado = decodificar(valor);
+      for (const secreto of [valor, decodificado, decodificado.split(/\s+/).at(-1) ?? '']) {
+        if (secreto) secretos.add(secreto);
+      }
+    }
   }
   if (URL.canParse(urlBd)) {
     const url = new URL(urlBd);

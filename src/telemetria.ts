@@ -37,7 +37,9 @@ class ExportadorSeguro extends OTLPTraceExporter {
 export async function cerrarConLimite(cerrar: () => Promise<void>): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.race([Promise.resolve().then(cerrar), new Promise<void>((resolve) => { timer = setTimeout(resolve, CIERRE_MS); })]);
+    const terminado = await Promise.race([Promise.resolve().then(cerrar).then(() => true),
+      new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), CIERRE_MS); })]);
+    registrar(terminado ? 'Telemetria OTLP detenida' : 'Plazo de cierre de telemetria agotado', terminado ? 30 : 40);
   } catch { registrar('Error al cerrar telemetria', 50); }
   finally { clearTimeout(timer); }
 }
@@ -66,7 +68,15 @@ export function inicializarTelemetria(env: NodeJS.ProcessEnv = process.env): (()
       'v8js.heap.space.name', 'v8js.heap.space.type', 'nodejs.gc.type'])] }],
     instrumentations: crearInstrumentaciones(),
   });
-  sdk.start();
+  // Solo TraceContext: no propagar baggage de solicitudes a otros servicios.
+  const propagadores = process.env.OTEL_PROPAGATORS;
+  try {
+    process.env.OTEL_PROPAGATORS = 'tracecontext';
+    sdk.start();
+  } finally {
+    if (propagadores === undefined) delete process.env.OTEL_PROPAGATORS;
+    else process.env.OTEL_PROPAGATORS = propagadores;
+  }
   registrar('Telemetria OTLP activa');
   let detencion: Promise<void> | undefined;
   cierre = () => (detencion ??= cerrarConLimite(() => sdk.shutdown()));
@@ -80,4 +90,10 @@ export function obtenerMetricasModulo() {
     calificacionesRegistradas: meter.createCounter('m2_calificaciones_registradas_total'),
   };
 }
-if (process.execArgv.some((arg) => arg.includes('telemetria'))) inicializarTelemetria();
+if (process.execArgv.some((arg) => arg.includes('telemetria'))) {
+  try { inicializarTelemetria(); }
+  catch {
+    registrar('Error al iniciar telemetria; revisar OTEL_EXPORTER_OTLP_ENDPOINT', 50);
+    process.exit(1);
+  }
+}

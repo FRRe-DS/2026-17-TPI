@@ -21,7 +21,7 @@ for (const senal of SENALES_DE_PARADA) {
     else parada.abort();
   });
 }
-// La telemetría se inicializa antes de arrancar para instrumentar Fastify, PostgreSQL y Redis (spec 133, RNF-16.1).
+// La telemetría se inicializa antes de arrancar para instrumentar Fastify, PostgreSQL y Redis (spec 133, RNF-14.133.1).
 const detenerTelemetria = inicializarTelemetria(process.env);
 const { arrancar } = await import('./arranque.js');
 const salir = (codigo: number): void => {

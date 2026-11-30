@@ -40,7 +40,8 @@ export type Config = ConfigTokens & {
   // (RF-2.4.11.1); sin ninguna queda `undefined` y M2 firma el token HS256 de siempre (RF-2.4.11.2). El secreto es sensible:
   // `secretosDeConfig` lo tacha del log (RNF-19).
   tokenServicio: ConfigTokenServicio | undefined;
-  // Telemetría OTLP (spec 133, RNF-06, RNF-16): sin endpoint no exporta; los encabezados pueden traer credenciales (RNF-19).
+  // Telemetría OTLP (spec 133, RNF-06.133.1): sin endpoint no exporta; los encabezados pueden traer credenciales (RNF-19).
+  // Se valida aqu? para el arranque general; el preload lee el entorno antes de cargar la aplicaci?n.
   otelEndpoint: string | undefined;
   otelHeaders: string | undefined;
   otelServicio: string;

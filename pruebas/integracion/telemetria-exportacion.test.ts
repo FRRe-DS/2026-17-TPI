@@ -15,6 +15,42 @@ beforeAll(async () => {
 }, 120000);
 afterAll(async () => { await redis?.stop(); });
 
+it('el preload registra un endpoint inv?lido sin exponer su valor', () => {
+  expect(() => execFileSync(process.execPath, ['--import', './dist/telemetria.js', 'dist/servidor.js'], {
+    env: { ...process.env, OTEL_EXPORTER_OTLP_ENDPOINT: 'ftp://secreto-prueba' }, encoding: 'utf8',
+  })).toThrow();
+  try {
+    execFileSync(process.execPath, ['--import', './dist/telemetria.js', 'dist/servidor.js'], {
+      env: { ...process.env, OTEL_EXPORTER_OTLP_ENDPOINT: 'ftp://secreto-prueba' }, encoding: 'utf8',
+    });
+  } catch (error) {
+    const fallo = error as { status: number; stdout: string; stderr: string };
+    expect(fallo.status).toBe(1);
+    expect(JSON.parse(fallo.stdout).level).toBe(50);
+    expect(fallo.stdout).toContain('OTEL_EXPORTER_OTLP_ENDPOINT');
+    expect(fallo.stdout + fallo.stderr).not.toContain('secreto-prueba');
+    expect(fallo.stderr).toBe('');
+  }
+});
+
+it('propaga TraceContext sin reenviar baggage', () => {
+  const programa = `
+import { propagation, ROOT_CONTEXT } from '@opentelemetry/api';
+const entrada = { traceparent: '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01', baggage: 'privado=secreto' };
+const salida = {};
+propagation.inject(propagation.extract(ROOT_CONTEXT, entrada), salida);
+process.stdout.write(JSON.stringify(salida));
+process.exit(0);
+`;
+  const salida = execFileSync(process.execPath, ['--import', './dist/telemetria.js', '--input-type=module', '-e', programa], {
+    env: { ...process.env, OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:4318', OTEL_PROPAGATORS: 'tracecontext,baggage' },
+    encoding: 'utf8', timeout: 10000,
+  });
+  const propagado = JSON.parse(salida.trim().split('\n').at(-1) ?? '{}');
+  expect(propagado.traceparent).toBe('00-0123456789abcdef0123456789abcdef-0123456789abcdef-01');
+  expect(propagado.baggage).toBeUndefined();
+});
+
 it('ESM real produce HTTP/Fastify, pg, Redis y heap; filtra datos antes de exportar', () => {
   const programa = `
 import { register } from 'node:module';

@@ -5,7 +5,7 @@ import { cerrarConLimite, inicializarTelemetria, obtenerMetricasModulo } from '.
 describe('telemetría: privacidad de credenciales OTLP (spec 133, RNF-19)', () => {
   it('secretosDeConfig incluye la cabecera OTLP y el token para ocultarlos en logs', () => {
     const token = 'glc_token_secreto_123456';
-    const cabecera = `Authorization=Basic ${token}`;
+    const cabecera = `Authorization=Basic%20${token}`;
     const secretos = secretosDeConfig({
       claveTokens: 'clave-de-prueba-de-32-caracteres!',
       urlBd: 'postgres://m2:pass@bd:5432/m2',
@@ -14,12 +14,14 @@ describe('telemetría: privacidad de credenciales OTLP (spec 133, RNF-19)', () =
 
     expect(limpiarSecretos(`Error enviando con ${cabecera}`, secretos)).toBe('Error enviando con [oculto]');
     expect(limpiarSecretos(`Token ${token} filtrado`, secretos)).toBe('Token [oculto] filtrado');
+    expect(limpiarSecretos('Authorization', secretos)).toBe('Authorization');
   });
 });
 
 it('configura ambos exportadores con un límite de 800 ms', async () => {
   vi.resetModules();
   const opciones: unknown[] = [];
+  let propagadores: string | undefined;
   vi.doMock('@opentelemetry/exporter-metrics-otlp-http', () => ({ OTLPMetricExporter: class {
     constructor(opcion: unknown) { opciones.push(opcion); }
   } }));
@@ -27,13 +29,14 @@ it('configura ambos exportadores con un límite de 800 ms', async () => {
     constructor(opcion: unknown) { opciones.push(opcion); }
   } }));
   vi.doMock('@opentelemetry/sdk-node', () => ({ NodeSDK: class {
-    start() {}
+    start() { propagadores = process.env.OTEL_PROPAGATORS; }
     async shutdown() {}
   } }));
   try {
     const modulo = await import('../../src/telemetria.js');
     const cerrar = modulo.inicializarTelemetria({ OTEL_EXPORTER_OTLP_ENDPOINT: 'http://localhost:4318' });
     expect(opciones).toEqual([{ timeoutMillis: 800 }, { timeoutMillis: 800 }]);
+    expect(propagadores).toBe('tracecontext');
     await cerrar?.();
   } finally {
     vi.doUnmock('@opentelemetry/exporter-metrics-otlp-http');
@@ -94,4 +97,18 @@ describe('inicializarTelemetria (spec 133, RNF-16.2)', () => {
       metricas.calificacionesRegistradas.add(1, { resultado: 'creada' });
     }).not.toThrow();
   });
+});
+
+
+it('registra el cierre y distingue si vence el plazo', async () => {
+  const salida = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  try {
+    await cerrarConLimite(async () => undefined);
+    expect(JSON.parse(String(salida.mock.calls.at(-1)?.[0])).msg).toBe('Telemetria OTLP detenida');
+    vi.useFakeTimers();
+    const cierre = cerrarConLimite(() => new Promise<void>(() => {}));
+    await vi.advanceTimersByTimeAsync(1000);
+    await cierre;
+    expect(JSON.parse(String(salida.mock.calls.at(-1)?.[0])).msg).toBe('Plazo de cierre de telemetria agotado');
+  } finally { vi.useRealTimers(); salida.mockRestore(); }
 });

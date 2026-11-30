@@ -7,6 +7,10 @@
 - Decisión clave: envío OTLP/HTTP directo en lugar de levantar Prometheus y Grafana locales en el repo (`plan.md`).
 - Cómo probarlo: definir `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` y `OTEL_SERVICE_NAME=m2-clientes`, levantar con `docker compose up -d --build --wait` y verificar métricas/trazas en *Grafana Cloud → Explore*.
 
+### Credenciales de Grafana Cloud
+
+En Grafana Cloud, ingresar a la p?gina de conexiones y seleccionar OpenTelemetry para obtener el endpoint OTLP/HTTP y generar un token de acceso con permisos de env?o. Configurar el endpoint en `OTEL_EXPORTER_OTLP_ENDPOINT` y el encabezado indicado por Grafana en `OTEL_EXPORTER_OTLP_HEADERS` (por ejemplo, `Authorization=Basic%20<credencial>`). Mantener el token fuera del repositorio y de los logs. Verificar m?tricas y trazas en Explore; no se propaga el encabezado `baggage` hacia otros servicios.
+
 ## Tareas
 
 Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su numeración no coincide con las diez tareas aprobadas. La trazabilidad con el plan aprobado comienza aquí:
@@ -62,14 +66,14 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 
 ### T2 — Inicialización OTLP y apagado en `servidor.ts` · commit `133/T2`
 - Qué cambió: se creó `src/telemetria.ts:inicializarTelemetria` (OTLP/HTTP para métricas y trazas + auto-instrumentación + log JSON Pino) y `obtenerMetricasModulo`; `src/servidor.ts` inicializa la telemetría antes de `arrancar` y ejecuta `shutdown()` al salir, preservando todos sus comentarios originales.
-- Por qué así: RNF-16.1 a RNF-16.3 y RNF-14 exigen auto-instrumentación sin `console.log`, sin bloquear el arranque cuando falta el endpoint y vaciando lotes al detenerse.
+- Por qué así: RNF-14.133.1, RNF-14.133.5 y RNF-06.133.1 exigen auto-instrumentación sin `console.log`, sin bloquear el arranque cuando falta el endpoint y vaciando lotes al detenerse.
 - Cómo se conecta: `servidor.ts` invoca `inicializarTelemetria(process.env)` antes de `arrancar`.
 - Tests: `pruebas/unitarias/telemetria.test.ts`.
 - Para mirar con atención: en pruebas unitarias sin `OTEL_EXPORTER_OTLP_ENDPOINT`, el SDK no arranca y las métricas quedan en modo no-op.
 
 ### T3 — Tres métricas de dominio de M2 · commit `133/T3`
 - Qué cambió: `src/clientes/servicio.ts` registra `m2_estado_cuenta_consultas_total` en `obtenerEstadoCuenta` y `m2_bloqueos_creados_total` en `crearBloqueo`; `src/calificaciones/servicio.ts` registra `m2_calificaciones_registradas_total` en `calificarConductor`.
-- Por qué así: RNF-16.4 reemplaza métricas ajenas al módulo por contadores propios de M2 Clientes con resultado explícito (`creado`/`rechazado`, `exitosa`/`rechazada`, `creada`/`rechazada`).
+- Por qué así: RNF-14.133.4 define métricas ajenas al módulo por contadores propios de M2 Clientes con resultado explícito (`creado`/`rechazado`, `exitosa`/`rechazada`, `creada`/`rechazada`).
 - Cómo se conecta: usan `obtenerMetricasModulo()` de `src/telemetria.ts` vía `@opentelemetry/api`.
 - Tests: `pruebas/unitarias/clientes.test.ts`, `pruebas/unitarias/calificaciones.test.ts` y `pruebas/unitarias/telemetria.test.ts`.
 - Para mirar con atención: el catch cuenta solo Problema 4xx y relanza el error original; 5xx no incrementan rechazo. Las creaciones se cuentan después del COMMIT únicamente si se ejecutó el alta, nunca al repetir su respuesta.
@@ -99,3 +103,8 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 
 - `133/T10: compatibilizar pruebas de imagen en Linux` declara `host.docker.internal=host-gateway` con `withExtraHosts`, para que el receptor OTLP, PostgreSQL y M6 del host sean alcanzables también desde Docker Engine en Linux. `pruebas/integracion/telemetria-exportacion.test.ts` cubre los cinco casos de proceso e imagen; se ejecutaron 5 de 5 aprobados.
 - Validación de `002d75b`: lint, build y spec-check aprobaron; la prueba de exportación pasó 5/5. En una corrida posterior de contrato se generaron 3626 casos y falló uno por 503 de base de datos en calificaciones. La suite completa reportó fallas de tiempo y del panel; no se estableció su causa en esa ejecución. T10 se marca para permitir la PR por indicación del revisor; las corridas completas en verde siguen sin estar verificadas y la revisión independiente se realizará en la PR.
+
+### Correcciones de revisi?n 6105656401
+
+- Se ocultan los valores y tokens de encabezados OTLP codificados, y se registra en JSON el error de inicializaci?n y el cierre, incluido el vencimiento del plazo.
+- El SDK propaga ?nicamente W3C TraceContext; las m?tricas del m?dulo no cambian.
