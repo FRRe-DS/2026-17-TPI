@@ -1,7 +1,51 @@
 # Guía — Spec 155 Interfaz rediseñada del operador y espacio de evaluación
 
 ## Visión general
-Se escribe al validar (T10).
+- **Qué se construyó.** La pantalla del operador pasa al diseño bordó y marfil de la spec 119. Arriba de la ficha muestra a quién se consulta (solo nombre y apellido), y bloquear o levantar pasan por un diálogo de confirmación que no pierde el foco ni duplica el alta si M2 no contesta. Las cuatro herramientas de evaluación salen del menú de la app y pasan a un espacio propio, con la barra en gris grafito, que en el modo real no existe. M2 no cambia: todo el trabajo está en `panel/` y en sus pruebas.
+- **Recorrido: el operador bloquea a un cliente y M2 no contesta.**
+  1. `Operador` (`pantallas/operador.tsx`) guarda el UUID buscado en su estado de React, no en la URL (RNF-19.155.1). `BloqueosDelCliente` pide a la vez `obtenerCliente`, `obtenerEstadoCuenta` y `listarBloqueos`, cada uno con su `usarCarga`. Del perfil se queda solo con `nombreDelCliente` (`logica/bloqueos.ts`), que `IdentidadDelCliente` dibuja recortado con «…».
+  2. En `NuevoBloqueo`, «Bloquear cliente» llama a `pedir()` del controlador `crearBloqueoNuevo` (`logica/bloqueo-nuevo.ts`, a través de `hooks/usar-bloqueo-nuevo.ts`). Si `validarBloqueo` pasa, la fase va a `confirmando` y se abre `DialogoConfirmar` con `nombreParaConfirmar` completo y `resumenDeBloqueo`.
+  3. «Bloquear» llama a `confirmar()`: vuelve a validar (la fecha pudo vencer), pasa a `esperando` y manda `crearBloqueo` con la `Idempotency-Key` de `usarClaveDeIdempotencia`. El servidor del panel reenvía el `POST /api/v1/clientes/{id}/bloqueos` a M2 (`panel/servidor/proxy.ts`).
+  4. M2 no responde (o da un `5xx`, o un `2xx` ilegible): `falloDeBloqueo` dice `incierto`. El diálogo muestra el error y «Reintentar». Si la persona cierra, los campos quedan deshabilitados con «El bloqueo pudo haberse registrado: reintentá con los mismos datos.» y un «Reintentar» que reabre el diálogo.
+  5. `reintentar()` manda lo mismo con la misma clave y sin validar. M2 devuelve el bloqueo ya guardado o lo crea: un solo bloqueo (RNF-08). El éxito descarta la clave, vacía los campos, avisa «Bloqueo registrado.» y `alCrear()` recarga la cuenta y el historial (RF-2.6.83.2).
+  6. Al cerrar el diálogo, `destinoDelFoco` (`logica/foco.ts`) elige el primero en pantalla y habilitado de RNF-15.155.5: campo con error, botón que abrió, «Reintentar» del formulario, «Bloquear cliente» y el título «Bloquear al cliente».
+- **Mapa** (archivos de `panel/cliente/src/` salvo que se diga otra cosa):
+
+  | Archivo | Responsabilidad | Requisito |
+  |---|---|---|
+  | `estilos/variables.css`, `componentes/menu-lateral.tsx` + CSS, `logica/menu.ts` | Tokens grafito, la barra en dos variantes, «Evaluación» y «Volver a la app» | RNF-15.155.2, RNF-15.155.3, RNF-12.155.1 |
+  | `componentes/identidad-del-cliente.tsx` + CSS, `logica/bloqueos.ts` (`nombreDelCliente`) | A quién se consulta, solo nombre y apellido, y su falla | RF-2.6.155.1, RF-2.6.155.2, RNF-19.155.1 |
+  | `logica/bloqueo-nuevo.ts`, `hooks/usar-bloqueo-nuevo.ts` | Fases del alta, la clave y la fase incierta | RF-2.6.155.3, RF-2.6.155.5 a RF-2.6.155.13 |
+  | `componentes/dialogo-confirmar.tsx` + CSS | El diálogo: foco al entrar, sin cancelar mientras espera, «Cancelar» si el error quita o deshabilita la acción, campo opcional | RNF-15.155.4, RF-2.6.155.4 |
+  | `logica/foco.ts` | El destino del foco al cerrar | RNF-15.155.5 |
+  | `pantallas/operador.tsx` + CSS, `componentes/formulario.tsx` | La pantalla: identidad, alta y levantamiento con diálogo, la guardia | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.13, RNF-15.155.1 |
+  | `pruebas/panel/navegador/rediseno.test.ts`, `operador.test.ts`, `menu-tema.test.ts` | Anchos, temas, axe, 44 px, teclado y foco en el navegador | RNF-07.155.1 |
+  | `pruebas/front-keycloak/operador.test.ts` | El modo real con `operador1` | RNF-12.155.1, RNF-15.155.4, RNF-15.155.5 |
+  | `panel/DESIGN.md`, `panel/PRODUCT.md` | Lo construido, documentado | RNF-20.155.1 |
+
+- **Decisiones clave** (spec y plan, Decisiones):
+  - El alta va en un controlador puro (`crearBloqueoNuevo`), probado sin DOM. Se descartó agregar jsdom o testing-library (RNF-02.155.1).
+  - La fase `incierto` traba los campos en vez de generar una clave nueva: cambiar el cuerpo con una clave que M2 pudo guardar daría `422` o un duplicado.
+  - El diálogo muestra el nombre completo y solo la ficha lo recorta: confirmar existe para ver que es la persona correcta (Lautaro, 2026-11-29).
+  - El foco al cerrar se mueve a mano: `<dialog>` lo devolvería a un botón que ya no existe o está deshabilitado.
+  - «Evaluación» lleva a la primera herramienta del rol; no hay pantalla índice.
+- **Conceptos.**
+  - Idempotencia con `Idempotency-Key`: el mismo pedido con la misma clave devuelve la misma respuesta, y otro cuerpo con esa clave da `422`.
+  - `<dialog>` modal con `showModal()`: atrapa el foco, Escape dispara `cancel` y el panel lo maneja para no separar el estado de React del del diálogo.
+  - Variables CSS redefinidas por una clase: `.evaluacion` cambia cada `--lateral-*` por su `--evaluacion-*` y la barra no necesita reglas propias.
+  - `route.fetch()` y `route.abort()` de Playwright: M2 guarda el alta pero la respuesta no llega, así se fabrica el caso incierto de verdad.
+- **Cómo probarlo.**
+  1. `docker compose --profile panel up -d --build --wait` y abrir `http://localhost:8083`.
+  2. En «Entrar con un rol», «Entrar como OPERADOR»; buscar el UUID de un cliente creado con «Entrar como cliente nuevo».
+  3. Bloquear y confirmar en el diálogo. Para ver la fase incierta, en las herramientas del navegador poner la red en «Offline» antes de confirmar.
+  4. «Evaluación», al pie de la barra, abre el espacio grafito; «Volver a la app» regresa.
+  5. Pruebas: `npm test`, `npm run panel:navegador` y `npm run front:keycloak`.
+- **Preguntas de comprobación.**
+  1. ¿Por qué un `5xx` al bloquear traba los campos y un `400` no?
+  2. ¿Qué pasa con la clave si, en la fase incierta, el reintento recibe un `401`?
+  3. ¿Por qué el título «Bloquear al cliente» lleva `tabIndex={-1}`?
+  4. ¿Dónde se decide que en el modo real no aparece «Evaluación», y qué prueba lo comprueba?
+  5. ¿Por qué el UUID consultado vive en el estado de React y no en el hash?
 
 ## Tareas
 
@@ -302,3 +346,18 @@ Se escribe al validar (T10).
   - Los valores salen de `estilos/variables.css`, que sigue siendo la fuente normativa; cada afirmación sobre los componentes se comprobó contra el código (por ejemplo, la variante `peligro` y el orden de los botones de `dialogo-confirmar.tsx`).
 - Cómo se conecta: cierra RNF-20.155.1. RNF-02.155.1: `git diff origin/main --stat` no toca `contrato/`, `src/`, `migraciones/` ni `package.json`.
 - Tests: sin código nuevo. `npm test` (6323), `npm run panel:navegador` (321), `npm run front:keycloak` (6), lint, build y spec-check en verde; `git diff origin/main --name-only -- contrato src migraciones package.json` vacío.
+
+### Correcciones de la validación · commit `155/V`
+La revisión independiente (subagente `reviewer`, sobre `a8f1ac5`) aprobó con menores. Se corrigió:
+- **I1, foco con la sesión vencida en un reintento (RNF-15.155.4).** En el modo real, si un alta incierta (`503`) se reintenta y M2 responde `401`, el controlador sigue en `incierto` y el diálogo dibuja «Reintentar». Pero `fuente.vencer()` deja `ContextoSesionEditable` en falso y `BotonAccion` se deshabilita. El foco, que estaba en ese botón mientras esperaba, quedaba en el cuerpo de la página.
+  - `componentes/dialogo-confirmar.tsx`: lee `ContextoSesionEditable` y lleva el foco a «Cancelar» también cuando el error deja el botón de confirmar deshabilitado (`confirmarInutil`), no solo cuando lo quita.
+  - `pruebas/front-keycloak/operador.test.ts`: caso nuevo, un `503` y un `401` en el reintento. Escrito antes del arreglo, en rojo: el foco quedaba en `body`. Comprueba además que, al cerrar, el foco va al título «Bloquear al cliente». El perfil de `cliente3` pasa a un `beforeAll`, así cada caso se puede correr solo.
+- **I3, RF-2.6.155.2 sin prueba de navegador.** `pruebas/panel/navegador/operador.test.ts` suma un caso que corta `GET /api/v1/clientes/{id}` con un `503`. La identidad muestra el UUID, «No se pudo obtener el nombre del cliente.» y ningún nombre; el diálogo nombra al cliente por su UUID; el bloqueo se registra; y el «Reintentar» de la identidad trae el nombre. Pasó en la primera corrida: lo que faltaba era la cobertura, no el código. Chrome anota en la consola el `503` fabricado, y es el único error que el caso acepta.
+- **M1:** `panel/DESIGN.md` suma el `5xx` a lo que abre la fase incierta, y el foco a «Cancelar» con el botón deshabilitado.
+
+Quedan como deuda, sin cambio de código:
+- **M2.** `NuevoBloqueo` solo se monta mientras la cuenta no está en error (`operador.tsx`). Con el alta en `incierto` cerrado, si al levantar otro bloqueo falla la recarga de la cuenta, el formulario se desmonta y pierde la clave y la traba; al recargar vuelve vacío. Hacen falta dos fallas seguidas, y el historial muestra si el primer alta quedó registrada. Arreglarlo cambia cuándo se monta el formulario, con más riesgo que el caso.
+- **M3.** El aviso del `422` de clave reutilizada (RF-2.6.155.12) se prueba en el controlador y en la integración, no en el navegador.
+- **M4.** Algunas pruebas débiles, sin falsos verdes sobre lo principal: la búsqueda de `perfil-actual` en el código fuente, la comparación del HTML de `DialogoConfirmar` con clases de CSS Modules con hash, «conserva el mismo objeto» en `bloqueo-nuevo.test.ts` y el foco tras Escape, que también daría el `<dialog>` nativo.
+
+Verificación final: `npm test` 6323, `panel:navegador` 322 y `front:keycloak` 7 en verde, con lint, build y `spec-check --rama` también en verde, y sin cambios en `contrato/`, `src/`, `migraciones/` ni `package.json`. En la corrida completa, `demostracion.test.ts` volvió a dar el `EADDRINUSE` de `puertoLibre()` (ya anotado en T6); corrido solo, pasaron sus 17 casos.

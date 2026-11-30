@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react';
+import { useContext, useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react';
 import type { TrasElError } from '../logica/bloqueos.js';
 import type { EstadoAccion } from '../logica/estados.js';
 import { modeloDialogo } from '../logica/presentacion.js';
 import { BotonAccion } from './boton-accion.js';
 import { ErrorDeM2 } from './error-de-m2.js';
+import { ContextoSesionEditable } from './sesion-editable.js';
 import estilos from './dialogo-confirmar.module.css';
 
 type Props = {
@@ -38,11 +39,15 @@ export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirm
   const modelo = modeloDialogo(estado);
   const fallida = estado.fase === 'fallida';
   const sinConfirmar = fallida && trasElError === 'cancelar';
+  // En el modo real, un `401` vence la sesión y `BotonAccion` se deshabilita (`ContextoSesionEditable`): el botón de confirmar sigue
+  // dibujado, pero no se puede usar.
+  const editable = useContext(ContextoSesionEditable);
+  const confirmarInutil = sinConfirmar || (fallida && !editable);
 
-  // Si el error quita el botón de confirmar, el foco no se pierde con él: pasa a «Cancelar».
+  // Si el error quita o deshabilita el botón de confirmar, el foco no se pierde con él: pasa a «Cancelar» (spec 155, RNF-15.155.4).
   useEffect(() => {
-    if (abierto && sinConfirmar) cancelar.current?.focus();
-  }, [abierto, sinConfirmar]);
+    if (abierto && confirmarInutil) cancelar.current?.focus();
+  }, [abierto, confirmarInutil]);
 
   useEffect(() => {
     const elemento = dialogo.current;

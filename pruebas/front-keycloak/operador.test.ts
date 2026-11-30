@@ -1,5 +1,5 @@
-import { chromium, type Locator, type Page } from 'playwright-core';
-import { expect, it } from 'vitest';
+import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
+import { afterAll, beforeAll, expect, it } from 'vitest';
 import { USUARIOS_DE_EJEMPLO } from '../ayudas/realm.js';
 import { ORIGEN } from './entorno.js';
 import { completar, ingresar } from './navegador.js';
@@ -33,16 +33,28 @@ async function abrirBloqueo(pagina: Page, motivo: string): Promise<Locator> {
   return dialogo;
 }
 
-it('operador1: identidad, bloqueo confirmado en el diálogo, sin evaluación, y el foco en el título si la sesión vence con el diálogo abierto', async () => {
-  const chrome = await chromium.launch({ channel: 'chrome', headless: true });
-  try {
-    const delCliente = await chrome.newContext();
-    try {
-      const pagina = await delCliente.newPage();
-      await ingresar(pagina, CLIENTE.usuario);
-      await completar(pagina);
-    } finally { await delCliente.close(); }
+// Las altas que manda el navegador: el primer intento y los reintentos.
+const ALTA = (url: URL) => /\/api\/v1\/clientes\/[^/]+\/bloqueos$/.test(url.pathname);
+const problema = (status: number, title: string) => ({
+  status,
+  contentType: 'application/problem+json',
+  body: JSON.stringify({ type: 'about:blank', title, status, detail: title }),
+});
 
+let chrome: Browser;
+beforeAll(async () => {
+  chrome = await chromium.launch({ channel: 'chrome', headless: true });
+  const delCliente = await chrome.newContext();
+  try {
+    const pagina = await delCliente.newPage();
+    await ingresar(pagina, CLIENTE.usuario);
+    await completar(pagina);
+  } finally { await delCliente.close(); }
+});
+afterAll(async () => { await chrome?.close(); });
+
+it('operador1: identidad, bloqueo confirmado en el diálogo, sin evaluación, y el foco en el título si la sesión vence con el diálogo abierto', async () => {
+  {
     const contexto = await chrome.newContext({ viewport: { width: 1280, height: 800 } });
     try {
       const pagina = await contexto.newPage();
@@ -78,14 +90,7 @@ it('operador1: identidad, bloqueo confirmado en el diálogo, sin evaluación, y 
       // La sesión vence con el diálogo abierto (RNF-15.155.5): el panel deshabilita los botones de acción, así que al cerrar el
       // foco va al título «Bloquear al cliente» y no queda en el cuerpo de la página.
       await consultar(pagina);
-      await pagina.route((url) => /\/api\/v1\/clientes\/[^/]+\/bloqueos$/.test(url.pathname), (ruta) =>
-        ruta.request().method() === 'POST'
-          ? ruta.fulfill({
-            status: 401,
-            contentType: 'application/problem+json',
-            body: JSON.stringify({ type: 'about:blank', title: 'No autenticado', status: 401, detail: 'La sesión venció.' }),
-          })
-          : ruta.fallback());
+      await pagina.route(ALTA, (ruta) => (ruta.request().method() === 'POST' ? ruta.fulfill(problema(401, 'No autenticado')) : ruta.fallback()));
       const vencido = await abrirBloqueo(pagina, 'Bloqueo con la sesión vencida');
       await boton(vencido, 'Bloquear').click();
       await vencido.getByRole('alert').waitFor();
@@ -95,5 +100,35 @@ it('operador1: identidad, bloqueo confirmado en el diálogo, sin evaluación, y 
       expect(await boton(pagina, 'Bloquear cliente').isDisabled()).toBe(true);
       expect(await tituloDelAlta(pagina).evaluate((titulo) => titulo === document.activeElement)).toBe(true);
     } finally { await contexto.close(); }
-  } finally { await chrome.close(); }
+  }
+});
+
+// Un alta incierta (`503`) y un reintento que encuentra la sesión vencida (`401`): el controlador sigue en `incierto` y el diálogo
+// dibuja «Reintentar», pero la sesión vencida lo deshabilita. El foco pasa a «Cancelar» y no se pierde en el diálogo (RNF-15.155.4).
+it('si la sesión vence en el reintento de un alta incierta, el foco pasa a «Cancelar» y, al cerrar, al título', async () => {
+  const contexto = await chrome.newContext({ viewport: { width: 1280, height: 800 } });
+  try {
+    const pagina = await contexto.newPage();
+    await ingresar(pagina, 'operador1');
+    await consultar(pagina);
+    let intentos = 0;
+    await pagina.route(ALTA, (ruta) => {
+      if (ruta.request().method() !== 'POST') return ruta.fallback();
+      intentos += 1;
+      return ruta.fulfill(intentos === 1 ? problema(503, 'Servicio no disponible') : problema(401, 'No autenticado'));
+    });
+
+    const dialogo = await abrirBloqueo(pagina, 'Reintento con la sesión vencida');
+    await boton(dialogo, 'Bloquear').click();
+    await dialogo.getByRole('alert').filter({ hasText: 'Servicio no disponible' }).waitFor();
+    await boton(dialogo, 'Reintentar').click();
+    await dialogo.getByRole('alert').filter({ hasText: 'No autenticado' }).waitFor();
+
+    expect(intentos).toBe(2);
+    expect(await boton(dialogo, 'Reintentar').isDisabled()).toBe(true);
+    await expect.poll(() => pagina.evaluate(() => document.activeElement?.textContent?.trim())).toBe('Cancelar');
+    await pagina.keyboard.press('Enter');
+    await dialogo.waitFor({ state: 'hidden' });
+    expect(await tituloDelAlta(pagina).evaluate((titulo) => titulo === document.activeElement)).toBe(true);
+  } finally { await contexto.close(); }
 });

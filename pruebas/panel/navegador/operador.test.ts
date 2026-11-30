@@ -313,6 +313,45 @@ describe('identidad del cliente y URL (spec 155, T8)', () => {
     expect(errores).toEqual([]);
   });
 
+  it('si obtenerCliente falla, la identidad muestra el UUID con «Reintentar», el diálogo nombra al cliente por su UUID y el bloqueo se registra igual (RF-2.6.155.2)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Rocío', apellido: 'Reintentada' });
+    contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'light', sesion: { rol: 'OPERADOR', sub: 'operador-1' } });
+    const pagina = await contexto.newPage();
+    const errores = juntarErrores(pagina);
+    // Solo el perfil (`GET /api/v1/clientes/{id}`): el estado de cuenta y los bloqueos responden de verdad.
+    const PERFIL = (url: URL) => /^\/api\/v1\/clientes\/[^/]+$/.test(url.pathname);
+    await pagina.route(PERFIL, (ruta) =>
+      ruta.request().method() === 'GET'
+        ? ruta.fulfill({
+          status: 503,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'La base no responde.' }),
+        })
+        : ruta.fallback());
+    await irA(pagina, panel.origen, '#/operador');
+    await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(clienteId);
+    await boton(pagina, 'Buscar').click();
+    await esperarPantalla(pagina);
+
+    const identidad = pagina.getByRole('region', { name: 'Cliente consultado' });
+    expect(await identidad.getByText(clienteId, { exact: true }).isVisible()).toBe(true);
+    expect(await identidad.getByText('No se pudo obtener el nombre del cliente.').isVisible()).toBe(true);
+    expect(await identidad.getByText('Rocío').count()).toBe(0);
+
+    const dialogo = await abrirBloqueo(pagina);
+    expect(await dialogo.textContent()).toContain(clienteId);
+    await boton(dialogo, 'Bloquear').click();
+    await dialogo.waitFor({ state: 'hidden' });
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
+
+    // «Reintentar» vuelve a pedir el perfil, que ahora responde.
+    await pagina.unroute(PERFIL);
+    await boton(identidad, 'Reintentar').click();
+    await identidad.getByText('Rocío Reintentada', { exact: true }).waitFor();
+    // Chrome anota en la consola el `503` fabricado («Failed to load resource»): es el único error aceptado.
+    expect(errores.filter((error) => !/status of 503/.test(error))).toEqual([]);
+  });
+
   it('ninguna URL por la que pasa el panel lleva el UUID consultado: ni al consultar, ni al bloquear, ni al levantar (RNF-19.155.1)', async () => {
     const { clienteId } = await clienteConEjemplo(panel);
     contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'light', sesion: { rol: 'OPERADOR', sub: 'operador-1' } });
