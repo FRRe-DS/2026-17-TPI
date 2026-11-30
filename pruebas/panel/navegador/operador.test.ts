@@ -322,6 +322,81 @@ describe('bloquear con diálogo (spec 155, T6)', () => {
     expect(await motivo(pagina).inputValue()).toBe('Sin guardar');
   });
 
+  it('con un motivo escrito, buscar otro UUID pide confirmación; cancelar conserva cliente y escrito, y confirmar carga el otro cliente (RNF-15.155.6)', async () => {
+    const { clienteId: primero } = await clienteConEjemplo(panel, { nombre: 'Primero', apellido: 'Uno' });
+    const { clienteId: segundo } = await clienteConEjemplo(panel, { nombre: 'Segundo', apellido: 'Dos' });
+    const { pagina } = await consultar(primero);
+    await motivo(pagina).fill('Sin guardar');
+
+    const buscador = pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true });
+    await buscador.fill(segundo);
+    await boton(pagina, 'Buscar').click();
+    await guardia(pagina).waitFor();
+    await boton(guardia(pagina), 'Cancelar').click();
+    await guardia(pagina).waitFor({ state: 'hidden' });
+
+    const identidad = pagina.getByRole('region', { name: 'Cliente consultado' });
+    expect(await identidad.getByText('Primero Uno', { exact: true }).isVisible()).toBe(true);
+    expect(await motivo(pagina).inputValue()).toBe('Sin guardar');
+    expect(await buscador.inputValue()).toBe(segundo);
+
+    await boton(pagina, 'Buscar').click();
+    await guardia(pagina).waitFor();
+    await boton(guardia(pagina), 'Salir sin guardar').click();
+    await guardia(pagina).waitFor({ state: 'hidden' });
+    await identidad.getByText('Segundo Dos', { exact: true }).waitFor();
+    expect(await motivo(pagina).inputValue()).toBe('');
+  });
+
+  it('en fase incierto, buscar otro UUID pide confirmación y cancelar conserva los campos trabados y la clave (RNF-15.155.6)', async () => {
+    const { clienteId: primero } = await clienteConEjemplo(panel, { nombre: 'Primero', apellido: 'Incierto' });
+    const { clienteId: segundo } = await clienteConEjemplo(panel, { nombre: 'Segundo', apellido: 'Otro' });
+    const { pagina } = await consultar(primero);
+    const pedidos = verPedidosAM2(pagina);
+
+    await responderAlAlta(pagina, async (ruta) => {
+      await ruta.fetch();
+      await ruta.abort();
+    });
+    const dialogo = await abrirBloqueo(pagina);
+    await boton(dialogo, 'Bloquear').click();
+    await dialogo.getByRole('alert').filter({ hasText: 'M2 no responde' }).waitFor();
+    await pagina.keyboard.press('Escape');
+    await dialogo.waitFor({ state: 'hidden' });
+
+    await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(segundo);
+    await boton(pagina, 'Buscar').click();
+    await guardia(pagina).waitFor();
+    await boton(guardia(pagina), 'Cancelar').click();
+    await guardia(pagina).waitFor({ state: 'hidden' });
+
+    expect(await pagina.getByRole('region', { name: 'Cliente consultado' }).getByText('Primero Incierto', { exact: true }).isVisible()).toBe(true);
+    expect(await formulario(pagina).getByText(AVISO_INCIERTO).isVisible()).toBe(true);
+    expect(await motivo(pagina).isEditable()).toBe(false);
+
+    await pagina.unroute(ALTA);
+    await boton(formulario(pagina), 'Reintentar').click();
+    await dialogo.waitFor();
+    await boton(dialogo, 'Reintentar').click();
+    await dialogo.waitFor({ state: 'hidden' });
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
+
+    const altas = pedidos.filter((p) => p.metodo === 'POST');
+    expect(altas).toHaveLength(2);
+    expect(altas[1]!.clave).toBe(altas[0]!.clave);
+  });
+
+  it('con un motivo escrito, buscar el mismo UUID no pide confirmación y conserva lo escrito (RNF-15.155.6)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel);
+    const { pagina } = await consultar(clienteId);
+    await motivo(pagina).fill('Sin guardar');
+
+    await boton(pagina, 'Buscar').click();
+
+    expect(await guardia(pagina).isVisible()).toBe(false);
+    expect(await motivo(pagina).inputValue()).toBe('Sin guardar');
+  });
+
   it('la ficha muestra al cliente consultado y el encabezado sigue con el operador (RNF-19.155.1)', async () => {
     const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Clarisa', apellido: 'Consultada' });
     const { pagina } = await consultar(clienteId);
