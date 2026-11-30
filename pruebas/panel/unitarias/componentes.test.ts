@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { createElement, type ComponentType, type ReactNode } from 'react';
+import { createElement, createRef, type ComponentType, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ErrorDeApi, m2NoResponde } from '../../../panel/cliente/src/api/errores.js';
@@ -332,6 +332,74 @@ describe('ErrorDeM2 con la frase de la pantalla (T26, RF-2.5.16)', () => {
     const Error = await componente('error-de-m2.tsx', 'ErrorDeM2');
 
     expect(dibujar(Error, { error })).not.toContain('Ya calificaste');
+  });
+});
+
+// Cómo dibujaba `DialogoConfirmar` el diálogo de Direcciones antes de la spec 155 (volcado al empezar T6): sin las props nuevas tiene
+// que salir igual, carácter por carácter (plan, Decisiones).
+const DIALOGO_ANTES_DE_LA_155: Record<'inactiva' | 'esperando' | 'fallida', string> = {
+  inactiva: "<dialog class=\"_dialogo_80ece2\" aria-labelledby=\"_R_0_-titulo\" aria-describedby=\"_R_0_-mensaje\"><h2 id=\"_R_0_-titulo\" class=\"_titulo_80ece2\">Eliminar la dirección</h2><div id=\"_R_0_-mensaje\" class=\"_mensaje_80ece2\">Se borra «Casa».</div><div class=\"_acciones_80ece2\"><button type=\"button\" class=\"_cancelar_80ece2\" autofocus=\"\">Cancelar</button><button type=\"button\" class=\"_boton_80d647 _peligro_80d647\"><span class=\"_contenido_80d647\">Eliminar</span></button></div></dialog>",
+  esperando: "<dialog class=\"_dialogo_80ece2\" aria-labelledby=\"_R_0_-titulo\" aria-describedby=\"_R_0_-mensaje\"><h2 id=\"_R_0_-titulo\" class=\"_titulo_80ece2\">Eliminar la dirección</h2><div id=\"_R_0_-mensaje\" class=\"_mensaje_80ece2\">Se borra «Casa».</div><div class=\"_acciones_80ece2\"><button type=\"button\" class=\"_cancelar_80ece2\" disabled=\"\" autofocus=\"\">Cancelar</button><button type=\"button\" class=\"_boton_80d647 _peligro_80d647\" disabled=\"\" aria-busy=\"true\"><span class=\"_contenido_80d647\"><svg class=\"_giro_80d647\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.5\"></circle></svg>Enviando…</span></button></div></dialog>",
+  fallida: "<dialog class=\"_dialogo_80ece2\" aria-labelledby=\"_R_0_-titulo\" aria-describedby=\"_R_0_-mensaje\"><h2 id=\"_R_0_-titulo\" class=\"_titulo_80ece2\">Eliminar la dirección</h2><div id=\"_R_0_-mensaje\" class=\"_mensaje_80ece2\">Se borra «Casa».</div><div role=\"alert\" class=\"_error_80ece2\"><div class=\"_error_898744\"><p class=\"_titulo_898744\">M2 no responde</p><p class=\"_explicacion_898744\">M2 no contestó a tiempo. Puede estar detenido o arrancando.</p><dl class=\"_filas_898744\"><div class=\"_fila_898744\"><dt>Código</dt><dd>504</dd></div><div class=\"_fila_898744\"><dt>Tipo</dt><dd>/panel/errores/m2-no-responde</dd></div><div class=\"_fila_898744\"><dt>Folio</dt><dd>panel-77b2c0</dd></div></dl></div></div><div class=\"_acciones_80ece2\"><button type=\"button\" class=\"_cancelar_80ece2\" autofocus=\"\">Cancelar</button><button type=\"button\" class=\"_boton_80d647 _peligro_80d647\"><span class=\"_contenido_80d647\">Reintentar</span></button></div></dialog>",
+};
+
+describe('DialogoConfirmar con las props de la spec 155 (T6; RF-2.6.155.6, RF-2.6.155.8, RNF-15.155.4)', () => {
+  const props = { abierto: true, titulo: 'Eliminar la dirección', confirmar: 'Eliminar', alConfirmar: nada, alCancelar: nada };
+  const estados = { inactiva: { fase: 'inactiva' }, esperando: { fase: 'esperando' }, fallida: { fase: 'fallida', error: NO_RESPONDE } } as const;
+  const dialogo = async (extra: Record<string, unknown>) =>
+    dibujar(await componente('dialogo-confirmar.tsx', 'DialogoConfirmar'), { ...props, ...extra }, 'Se borra «Casa».');
+  const botones = (html: string) => [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(([, texto]) => texto!.replace(/<[^>]+>/g, ''));
+
+  it.each(['inactiva', 'esperando', 'fallida'] as const)('sin las props nuevas, %s se dibuja igual que antes', async (fase) => {
+    expect(await dialogo({ estado: estados[fase] })).toBe(DIALOGO_ANTES_DE_LA_155[fase]);
+  });
+
+  it('textoEsperando: el botón dice «Bloqueando…» mientras espera', async () => {
+    const html = await dialogo({ estado: estados.esperando, textoEsperando: 'Bloqueando…' });
+
+    expect(botones(html)).toEqual(['Cancelar', 'Bloqueando…']);
+  });
+
+  it('mensajeDelError: la frase de la pantalla va encima del error de M2, que sigue completo', async () => {
+    const html = await dialogo({ estado: estados.fallida, mensajeDelError: 'No se encontró el cliente o el bloqueo.' });
+
+    expect(html).toContain('No se encontró el cliente o el bloqueo.');
+    expect(html.indexOf('No se encontró el cliente o el bloqueo.')).toBeLessThan(html.indexOf('M2 no responde'));
+    expect(html).toContain('panel-77b2c0');
+  });
+
+  it('trasElError: «Reintentar» repite, «corregir» deja el verbo de la acción y «cancelar» quita el botón de confirmar', async () => {
+    expect(botones(await dialogo({ estado: estados.fallida, trasElError: 'reintentar' }))).toEqual(['Cancelar', 'Reintentar']);
+    expect(botones(await dialogo({ estado: estados.fallida, trasElError: 'corregir' }))).toEqual(['Cancelar', 'Eliminar']);
+    expect(botones(await dialogo({ estado: estados.fallida, trasElError: 'cancelar' }))).toEqual(['Cancelar']);
+    // Sin error, `trasElError` no cambia nada.
+    expect(botones(await dialogo({ estado: estados.inactiva, trasElError: 'cancelar' }))).toEqual(['Cancelar', 'Eliminar']);
+  });
+});
+
+describe('Campo deshabilitado, Formulario con refDelTitulo y BotonAccion con ref (spec 155, T6)', () => {
+  it('Campo con deshabilitado: el control queda disabled; sin él, como siempre', async () => {
+    const Campo = await componente('formulario.tsx', 'Campo');
+    const base = { id: 'motivo', etiqueta: 'Motivo', valor: 'Fraude', alCambiar: nada };
+
+    expect(dibujar(Campo, { ...base, deshabilitado: true })).toMatch(/<input[^>]*disabled=""/);
+    expect(dibujar(Campo, { ...base, multilinea: true, deshabilitado: true })).toMatch(/<textarea[^>]*disabled=""/);
+    expect(dibujar(Campo, base)).not.toContain('disabled');
+    expect(dibujar(Campo, { ...base, deshabilitado: false })).toBe(dibujar(Campo, base));
+  });
+
+  it('Formulario con refDelTitulo: su <h2> puede recibir el foco; sin él, como siempre', async () => {
+    const Formulario = await componente('formulario.tsx', 'Formulario');
+    const base = { titulo: 'Bloquear al cliente', alEnviar: nada };
+
+    expect(dibujar(Formulario, { ...base, refDelTitulo: createRef() }, 'campos')).toMatch(/<h2[^>]*tabindex="-1"[^>]*>Bloquear al cliente<\/h2>/i);
+    expect(dibujar(Formulario, base, 'campos')).not.toMatch(/tabindex/i);
+  });
+
+  it('BotonAccion con ref se dibuja igual que sin ella', async () => {
+    const BotonAccion = await componente('boton-accion.tsx', 'BotonAccion');
+
+    expect(dibujar(BotonAccion, { esperando: false, ref: createRef() }, 'Reintentar')).toBe(dibujar(BotonAccion, { esperando: false }, 'Reintentar'));
   });
 });
 

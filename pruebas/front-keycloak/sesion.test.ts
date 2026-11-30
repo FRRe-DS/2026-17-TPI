@@ -42,8 +42,9 @@ it('doble rol cambia espacio sin identidad nueva; operador actúa sin perfil pro
       await pagina.getByRole('heading', { name: 'Operador: bloqueos', exact: true }).waitFor();
       await pagina.getByLabel(/UUID del cliente/).fill(USUARIO_DOBLE.id); await pagina.getByRole('button', { name: 'Buscar', exact: true }).click();
       await pagina.getByLabel('Motivo', { exact: false }).first().fill('Prueba de operador sin perfil propio');
+      await pagina.getByRole('button', { name: 'Bloquear cliente', exact: true }).click(); // spec 155: se confirma en el diálogo
       const [respuesta] = await Promise.all([pagina.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/bloqueos')),
-        pagina.getByRole('button', { name: 'Bloquear cliente', exact: true }).click()]);
+        pagina.getByRole('dialog', { name: 'Confirmar el bloqueo' }).getByRole('button', { name: 'Bloquear', exact: true }).click()]);
       expect(respuesta.status()).toBe(201); expect(consultasPropias).toEqual([]);
     } finally { await operador.close(); }
     const cliente = await chrome.newContext();

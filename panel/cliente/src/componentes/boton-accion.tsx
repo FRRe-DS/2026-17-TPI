@@ -1,4 +1,4 @@
-import { useRef, useContext, type ReactNode } from 'react';
+import { useRef, useContext, type ReactNode, type Ref } from 'react';
 import { ContextoSesionEditable } from './sesion-editable.js';
 import { modeloBoton } from '../logica/presentacion.js';
 import estilos from './boton-accion.module.css';
@@ -14,13 +14,15 @@ type Props = {
   // en la pantalla (RNF-15.4).
   deshabilitado?: boolean;
   onClick?: () => void;
+  // Para que la pantalla le lleve el foco (spec 155, RNF-15.155.5). Sin él, nada cambia.
+  ref?: Ref<HTMLButtonElement> | undefined;
   children: ReactNode;
 };
 
 // El botón que envía un pedido a M2 (RNF-15.2): mientras espera queda deshabilitado, con `aria-busy` y el texto de espera, así un
 // doble clic manda un solo pedido (RF-2.5.15). Fuera de la espera nunca está deshabilitado (RNF-15.4), salvo que la pantalla lo pida con
 // `deshabilitado` y diga por qué.
-export function BotonAccion({ esperando, variante = 'principal', tipo = 'button', textoEsperando, deshabilitado = false, onClick, children }: Props) {
+export function BotonAccion({ esperando, variante = 'principal', tipo = 'button', textoEsperando, deshabilitado = false, onClick, ref, children }: Props) {
   const editable = useContext(ContextoSesionEditable);
   const modelo = modeloBoton(esperando, '', textoEsperando);
   // El fundido es para el cambio de estado, no para la primera vez que se dibuja: al abrir una pantalla los botones ya están.
@@ -33,6 +35,7 @@ export function BotonAccion({ esperando, variante = 'principal', tipo = 'button'
 
   return (
     <button
+      ref={ref}
       type={tipo}
       className={`${estilos.boton} ${estilos[variante]}`}
       disabled={modelo.deshabilitado || deshabilitado || !editable}

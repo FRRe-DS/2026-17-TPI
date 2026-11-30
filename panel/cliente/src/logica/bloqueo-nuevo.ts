@@ -19,6 +19,8 @@ import { comoErrorDeApi, esCancelacion, type EstadoAccion } from './estados.js';
 // (RF-2.6.155.13), o al salir de la pantalla, que descarta la clave (`usarClaveDeIdempotencia`).
 
 export const AVISO_BLOQUEO_REGISTRADO = 'Bloqueo registrado.';
+// El aviso de RF-2.6.155.11, en el formulario (y en el diálogo) mientras los campos están trabados.
+export const AVISO_ALTA_INCIERTA = 'El bloqueo pudo haberse registrado: reintentá con los mismos datos.';
 
 // `editando`: el formulario. `confirmando`: el diálogo abierto, sin pedido. `esperando`: el pedido en curso. `rechazado`: un `4xx`, con
 // el diálogo abierto y solo «Cancelar». `incierto`: el diálogo abierto o cerrado, con los campos trabados. `hecho`: el aviso del éxito.
@@ -122,13 +124,15 @@ export function crearBloqueoNuevo({ crear, alCrear, clave, ahora = () => new Dat
       const campos = { ...estado.campos, ...nuevos };
       pasar('editando', { campos, erroresDeCampo: intentado ? validarBloqueo(campos, ahora()) : {} });
     },
-    // «Bloquear cliente»: valida y, si está bien, abre el diálogo sin llamar a M2 (RF-2.6.155.3).
-    pedir() {
-      if (!sePuedeEscribir()) return;
+    // «Bloquear cliente»: valida y, si está bien, abre el diálogo sin llamar a M2 (RF-2.6.155.3). Devuelve los errores, para que la
+    // pantalla lleve el foco al primer campo que lo tenga.
+    pedir(): ErroresDeBloqueo {
+      if (!sePuedeEscribir()) return {};
       intentado = true;
       const errores = validarBloqueo(estado.campos, ahora());
       if (hayErrores(errores)) pasar('editando', { erroresDeCampo: errores });
       else pasar('confirmando', { erroresDeCampo: {} });
+      return errores;
     },
     // «Cancelar» o Escape: vuelve al formulario con lo escrito y la misma clave, sin llamar a M2 (RF-2.6.155.5); en `incierto`, cierra
     // el diálogo y los campos siguen trabados (RF-2.6.155.11). Mientras espera no hace nada.

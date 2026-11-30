@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react';
+import type { TrasElError } from '../logica/bloqueos.js';
 import type { EstadoAccion } from '../logica/estados.js';
 import { modeloDialogo } from '../logica/presentacion.js';
 import { BotonAccion } from './boton-accion.js';
@@ -13,6 +14,13 @@ type Props = {
   estado: EstadoAccion<unknown>;
   alConfirmar: () => void;
   alCancelar: () => void;
+  // La frase de la pantalla para el error, encima del error de M2 (spec 155, RF-2.6.155.6).
+  mensajeDelError?: string | undefined;
+  // El texto del botón mientras espera: «Bloqueando…». Sin él, el de todo botón.
+  textoEsperando?: string | undefined;
+  // Qué ofrece después de un error (spec 155): «Reintentar» (lo de siempre), el verbo de la acción para volver a mandar lo corregido,
+  // o ningún botón de confirmar, y entonces el foco pasa a «Cancelar» (RNF-15.155.4).
+  trasElError?: TrasElError | undefined;
   // El mensaje: qué se va a hacer y sobre qué.
   children: ReactNode;
 };
@@ -20,10 +28,18 @@ type Props = {
 // La confirmación de lo que no se deshace (RF-2.2.7), en un `<dialog>` modal: el foco queda adentro y empieza en «Cancelar», que
 // cierra sin llamar a M2. Mientras espera no se confirma dos veces ni se cierra; si falla, muestra el error y la acción pasa a
 // «Reintentar» (RNF-15.2, RNF-15.4).
-export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirmar, alCancelar, children }: Props) {
+export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirmar, alCancelar, mensajeDelError, textoEsperando, trasElError = 'reintentar', children }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const cancelar = useRef<HTMLButtonElement>(null);
   const id = useId();
   const modelo = modeloDialogo(estado);
+  const fallida = estado.fase === 'fallida';
+  const sinConfirmar = fallida && trasElError === 'cancelar';
+
+  // Si el error quita el botón de confirmar, el foco no se pierde con él: pasa a «Cancelar».
+  useEffect(() => {
+    if (abierto && sinConfirmar) cancelar.current?.focus();
+  }, [abierto, sinConfirmar]);
 
   useEffect(() => {
     const elemento = dialogo.current;
@@ -48,16 +64,18 @@ export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirm
       </div>
       {estado.fase === 'fallida' && (
         <div role="alert" className={estilos.error}>
-          <ErrorDeM2 error={estado.error} />
+          <ErrorDeM2 error={estado.error} mensaje={mensajeDelError} />
         </div>
       )}
       <div className={estilos.acciones}>
-        <button type="button" className={estilos.cancelar} disabled={modelo.cancelarDeshabilitado} onClick={alCancelar} autoFocus>
+        <button ref={cancelar} type="button" className={estilos.cancelar} disabled={modelo.cancelarDeshabilitado} onClick={alCancelar} autoFocus>
           Cancelar
         </button>
-        <BotonAccion esperando={modelo.confirmarDeshabilitado} variante="peligro" onClick={alConfirmar}>
-          {estado.fase === 'fallida' ? 'Reintentar' : confirmar}
-        </BotonAccion>
+        {!sinConfirmar && (
+          <BotonAccion esperando={modelo.confirmarDeshabilitado} textoEsperando={textoEsperando} variante="peligro" onClick={alConfirmar}>
+            {fallida && trasElError === 'reintentar' ? 'Reintentar' : confirmar}
+          </BotonAccion>
+        )}
       </div>
     </dialog>
   );

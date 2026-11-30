@@ -74,6 +74,16 @@ describe('editar y pedir la confirmación (RF-2.6.155.3)', () => {
     expect(crear).not.toHaveBeenCalled();
   });
 
+  it('pedir devuelve los errores, para llevar el foco al campo: ninguno si abrió el diálogo o no podía pedir', async () => {
+    const { controlador } = await incierta();
+    const otro = alta();
+
+    expect(otro.controlador.pedir()).toEqual({ motivo: 'Escribí el motivo.' });
+    otro.controlador.cambiar(FRAUDE);
+    expect(otro.controlador.pedir()).toEqual({});
+    expect(controlador.pedir()).toEqual({});
+  });
+
   it('después de pedir, los errores se recalculan al escribir', () => {
     const { controlador } = alta();
     controlador.pedir();

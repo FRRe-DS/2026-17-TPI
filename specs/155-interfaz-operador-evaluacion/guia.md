@@ -165,3 +165,49 @@ Se escribe al validar (T10).
 - Para mirar con atención:
   - Escribí la prueba unitaria antes del código, pero no la corrí en rojo hasta tener el módulo. La corrí después apartando `bloqueo-nuevo.ts`: falla porque no encuentra el módulo, y con él pasan los 43 casos.
   - El `tsc` de `tsconfig.json` de la raíz marca errores de tipos en 20 archivos de prueba que ya estaban en `main`. Ninguno es de esta tarea, y no es un check de CI (`npm run build` usa `tsconfig.build.json`).
+
+### T6 — Bloquear con diálogo · commit `155/T6`
+- Qué cambió:
+  - `componentes/dialogo-confirmar.tsx`: tres props opcionales.
+    - `mensajeDelError`: la frase de la pantalla encima del error de M2.
+    - `textoEsperando`: el texto del botón mientras espera («Bloqueando…»).
+    - `trasElError`: `'reintentar'` (lo de siempre, y el valor por defecto), `'corregir'` (el botón conserva el verbo de la acción, para T7) o `'cancelar'` (sin botón de confirmar, y el foco pasa a «Cancelar», RNF-15.155.4).
+  - `componentes/formulario.tsx`: `Campo` acepta `deshabilitado`; `Formulario` acepta `refDelTitulo` (su `<h2>` con `tabIndex={-1}`) y `refReintentar`.
+  - `componentes/error-de-m2.tsx` acepta `refReintentar`, y `componentes/boton-accion.tsx` acepta `ref` (React 19 lo deja pasar como prop). Las dos sirven para llevar el foco al «Reintentar» del formulario y a «Bloquear cliente».
+  - `logica/foco.ts` (nuevo): `destinoDelFoco(candidatos)` da el primero que está en la página, se ve y no está deshabilitado; si ninguno, el último. No toca el DOM: recibe objetos con `isConnected`, `checkVisibility`, `focus` y, si son controles, `disabled`.
+  - `logica/bloqueo-nuevo.ts`: `pedir()` devuelve los errores que encontró (para llevar el foco al campo) y suma `AVISO_ALTA_INCIERTA`, el texto de RF-2.6.155.11.
+  - `pantallas/operador.tsx`, `NuevoBloqueo`:
+    - usa `usarBloqueoNuevo` en lugar de `usarAccion` y `usarClaveDeIdempotencia`, y recibe de `BloqueosDelCliente` el nombre cargado en T4;
+    - «Bloquear cliente» valida y abre «Confirmar el bloqueo», con el cliente (`nombreParaConfirmar`), el motivo y el fin (`resumenDeBloqueo`) en una lista que parte las palabras largas;
+    - el diálogo recibe `accionDelDialogo` y `trasElErrorDelAlta`; en `incierto`, su botón dice «Reintentar» y llama a `reintentar`;
+    - en `incierto` los campos y «Bloquear cliente» quedan deshabilitados; con el diálogo cerrado, el formulario muestra el error de M2 con el aviso de RF-2.6.155.11 y un «Reintentar» que lo vuelve a abrir;
+    - la región `aria-live` de debajo del formulario dice «Bloqueo registrado.» o el aviso de RF-2.6.155.12;
+    - se registra en la guardia mientras los campos difieren de `BLOQUEO_NUEVO`;
+    - al cerrarse el diálogo, un efecto lleva el foco con `destinoDelFoco` a: el campo con error, quien abrió el diálogo, el «Reintentar» del formulario, «Bloquear cliente» y el título «Bloquear al cliente».
+  - `pantallas/operador.module.css`: `.resumen`, la lista del diálogo.
+- Por qué así:
+  - El efecto del foco corre después del de `DialogoConfirmar`, que es su hijo: `<dialog>` ya devolvió el foco a quien lo abrió, y el efecto lo corrige solo si ese destino ya no sirve (RNF-15.155.5).
+  - El «Reintentar» del formulario usa el bloque de error de siempre (`Formulario` con `error`, `mensajeDelError` y `alReintentar`) para verse como los demás errores. Por eso hacía falta llegar a su botón con `refReintentar`.
+  - En `incierto`, el diálogo también muestra el aviso de RF-2.6.155.11 como frase del error, porque `mensajeDeBloqueo` no tiene texto para un `5xx` ni para la falta de respuesta.
+  - El botón del formulario ya no espera: mientras M2 contesta, el diálogo modal tapa el formulario y el «Bloqueando…» está en el diálogo. Así no hay dos botones «Bloqueando…».
+  - El aviso de RF-2.6.155.12 va en la misma región `aria-live` que «Bloqueo registrado.», como pide el requisito.
+- Cómo se conecta: el levantamiento todavía usa el formulario dentro de la fila y `sePuedeReintentar`; T7 lo pasa a `DialogoConfirmar` con `campo` y `trasElError={trasFalloDeLevantamiento(...)}`.
+- Tests:
+  - `pruebas/panel/navegador/operador.test.ts` (nuevo, escrito antes del código: 9 de 10 en rojo; el del encabezado ya pasaba por T4):
+    - el nombre de 100 + 100 caracteres y el motivo de 500 en el diálogo, sin desborde a 360 px;
+    - el foco en «Cancelar» al abrir; Escape cierra sin `POST`, con lo escrito y el foco en «Bloquear cliente»; «Cancelar» también;
+    - «Bloqueando…» y «Cancelar» deshabilitados mientras espera, y después «Bloqueo registrado.»;
+    - un `400` fabricado con `route.fulfill`: el error en el diálogo, solo «Cancelar» con el foco, y al cancelar el formulario editable;
+    - una respuesta perdida (`route.fetch()` y `abort`): campos y «Bloquear cliente» deshabilitados, el aviso y «Reintentar» con el foco; el reintento real va con la misma clave y M2 tiene un solo bloqueo;
+    - reabrir desde ese «Reintentar» y recibir un `400`: al cancelar, campos editables y el foco en «Bloquear cliente»;
+    - la fecha que vence con el diálogo abierto (`page.clock.setFixedTime`): sin `POST`, el diálogo se cierra y el foco va al campo con el error;
+    - con un motivo escrito, «Evaluación» pide confirmación y cancelar deja lo escrito;
+    - la identidad muestra al cliente, el encabezado sigue con `operador-1` y la URL no lleva el UUID.
+  - `pruebas/panel/unitarias/componentes.test.ts`: `DialogoConfirmar` sin las props nuevas, en espera, inactivo y fallido, se compara carácter por carácter con lo que dibujaba antes de esta tarea (volcado al empezarla); además `textoEsperando`, `mensajeDelError`, los tres `trasElError`, `Campo` deshabilitado, `refDelTitulo` y `BotonAccion` con `ref`.
+  - `pruebas/panel/unitarias/foco.test.ts` (nuevo): `destinoDelFoco` con objetos simulados.
+  - `pruebas/panel/unitarias/bloqueo-nuevo.test.ts`: `pedir` devuelve los errores.
+  - Reescritas para confirmar en el diálogo: `navegador/estados.test.ts` («bloquear avisa «Bloqueo registrado.»…») y `front-keycloak/sesion.test.ts:45`.
+  - `npm test` (6322), `npm run panel:navegador` (312), `npm run front:keycloak` (5), lint y build en verde.
+- Para mirar con atención:
+  - En la corrida completa de `panel:navegador`, `demostracion.test.ts` no arrancó por `EADDRINUSE`: `puertoLibre()` de `ayudas/panel-con-m2.ts` suelta el puerto antes de escuchar, y otro archivo que corre en paralelo puede tomarlo en el medio. Sola pasó (17). Es de las ayudas, no de esta spec, y no lo toqué; cuenta como una inestabilidad más para `docs/guias/136-pruebas-inestables.md`.
+  - Un `<dialog>` cerrado sigue en el DOM con su texto: en las pruebas, el nombre y el aviso se buscan dentro de la región o del formulario, no en toda la página.

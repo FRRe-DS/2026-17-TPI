@@ -1,9 +1,10 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ErrorDeApi, type DatosDeError } from '../api/errores.js';
 import type { ApiM2 } from '../api/m2.js';
 import { Aviso } from '../componentes/aviso.js';
 import { BotonAccion } from '../componentes/boton-accion.js';
 import { BuscarCliente } from '../componentes/buscar-cliente.js';
+import { DialogoConfirmar } from '../componentes/dialogo-confirmar.js';
 import { ErrorDeM2 } from '../componentes/error-de-m2.js';
 import { EstadoPantalla } from '../componentes/estado-pantalla.js';
 import { FichaDeCuenta } from '../componentes/ficha-de-cuenta.js';
@@ -13,8 +14,10 @@ import { Paginacion } from '../componentes/paginacion.js';
 import { Titulo } from '../componentes/titulo.js';
 import { usarAccion } from '../hooks/usar-accion.js';
 import { usarCarga } from '../hooks/usar-carga.js';
-import { usarClaveDeIdempotencia } from '../hooks/usar-clave-idempotencia.js';
+import { usarBloqueoNuevo } from '../hooks/usar-bloqueo-nuevo.js';
+import { usarGuardia } from '../hooks/usar-guardia.js';
 import type { components } from '../generado/contrato.js';
+import { accionDelDialogo, AVISO_ALTA_INCIERTA, trasElErrorDelAlta } from '../logica/bloqueo-nuevo.js';
 import {
   BLOQUEO_NUEVO,
   cuerpoDeBloqueo,
@@ -22,11 +25,15 @@ import {
   LARGO_MAXIMO_MOTIVO,
   mensajeDeBloqueo,
   nombreDelCliente,
-  validarBloqueo,
+  nombreParaConfirmar,
+  resumenDeBloqueo,
   validarLevantamiento,
   type CamposBloqueo,
+  type NombreDelCliente,
 } from '../logica/bloqueos.js';
 import { estadoDeBloqueo } from '../logica/cuenta.js';
+import { destinoDelFoco } from '../logica/foco.js';
+import { hayDiferencias } from '../logica/guardia.js';
 import { instante } from '../logica/historial.js';
 import { TAMANO_DE_PAGINA } from '../logica/paginacion.js';
 import { TITULOS } from '../rutas.js';
@@ -134,6 +141,7 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
           <NuevoBloqueo
             api={api}
             clienteId={clienteId}
+            perfil={perfil.estado.fase === 'listo' ? perfil.estado.datos : undefined}
             alCrear={() => {
               setPagina(0);
               recargar();
@@ -269,50 +277,67 @@ function FormularioDeLevantar({ motivo, alCambiar, error, esperando, alEnviar, a
   );
 }
 
-// El alta de un bloqueo: la `Idempotency-Key` se genera al abrir el formulario y se conserva ante un error o un tiempo agotado, así
-// «Reintentar» no registra dos bloqueos. Tras guardar, el formulario queda vacío y la cuenta se vuelve a pedir.
-function NuevoBloqueo({ api, clienteId, alCrear }: { api: ApiM2; clienteId: string; alCrear: () => void }) {
+// El alta de un bloqueo con confirmación (spec 155, plan, Alta de un bloqueo). «Bloquear cliente» valida y abre el diálogo con a quién,
+// por qué y hasta cuándo; solo «Bloquear» llama a M2, con la `Idempotency-Key` del formulario. Si la respuesta es incierta, los campos
+// quedan trabados y solo se reintenta lo mismo (RF-2.6.155.9). Al cerrarse el diálogo, el foco va a un destino que exista (RNF-15.155.5).
+function NuevoBloqueo({ api, clienteId, perfil, alCrear }: { api: ApiM2; clienteId: string; perfil: NombreDelCliente | undefined; alCrear: () => void }) {
   const id = useId();
-  const clave = usarClaveDeIdempotencia();
-  const [campos, setCampos] = useState<CamposBloqueo>(BLOQUEO_NUEVO);
-  const [intentado, setIntentado] = useState(false);
-  const errores = intentado ? validarBloqueo(campos) : {};
-
-  const { estado, esperando, enviar, reintentar, reiniciar } = usarAccion({
-    ejecutar: async ({ clave: idempotencia, senal }, escritos: CamposBloqueo) => {
-      const creado = await api.crearBloqueo(clienteId, cuerpoDeBloqueo(escritos), idempotencia!, { senal });
-      setCampos(BLOQUEO_NUEVO);
-      setIntentado(false);
-      alCrear();
-      return creado;
-    },
-    aviso: 'Bloqueo registrado.',
-    clave,
+  const alta = usarBloqueoNuevo({
+    crear: (campos, clave, senal) => api.crearBloqueo(clienteId, cuerpoDeBloqueo(campos), clave, { senal }),
+    alCrear,
   });
+  const { estado } = alta;
+  usarGuardia(hayDiferencias(BLOQUEO_NUEVO, estado.campos));
+
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const bloquear = useRef<HTMLButtonElement>(null);
+  const reintentarDelFormulario = useRef<HTMLButtonElement>(null);
+  // Quién abrió el diálogo: «Bloquear cliente» o el «Reintentar» del formulario.
+  const abrio = useRef<'bloquear' | 'reintentar'>('bloquear');
+  const campo = (nombre: keyof CamposBloqueo) => document.getElementById(`${id}-${nombre}`) as HTMLInputElement | null;
 
   const alEnviar = () => {
-    setIntentado(true);
-    const { motivo, hasta } = validarBloqueo(campos);
-    if (motivo !== undefined) return document.getElementById(`${id}-motivo`)?.focus();
-    if (hasta !== undefined) return document.getElementById(`${id}-hasta`)?.focus();
-    void enviar(campos);
+    abrio.current = 'bloquear';
+    const errores = alta.pedir();
+    if (errores.motivo !== undefined) campo('motivo')?.focus();
+    else if (errores.hasta !== undefined) campo('hasta')?.focus();
   };
-  const cambiar = (nuevos: Partial<CamposBloqueo>) => {
-    if (estado.fase === 'hecha') reiniciar();
-    setCampos((previos) => ({ ...previos, ...nuevos }));
+  const reabrir = () => {
+    abrio.current = 'reintentar';
+    alta.reabrir();
   };
-  const error = estado.fase === 'fallida' ? estado.error : undefined;
+
+  // Después del render en que el diálogo se cierra (y de que `<dialog>` devuelva el foco a quien lo abrió, si existe), el foco va al
+  // primero que esté en pantalla y habilitado: el campo con error, quien abrió el diálogo, el «Reintentar» del formulario, «Bloquear
+  // cliente» y, por último, el título (RNF-15.155.5).
+  const estabaAbierto = useRef(false);
+  useEffect(() => {
+    const seCerro = estabaAbierto.current && !estado.dialogoAbierto;
+    estabaAbierto.current = estado.dialogoAbierto;
+    if (!seCerro) return;
+    const { motivo, hasta } = estado.erroresDeCampo;
+    const conError = motivo !== undefined ? campo('motivo') : hasta !== undefined ? campo('hasta') : null;
+    const queAbrio = abrio.current === 'reintentar' ? reintentarDelFormulario.current : bloquear.current;
+    destinoDelFoco([conError, queAbrio, reintentarDelFormulario.current, bloquear.current, titulo.current])?.focus();
+  });
+
+  const inciertoCerrado = estado.fase === 'incierto' && !estado.dialogoAbierto;
+  const { error } = estado;
+  const mensajeDelError = estado.fase === 'incierto' ? AVISO_ALTA_INCIERTA : error === undefined ? undefined : mensajeDeBloqueo(error);
+  const resumen = resumenDeBloqueo(estado.campos);
 
   return (
     <>
       <Formulario
         titulo="Bloquear al cliente"
+        refDelTitulo={titulo}
         alEnviar={alEnviar}
-        error={error}
-        mensajeDelError={error === undefined ? undefined : mensajeDeBloqueo(error)}
-        alReintentar={sePuedeReintentar(error) ? reintentar : undefined}
+        error={inciertoCerrado ? error : undefined}
+        mensajeDelError={AVISO_ALTA_INCIERTA}
+        alReintentar={reabrir}
+        refReintentar={reintentarDelFormulario}
         acciones={
-          <BotonAccion tipo="submit" variante="peligro" esperando={esperando} textoEsperando="Bloqueando…">
+          <BotonAccion ref={bloquear} tipo="submit" variante="peligro" esperando={false} deshabilitado={estado.camposTrabados}>
             Bloquear cliente
           </BotonAccion>
         }
@@ -321,26 +346,56 @@ function NuevoBloqueo({ api, clienteId, alCrear }: { api: ApiM2; clienteId: stri
           id={`${id}-motivo`}
           numero={1}
           etiqueta="Motivo"
-          valor={campos.motivo}
-          alCambiar={(motivo) => cambiar({ motivo })}
-          error={errores.motivo}
-          ayuda={`${campos.motivo.trim().length} de ${LARGO_MAXIMO_MOTIVO} caracteres.`}
+          valor={estado.campos.motivo}
+          alCambiar={(motivo) => alta.cambiar({ motivo })}
+          error={estado.erroresDeCampo.motivo}
+          ayuda={`${estado.campos.motivo.trim().length} de ${LARGO_MAXIMO_MOTIVO} caracteres.`}
           multilinea
           autoComplete="off"
+          deshabilitado={estado.camposTrabados}
         />
         <Campo
           id={`${id}-hasta`}
           numero={2}
           etiqueta="Fin del bloqueo (opcional, hora local)"
-          valor={campos.hasta}
-          alCambiar={(hasta) => cambiar({ hasta })}
-          error={errores.hasta}
+          valor={estado.campos.hasta}
+          alCambiar={(hasta) => alta.cambiar({ hasta })}
+          error={estado.erroresDeCampo.hasta}
           ayuda="Sin fecha, el bloqueo dura hasta que se levante."
           tipo="datetime-local"
           autoComplete="off"
+          deshabilitado={estado.camposTrabados}
         />
       </Formulario>
-      <Aviso estado={estado} />
+      <Aviso estado={estado.aviso === undefined ? SIN_AVISO : { fase: 'hecha', aviso: estado.aviso, resultado: undefined }} />
+      <DialogoConfirmar
+        abierto={estado.dialogoAbierto}
+        titulo="Confirmar el bloqueo"
+        confirmar="Bloquear"
+        textoEsperando="Bloqueando…"
+        estado={accionDelDialogo(estado)}
+        mensajeDelError={mensajeDelError}
+        trasElError={trasElErrorDelAlta(estado)}
+        alConfirmar={estado.fase === 'incierto' ? alta.reintentar : alta.confirmar}
+        alCancelar={alta.cancelar}
+      >
+        <dl className={estilos.resumen}>
+          <div>
+            <dt>Cliente</dt>
+            <dd>{nombreParaConfirmar(perfil, clienteId)}</dd>
+          </div>
+          <div>
+            <dt>Motivo</dt>
+            <dd>{resumen.motivo}</dd>
+          </div>
+          <div>
+            <dt>Fin</dt>
+            <dd>{resumen.vigencia}</dd>
+          </div>
+        </dl>
+      </DialogoConfirmar>
     </>
   );
 }
+
+const SIN_AVISO = { fase: 'inactiva' } as const;

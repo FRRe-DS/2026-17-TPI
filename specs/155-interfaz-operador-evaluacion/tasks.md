@@ -54,7 +54,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
       - un solo bloqueo al confirmar;
       - un `422` (con `ahora` atrasado) y la corrección con la misma clave, leída con un `spyOn` sobre `api.crearBloqueo`, que M2 registra;
       - un `503` después de que M2 guardó: el reintento con la misma clave deja una sola fila.
-- [ ] **T6. Bloquear con diálogo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5
+- [x] **T6. Bloquear con diálogo.** RF-2.6.155.3, RF-2.6.155.5, RF-2.6.155.6, RF-2.6.155.8, RF-2.6.155.9, RF-2.6.155.10, RF-2.6.155.11, RF-2.6.155.12, RF-2.6.155.13, RNF-15.155.1, RNF-15.155.4, RNF-15.155.5
   - Hecho cuando: `DialogoConfirmar` acepta `mensajeDelError`, `textoEsperando` y `trasElError`, y `Campo` acepta `deshabilitado`, todos sin cambios para quien no los pasa.
     - El diálogo de bloqueo dice «Bloqueando…» mientras espera, y con `'cancelar'` el foco pasa a «Cancelar».
     - `Formulario` acepta `refDelTitulo` (su `<h2>` con `tabIndex={-1}`), sin cambios para quien no lo pasa.
