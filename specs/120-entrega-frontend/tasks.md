@@ -23,7 +23,7 @@ Notas:
 
 ## Recorrido
 
-- [ ] **T2. Recorrido de `cliente1` de punta a punta.** RNF-07.120.1, RNF-07.120.3, RNF-19.120.1
+- [x] **T2. Recorrido de `cliente1` de punta a punta.** RNF-07.120.1, RNF-07.120.3, RNF-19.120.1
   - Hecho cuando: el proyecto `entrega` de `vitest.config.ts` y el script `front:entrega` existen, con el entorno `m2-entrega` (38083/38080/38082).
     - `pruebas/entrega/vigia.ts` exporta `vigilar` (JavaScript, CSP y pedidos a `/control/` o `/panel/demo/`) y `sinSecretos`.
     - `pruebas/entrega/recorrido.test.ts` recorre con `cliente1`, en una sola prueba, cada paso de la Lógica del plan hasta «Cerrar sesión», comparando el código HTTP de cada operación: `201` al crear el perfil, `200` al editarlo, `201`/`200`/`204` en direcciones, `200` en preferencias, `201` al calificar y `409` con «Ya calificaste este viaje.» en el segundo intento.

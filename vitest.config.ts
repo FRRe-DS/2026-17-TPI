@@ -56,6 +56,10 @@ export default defineConfig({
       },
       { test: { name: 'front-keycloak', include: ['pruebas/front-keycloak/**/*.test.ts'], globalSetup: ['pruebas/front-keycloak/global.ts'],
         fileParallelism: false, testTimeout: 120_000, hookTimeout: 600_000 } },
+      // `entrega` (spec 120) recorre el frontend de punta a punta con Keycloak real, en su propio entorno (`m2-entrega`, o
+      // `m2-entrega-compartido` con `ENTREGA_KEYCLOAK=compartido`). Fuera de `npm test`: `npm run front:entrega`.
+      { test: { name: 'entrega', include: ['pruebas/entrega/**/*.test.ts'], globalSetup: ['pruebas/entrega/global.ts'],
+        fileParallelism: false, testTimeout: 300_000, hookTimeout: 600_000 } },
     ],
   },
 });

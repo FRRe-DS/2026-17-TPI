@@ -28,3 +28,37 @@ Se escribe al validar (`120/V`).
 - **Para mirar con atención:**
   - Hizo falta `npm ci`: el `node_modules` local no tenía las dependencias de telemetría de #168 y `npm run build` fallaba en `src/telemetria.ts`. No se agregó ninguna dependencia, solo se instaló el lockfile.
   - `tsc` sobre todo el repo muestra errores viejos en `pruebas/ayudas/app.ts`, `calificaciones.test.ts` e `historial.test.ts`. Ninguno es de esta tarea y `npm run build` no compila esos archivos.
+
+### T2 — Recorrido de `cliente1` de punta a punta · commit `120/T2`
+- **Qué cambió:**
+  - `pruebas/entrega/entorno.ts`: el entorno `m2-entrega` (38083/38080/38082, Keycloak propio con la vida del acceso del realm). Con `ENTREGA_KEYCLOAK=compartido` arma el de T7.
+  - `pruebas/entrega/global.ts`: `preparar(ENTORNO)` como `globalSetup` del proyecto `entrega` (`vitest.config.ts`) y del script `npm run front:entrega` (`package.json`).
+  - `pruebas/entrega/vigia.ts:vigilar` junta los errores de JavaScript, las violaciones de CSP (con un script de inicio que escucha `securitypolicyviolation`) y los pedidos a herramientas de evaluación (`/control/`, `/panel/m6/`, `/panel/demo/`).
+  - `pruebas/entrega/vigia.ts:sinSecretos` comprueba que ni el texto, ni los atributos, ni los campos de la pantalla muestran un JWT o el valor de `m2_sesion`, y que la URL no lleva `code=`.
+  - `pruebas/entrega/recorrido.test.ts`: una sola prueba que recorre con `cliente1` cada paso de la Lógica del plan, desde el primer perfil hasta el cierre de sesión. Cada paso espera la respuesta HTTP que dispara su botón (`pedido`) y compara el código.
+  - **Hallazgo material, corregido acá:**
+    - Al recargar en modo real, o al abrir una dirección en una pestaña nueva, `resolver` (`panel/cliente/src/rutas.ts`) redirigía a `#/ingresar` mientras la sesión todavía se consultaba. Con la sesión ya activa, el panel mandaba a Inicio, así que la pantalla pedida se perdía.
+    - Esto rompía RNF-12.155.1 («Detalle técnico… se abre solo por su dirección») y el paso del plan «recargar la pantalla y ver el teléfono nuevo».
+    - Ahora `resolver` acepta `'consultando'` y en ese caso no redirige. `AppReal` (`app-real.tsx`) se lo pasa mientras `estado.estado === 'cargando'`, y `usarRuta` admite ese valor.
+  - `pruebas/unitarias/consistencia.test.ts` suma el séptimo proyecto (`entrega`) y su script.
+- **Por qué así:**
+  - Esperar la respuesta de cada operación hace que un fallo diga qué operación falló (por ejemplo, «actualizarCliente»), no solo qué texto faltó.
+  - La prueba no usa `pagina.route` ni las herramientas de evaluación: todo pasa por el panel con la sesión real (RNF-07.120.1).
+  - El hallazgo se corrigió en T2 y no en T6 porque bloqueaba el recorrido. Según RNF-15.120.3 es material (rompe un requisito aprobado y deja un paso del recorrido sin completar). T6 lo lista en la revisión por pantalla.
+  - Se descartó cambiar la prueba para navegar en vez de recargar: el defecto seguía existiendo para quien recarga o abre un enlace.
+- **Desvíos del plan:**
+  - `sinSecretos(pagina, origen, donde)`, y no `(pagina, sesion)`: la cookie se lee del contexto del navegador.
+  - Los selectores salen de la pantalla real:
+    - `getByRole('textbox' | 'checkbox' | 'radio', { name, exact })`, como en `pruebas/panel/navegador/`, porque la etiqueta visible lleva el número y la ayuda.
+    - El enlace «Editar <alias>» para encontrar una dirección, porque el alias aparece también en los nombres de sus botones.
+  - El cierre de sesión pasa por la página de confirmación de Keycloak, como en `front-keycloak/sesion.test.ts`, y comprueba `?salida=completa`.
+- **Cómo se conecta:**
+  - `ingresar` de `pruebas/front-keycloak/navegador.ts` recibe el origen de `m2-entrega` (T1).
+  - Los viajes salen de `idsDeEjemplo` (`panel/m6-simulado/ids.ts`), los mismos que precarga el M6 simulado por `M6_CLIENTES_PRECARGA`.
+- **Tests:**
+  - `pruebas/panel/unitarias/rutas.test.ts`: «mientras se consulta la sesión no redirige». Estaba en rojo antes de la corrección.
+  - `npm run front:entrega` en verde el 2026-11-30 (1 archivo, 1 prueba, 59 s, con el panel recompilado). El proyecto `m2-entrega` quedó bajado y sin contenedores. Las dos corridas seguidas van en T3.
+  - `vitest run --project unitarias`: 145 archivos y 5407 pruebas en verde.
+- **Para mirar con atención:**
+  - Si el inicio de sesión cae en «no disponible», la pantalla pedida todavía se pierde (redirige a `#/ingresar` y, al reintentar, va a Inicio). No rompe ningún requisito, así que queda como está.
+  - La primera corrida tardó unos 120 s, casi todo en el arranque de Docker. La prueba en sí tarda unos 20 s.
