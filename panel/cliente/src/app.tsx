@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { crearApiM2, type Identidad } from './api/m2.js';
 import { crearPedirDeCasos } from './api/casos.js';
 import { crearApiPanel } from './api/panel.js';
+import { GuardiaDeNavegacion } from './componentes/guardia-de-navegacion.js';
 import { Marco } from './componentes/marco.js';
 import { PantallaPendiente } from './componentes/pantalla-pendiente.js';
 import type { Sesion } from './fuentes/fuente-de-sesion.js';
@@ -9,7 +10,9 @@ import { almacenamientoDelNavegador, crearSesionSimulada } from './fuentes/sesio
 import { fuenteDeViajes } from './fuentes/viajes-simulados.js';
 import { usarRuta } from './hooks/usar-ruta.js';
 import type { EntornoDeCasos } from './logica/ejecutar-caso.js';
+import { guardia } from './logica/guardia.js';
 import { crearRecordadosGuardados, type Ingreso } from './logica/ingresar.js';
+import { perfilActual } from './logica/perfil-actual.js';
 import { crearUltimoPedido } from './logica/ultimo-pedido.js';
 import { Calificaciones } from './pantallas/calificaciones.js';
 import { Calificar } from './pantallas/calificar.js';
@@ -19,6 +22,7 @@ import { Direcciones } from './pantallas/direcciones.js';
 import { EstadoDeCuenta } from './pantallas/estado-cuenta.js';
 import { Historial } from './pantallas/historial.js';
 import { Ingresar } from './pantallas/ingresar.js';
+import { Inicio } from './pantallas/inicio.js';
 import { M6Simulado } from './pantallas/m6-simulado.js';
 import { Operador } from './pantallas/operador.js';
 import { OtroModulo } from './pantallas/otro-modulo.js';
@@ -62,13 +66,17 @@ export function App() {
   const ultimo = useSyncExternalStore(ultimoPedido.suscribir, ultimoPedido.actual);
   const titulo = ruta.pantalla === 'raiz' ? TITULOS.ingresar : TITULOS[ruta.pantalla];
 
-  // Al entrar, las pantallas del rol: el cliente va a su perfil, el operador a los bloqueos (RF-2.1.5, RNF-12.9).
+  // Al entrar, las pantallas del rol: el cliente va a Inicio (spec 119), el operador a los bloqueos (RF-2.1.5, RNF-12.9).
   const entrar = (nueva: Sesion) => {
+    perfilActual.limpiar();
     setSesion(nueva);
     window.location.hash = enlace(inicioDe(nueva.rol));
   };
 
+  // Cerrar sesión limpia el nombre del encabezado: la identidad siguiente no lo ve (spec 119, RNF-15.119.7). Con cambios sin guardar,
+  // antes pregunta (RNF-15.119.4): también es cómo se cambia de identidad en este modo.
   const cerrarSesion = () => {
+    perfilActual.limpiar();
     fuenteDeSesion.cerrar();
     setSesion(undefined);
   };
@@ -77,6 +85,7 @@ export function App() {
   const pantalla = (destino: Ruta, tituloPendiente: string) => {
     const nombre = destino.pantalla;
     if (nombre === 'ingresar') return <Ingresar ingreso={ingreso} alEntrar={entrar} />;
+    if (nombre === 'inicio' && sesion !== undefined) return <Inicio api={api} sesion={sesion} etiquetaDeViajes={fuenteDeViajes.etiqueta} />;
     if (nombre === 'perfil' && sesion !== undefined) return <Perfil api={api} viajes={fuenteDeViajes} sesion={sesion} />;
     if (nombre === 'direcciones' && sesion !== undefined) return <Direcciones api={api} sesion={sesion} idDireccion={'id' in destino ? destino.id : undefined} />;
     if (nombre === 'preferencias' && sesion !== undefined) return <PantallaPreferencias api={api} sesion={sesion} />;
@@ -93,8 +102,9 @@ export function App() {
   };
 
   return (
-    <Marco sesion={sesion} ruta={ruta} etiquetas={ETIQUETAS} ultimo={ultimo} alCerrarSesion={cerrarSesion}>
+    <Marco sesion={sesion} ruta={ruta} etiquetas={ETIQUETAS} ultimo={ultimo} alCerrarSesion={() => guardia.salir(cerrarSesion)}>
       {pantalla(ruta, titulo)}
+      <GuardiaDeNavegacion />
     </Marco>
   );
 }

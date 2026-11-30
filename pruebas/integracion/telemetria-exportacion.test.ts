@@ -15,7 +15,7 @@ beforeAll(async () => {
 }, 120000);
 afterAll(async () => { await redis?.stop(); });
 
-it('el preload registra un endpoint inv?lido sin exponer su valor', () => {
+it('el preload registra un endpoint inválido sin exponer su valor', () => {
   expect(() => execFileSync(process.execPath, ['--import', './dist/telemetria.js', 'dist/servidor.js'], {
     env: { ...process.env, OTEL_EXPORTER_OTLP_ENDPOINT: 'ftp://secreto-prueba' }, encoding: 'utf8',
   })).toThrow();

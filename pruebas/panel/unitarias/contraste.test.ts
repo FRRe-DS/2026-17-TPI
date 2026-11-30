@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Las variables de color del panel (T17), leídas del CSS que se entrega: el contraste se calcula sobre los valores reales, en modo
-// claro (`:root`) y oscuro (`:root` dentro de `prefers-color-scheme: dark`). RNF-15.3 pide 4,5:1 en el texto; los bordes de los
-// campos y el foco se piden a 3:1 (WCAG 1.4.11).
+// Las variables de color del panel (T17 de la 071; paleta bordó y marfil de la spec 119), leídas del CSS que se entrega: el
+// contraste se calcula sobre los valores reales, en modo claro (`:root`) y oscuro (`:root[data-tema='oscuro']`, que fijan el
+// sistema o la elección de la persona). RNF-15.3 y RNF-15.119.2 piden 4,5:1 en el texto; los bordes de los campos y el foco se
+// piden a 3:1 (WCAG 1.4.11).
 const CSS = readFileSync(new URL('../../../panel/cliente/src/estilos/variables.css', import.meta.url), 'utf8');
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -16,10 +17,10 @@ function colores(bloque: string): Map<string, string> {
   return mapa;
 }
 
-// El primer `:root { … }` del archivo es el modo claro; el que está dentro de la consulta de modo oscuro, el oscuro.
+// El primer `:root { … }` del archivo es el modo claro; `:root[data-tema='oscuro'] { … }`, el oscuro (spec 119, plan, Tema).
 function modos(css: string): { claro: Map<string, string>; oscuro: Map<string, string> } {
   const claro = /^:root\s*\{([^}]*)\}/m.exec(css);
-  const oscuro = /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(css);
+  const oscuro = /^:root\[data-tema='oscuro'\]\s*\{([^}]*)\}/m.exec(css);
   if (claro === null || oscuro === null) throw new Error('Faltan los bloques :root de modo claro u oscuro en variables.css');
   return { claro: colores(claro[1]!), oscuro: colores(oscuro[1]!) };
 }
@@ -47,6 +48,13 @@ const TEXTO: [string, string[]][] = [
   ['--lateral-texto', ['--lateral', '--lateral-hover']],
   ['--lateral-suave', ['--lateral']],
   ['--lateral', ['--lateral-texto']],
+  // La sección actual del menú lateral (spec 119).
+  ['--lateral-activo-texto', ['--lateral-activo']],
+  // La barra grafito del espacio de evaluación (spec 155, RNF-15.155.3), con los mismos papeles que la bordó.
+  ['--evaluacion-texto', ['--evaluacion', '--evaluacion-hover']],
+  ['--evaluacion-suave', ['--evaluacion']],
+  ['--evaluacion', ['--evaluacion-texto']],
+  ['--evaluacion-activo-texto', ['--evaluacion-activo']],
   ['--franja-texto', ['--franja']],
   ['--franja-metodo', ['--franja']],
   ['--franja-ok', ['--franja']],
@@ -61,10 +69,11 @@ const COMPONENTES: [string, string[]][] = [
   ['--borde-campo', ['--campo', '--hoja']],
   ['--foco', ['--papel', '--hoja', '--campo']],
   ['--lateral-texto', ['--lateral']],
+  ['--evaluacion-texto', ['--evaluacion']],
 ];
 
 // Colores que solo dibujan líneas o rellenos sin texto encima.
-const DECORATIVOS = ['--regla', '--lateral-regla', '--franja-pista'];
+const DECORATIVOS = ['--regla', '--lateral-regla', '--evaluacion-regla', '--franja-pista'];
 
 const { claro, oscuro } = modos(CSS);
 
@@ -72,6 +81,10 @@ describe('variables de color del panel (RNF-15.3)', () => {
   it('los dos modos definen los mismos colores, todos en #rrggbb', () => {
     expect([...oscuro.keys()].sort()).toEqual([...claro.keys()].sort());
     for (const valor of [...claro.values(), ...oscuro.values()]) expect(valor).toMatch(HEX);
+  });
+
+  it('el tema oscuro sale solo del atributo `data-tema`, sin consulta de medios (spec 119, RNF-15.119.2)', () => {
+    expect(CSS).not.toMatch(/prefers-color-scheme/);
   });
 
   it('cada color está clasificado como texto, componente o decorativo', () => {

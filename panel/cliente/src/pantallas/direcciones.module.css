@@ -29,17 +29,50 @@
   background: var(--hoja);
 }
 
+.cabecera {
+  padding: 20px var(--e-3) var(--e-3);
+  border-bottom: 1px solid var(--regla);
+}
+
+/* Como el de las hojas de formulario: el título de sección de la spec 119. */
+.cabecera h2 {
+  font-size: var(--t-seccion);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
 .lista {
   display: grid;
 }
 
+/* Ícono, datos y acciones. En el teléfono las acciones bajan debajo de los datos, alineadas con ellos; desde 600 px van a la derecha. */
 .direccion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: var(--e-2) var(--e-3);
   padding: var(--e-3);
+}
+
+/* El círculo del ícono, como los de «Tu cuenta» en la maqueta: el acento sobre su tono suave. */
+.marca {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--acento-tenue);
+  color: var(--acento);
+}
+
+.icono {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .direccion + .direccion {
@@ -50,7 +83,6 @@
   display: grid;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 16rem;
 }
 
 .nombre {
@@ -91,6 +123,7 @@
 }
 
 .acciones {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-2);
@@ -142,9 +175,19 @@
 }
 
 @media (min-width: 600px) {
+  .cabecera,
   .direccion,
   .vacia {
     padding-inline: var(--e-4);
+  }
+
+  .direccion {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .acciones {
+    grid-column: auto;
   }
 }
 
@@ -158,7 +201,7 @@
 @media (hover: hover) and (pointer: fine) {
   .editar:hover {
     transform: translateY(-1px);
-    box-shadow: var(--sombra-boton), 0 6px 14px -6px rgb(16 24 40 / 0.18);
+    box-shadow: var(--sombra-boton), var(--sombra-alzada);
   }
 
   .editar:hover:active {

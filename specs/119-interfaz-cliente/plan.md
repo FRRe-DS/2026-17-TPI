@@ -20,14 +20,14 @@ Todo el trabajo es en el cliente del panel (`panel/cliente/src/`), sus pruebas (
 | `rutas.ts` | Pantalla nueva `inicio`; `INICIO.CLIENTE = 'inicio'`; `TITULOS.inicio = 'Inicio'` | RF-2.1.119.2 |
 | `logica/menu.ts` | El grupo del cliente empieza por Inicio, con las etiquetas de la maqueta: Inicio, Mi perfil, Direcciones, Preferencias, Mis viajes, Calificaciones y Estado de cuenta | RNF-15.83.1, RNF-15.119.1 |
 | `logica/permisos-reales.ts` | `inicio` se suma a las pantallas de la cuenta (scope `clientes:read`) | RF-2.1.119.2 |
-| `componentes/menu-lateral.tsx` + CSS | Barra lateral bordó con íconos SVG propios, elemento actual resaltado y selector de tema al pie. Debajo de 960 px, «Menú» (`aria-expanded`), que se cierra con Escape, al elegir una sección o al pasar a 960 px o más, y devuelve el foco al botón | RNF-15.83.1, RNF-15.119.1 |
+| `componentes/menu-lateral.tsx` + CSS | Barra lateral bordó con íconos SVG propios, elemento actual resaltado y selector de tema al pie. Debajo de 960 px, «Menú» (`aria-expanded`), que se cierra con Escape, al elegir una sección o al pasar a 960 px o más; el foco vuelve al botón, salvo si la sección lleva a otra pantalla, que lo pone en su título (RNF-15.3); si la guardia frena el clic y el cliente cancela, el menú sigue abierto con el foco en la sección elegida | RNF-15.83.1, RNF-15.119.1 |
 | `componentes/encabezado.tsx` + CSS | Banda de entorno de prueba de hoy (RNF-12.7 de la 071), iniciales y nombre del perfil, selector de espacio (se mueve acá desde `app-real.tsx`), rol e identificador en el modo de desarrollo, y «Cerrar sesión» | RNF-15.119.7 |
 | `logica/perfil-actual.ts` (nuevo) | Almacén chico (`suscribir`, `actual`, `publicar`, `limpiar`) con el `nombre` y el `apellido` que ya cargaron Inicio o Mi perfil. El encabezado lo lee sin pedir nada a M2 | RNF-15.119.7 |
 | `logica/iniciales.ts` (nuevo, puro) | Iniciales a partir de `nombre` y `apellido` (primera letra de cada uno, en mayúsculas, respetando tildes y la ñ) | RNF-15.119.7 |
 | `logica/guardia.ts` (nuevo, puro) + `hooks/usar-guardia.ts` (nuevo) | Registro de formularios con cambios (`marcar(id, sucio)`, `hayCambios()`) y la decisión de confirmar o no antes de salir | RNF-15.119.4, RF-2.1.83.5 |
-| `componentes/guardia-de-navegacion.tsx` (nuevo) | Intercepta, en fase de captura, los clics a enlaces `#/…` y el `hashchange` de «atrás» y «adelante»; si hay cambios, vuelve al hash anterior y abre `DialogoConfirmar`; envuelve también «Cerrar sesión» y el cambio de espacio | RNF-15.119.4 |
+| `componentes/guardia-de-navegacion.tsx` (nuevo) | Intercepta, en fase de captura, los clics a enlaces `#/…` y el `hashchange` de «atrás» y «adelante»; si hay cambios, vuelve al hash anterior y abre `DialogoConfirmar`. «Cerrar sesión» y el cambio de espacio no pasan por el componente: `app.tsx` y `app-real.tsx` los envuelven con `guardia.salir` | RNF-15.119.4 |
 | `logica/inicio.ts` (nuevo, puro) | `viajesDeInicio(pagina)` (hasta 5), `franjaDeEstado(estadoCuenta)` («Cuenta activa · Sin bloqueos vigentes» o «Cuenta bloqueada · N bloqueos vigentes») y `saludo(nombre)` | RF-2.1.83.4, RF-2.6.83.1 |
-| `pantallas/inicio.tsx` + CSS (nuevo) | Tres cargas independientes con `usarCarga`: `obtenerCliente` primero; si da `404`, solo la invitación a crear el perfil; si no, `obtenerEstadoCuenta` y `listarHistorialViajes` con `size=5`, cada una con su estado. Secciones: saludo, franja de estado, «Últimos viajes», «Tu cuenta» y la etiqueta de viajes simulados | RF-2.1.83.4, RF-2.1.119.3, RF-2.4.83.1, RF-2.4.83.2 |
+| `pantallas/inicio.tsx` + CSS (nuevo) | Tres cargas independientes con `usarCarga`: `obtenerCliente` primero; si da `404`, solo un aviso que explica cómo crearlo y el error de M2; si no, `obtenerEstadoCuenta` y `listarHistorialViajes` con `size=5`, cada una con su estado. Secciones: saludo, franja de estado, «Últimos viajes», «Tu cuenta» y la etiqueta de viajes simulados | RF-2.1.83.4, RF-2.1.119.3, RF-2.4.83.1, RF-2.4.83.2 |
 | `app.tsx`, `app-real.tsx` | Ruta `inicio`; `GuardiaDeNavegacion` y `usarTema` en los dos modos; el selector de espacio sale del contenido | RF-2.1.119.2, RNF-15.83.1 |
 | `pantallas/historial.tsx` | «Calificado» enlaza a `#/calificaciones`; sin puntajes | RF-2.4.83.1, RF-2.5.83.3 |
 | `pantallas/perfil.tsx`, `completar-perfil.tsx`, `direcciones.tsx`, `preferencias.tsx`, `calificar.tsx` | Se registran en la guardia con su «sucio» (lo escrito es distinto de lo cargado) y publican el nombre en `perfil-actual` al cargar o guardar el perfil | RF-2.1.83.5, RF-2.1.119.1, RNF-15.119.4 |
@@ -38,7 +38,7 @@ Todo el trabajo es en el cliente del panel (`panel/cliente/src/`), sus pruebas (
 No se agrega ninguna operación. Inicio usa `obtenerCliente`, `obtenerEstadoCuenta` y `listarHistorialViajes` (`page=0`, `size=5`; el contrato admite `size` de 1 a 100). Las demás pantallas siguen con las operaciones de hoy (lista en la spec). `npm run contrato:test` no cambia, porque M2 no cambia.
 
 ## Datos
-No hay base. Lo único que se guarda es la elección de tema, en `localStorage`, con la clave `panel.tema` y valor `claro` u `oscuro`. Si no hay nada guardado, se sigue al sistema. Si el almacenamiento falla, el tema sigue al sistema y no se informa nada.
+No hay base. Lo único que se guarda es la elección de tema, en `localStorage`, con la clave `panel.tema` y valor `claro` u `oscuro`. Si no hay nada guardado, se sigue al sistema. Si el almacenamiento falla, la elección se aplica igual durante la visita, la siguiente vuelve a seguir al sistema y no se informa nada.
 
 ## Lógica
 ### Tema
@@ -58,21 +58,26 @@ CSS: `:root` es el tema claro y `:root[data-tema='oscuro']`, el oscuro. Desapare
 estado: Map<idFormulario, sucio>
 hayCambios = algún valor true
 
+pase: destino que puede pasar una sola vez sin preguntar
+debePreguntar(destino): pasa = (pase == destino); pase = nada; devolver !pasa y hayCambios
+
 clic (captura) en <a href="#/…"> distinto del hash actual:
-  si hayCambios: preventDefault; pendiente = destino; abrir diálogo
-hashchange (atrás o adelante) con hayCambios y sin aprobación:
-  history.pushState(null, '', hashAnterior)   // vuelve sin disparar otro hashchange
-  pendiente = destino; abrir diálogo
+  si hayCambios: preventDefault; pendiente = ir al destino; abrir diálogo
+hashchange (atrás, adelante o hash escrito a mano) y debePreguntar(destino):
+  stopImmediatePropagation                    // el enrutador no se entera
+  history.pushState(null, '', urlAnterior)    // vuelve sin disparar otro hashchange
+  pendiente = { dejarPasar(destino); history.back() }; abrir diálogo
 cerrar sesión o cambiar de espacio con hayCambios: pendiente = acción; abrir diálogo
-confirmar: limpiar estado; ejecutar pendiente (location.hash = destino, o la acción)
+confirmar: ejecutar pendiente sin desmarcar los formularios;
+  si el hash cambió, dejarPasar(hash nuevo)   // su hashchange no vuelve a preguntar
 cancelar: no hacer nada (lo escrito queda en el formulario)
 ```
-Al desmontarse, cada formulario se quita del registro. Al guardar bien, marca `sucio = false`.
+Al desmontarse, cada formulario se quita del registro. Al guardar bien, marca `sucio = false`. Confirmar no desmarca: si el formulario sigue montado después de salir (por ejemplo, el primer perfil del modo real, que también se dibuja en el destino), la guardia sigue armada para la próxima salida. El pase de un solo uso evita que el `hashchange` de la salida ya confirmada pregunte otra vez; lo consume el primer `hashchange`, sea o no de ese destino. Cuando llega el `hashchange`, la entrada vigente ya es la del destino; `pushState` agrega después una copia del origen. Por eso confirmar un «atrás» o un «adelante» hace `history.back()` desde esa copia hacia la entrada anterior, que es la del destino. Límite conocido: ese `pushState` reemplaza el historial hacia adelante desde el destino, en «atrás» y en «adelante», se cancele o se confirme. Se pierden las entradas que había más allá, y al confirmar queda la copia del origen como siguiente entrada hacia adelante.
 
 ### Inicio
 ```
 cliente = obtenerCliente(sub)
-  404 -> invitación a crear el perfil (la de Mi perfil); no pedir nada más      # RF-2.1.119.3
+  404 -> aviso de cómo crear el perfil + el 404 de M2 con «Reintentar»; no pedir nada más      # RF-2.1.119.3
   error -> estado de error de la sección del saludo, con «Reintentar»
   ok -> publicar nombre en perfil-actual
        en paralelo:
@@ -119,30 +124,31 @@ El panel no llama a otros módulos: todo pasa por M2, con el cliente de hoy (`cr
 ## Pruebas
 - **Unitarias** (`pruebas/panel/unitarias/`):
   - `tema.test.ts` (nuevo): `temaEfectivo` con guardado, sin guardado y con un valor inválido; lectura y escritura con un almacén que tira error.
-  - `guardia.test.ts` (nuevo): marcar, desmarcar, varios formularios, `hayCambios`.
+  - `guardia.test.ts` (nuevo): marcar, desmarcar, varios formularios, `hayCambios`, `salir`, el pase de un solo uso (`dejarPasar` y `debePreguntar`) y que confirmar no desmarca.
   - `inicio.test.ts` (nuevo): hasta 5 viajes, franja activa y bloqueada (con 1 y con N), saludo con un nombre de 100 caracteres.
   - `iniciales.test.ts` (nuevo): tildes, ñ y apellido vacío.
   - `menu.test.ts` y `rutas.test.ts`: Inicio primero y entrada del cliente a `inicio`.
   - `permisos-reales.test.ts`: `inicio` con `clientes:read`.
   - `contraste.test.ts`: lee el bloque `[data-tema='oscuro']` y suma los pares de `lateral-activo`.
 - **Integración** (`pruebas/panel/integracion/`, con M2 y PostgreSQL reales y el M6 simulado, como las de hoy):
-  - `pantalla-inicio.test.ts` (nuevo): saludo, franja activa y bloqueada, hasta 5 viajes, «Calificar» y «Calificado» con su enlace, `503` de M6 que afecta solo a los viajes, y `404` del perfil que muestra solo la invitación.
+  - `pantalla-inicio.test.ts` (nuevo): saludo, franja activa y bloqueada, hasta 5 viajes, «Calificar» y «Calificado» con su enlace, `503` de M6 que afecta solo a los viajes, y `404` del perfil que muestra solo el aviso y el error.
   - `pantalla-historial.test.ts`: «Calificado» enlaza a Calificaciones.
-  - `guardia.test.ts` (nuevo): perfil con cambios y clic en el menú; cancelar conserva lo escrito y confirmar navega. También «atrás» y «Cerrar sesión».
 - **Navegador** (`pruebas/panel/navegador/`, Chrome de la máquina con `playwright-core` y `axe-core`, como hoy):
+  - `guardia.test.ts` (nuevo; necesita el navegador para el historial y el foco): perfil con cambios y clic en el menú; cancelar conserva lo escrito y confirmar navega. También «atrás», «adelante», «Cerrar sesión» y los demás formularios del modo de desarrollo (Preferencias, dirección nueva y editada, Calificar), y a 360 px el menú que sigue abierto al cancelar.
   - `ANCHOS` pasa a 360, 768, 1280 y 1440.
   - `rediseno.test.ts` (nuevo), para cada pantalla de cliente, en cada ancho y en claro y oscuro: sin desplazamiento horizontal, sin violaciones serias o críticas de axe y controles de 44 px.
   - Operador, otro módulo, detalle técnico, M6 simulado y Demostración: axe con la regla `color-contrast`.
   - Menú del teléfono: `aria-expanded`, Escape devuelve el foco, se cierra al pasar a 1280.
   - Selector de tema: persiste al recargar y sigue al sistema sin elección.
   - Fuente: `document.fonts.check('1rem "Inter M2"')`; con el `.woff2` bloqueado, sin desplazamiento horizontal.
+- **Modo real** (`pruebas/front-keycloak/`, con Keycloak): el primer perfil escrito sigue con la guardia armada después de confirmar una salida, porque la puerta lo vuelve a dibujar en el destino; y el cambio de espacio con cambios pide confirmación (`sesion.test.ts`).
 - **Regresión:** `npm test`, `npm run panel:navegador`, `npm run front:keycloak`, lint, build y spec-check. Las pruebas existentes de las specs 071, 072 y 083 tienen que seguir en verde; si alguna busca un texto que cambia (por ejemplo, una etiqueta del menú), se ajusta en la misma tarea.
 
 ## Trazabilidad
 | Requisito | Dónde se cubre |
 |---|---|
 | RF-2.1.83.4 | `pantallas/inicio.tsx`, `logica/inicio.ts`; unitarias e integración de Inicio |
-| RF-2.1.83.5 | `pantallas/perfil.tsx` (envío de cambios de hoy) y guardia; integración de la guardia |
+| RF-2.1.83.5 | `pantallas/perfil.tsx` (envío de cambios de hoy) y guardia; `pantalla-perfil` de hoy, navegador y modo real de la guardia |
 | RF-2.1.119.1 | `completar-perfil.tsx` con el diseño nuevo; `primer-perfil.test.ts` de hoy y navegador |
 | RF-2.1.119.2 | `rutas.ts`, `permisos-reales.ts`; `rutas.test.ts`, `permisos-reales.test.ts` |
 | RF-2.1.119.3 | `pantallas/inicio.tsx` (`404`); integración de Inicio |
@@ -156,7 +162,7 @@ El panel no llama a otros módulos: todo pasa por M2, con el cliente de hoy (`cr
 | RNF-15.119.1 | `menu-lateral.tsx`; navegador |
 | RNF-15.119.2 | `tema.ts`, `usar-tema.ts`, `selector-tema.tsx`, `main.tsx`; `tema.test.ts`, `contraste.test.ts`, navegador |
 | RNF-15.119.3, RNF-15.119.6 | `tipografia/`, `tipografia.css`; navegador (carga y bloqueo) |
-| RNF-15.119.4 | `guardia.ts`, `usar-guardia.ts`, `guardia-de-navegacion.tsx`; unitarias e integración de la guardia |
+| RNF-15.119.4 | `guardia.ts`, `usar-guardia.ts`, `guardia-de-navegacion.tsx`; unitarias, navegador y modo real de la guardia |
 | RNF-15.119.5 | Diseño nuevo sin quitar lo de las specs 071 y 083; pruebas de hoy y navegador |
 | RNF-15.119.7 | `encabezado.tsx`, `perfil-actual.ts`, `iniciales.ts`; unitarias e integración |
 | RNF-15.119.8 | Variables compartidas; axe `color-contrast` en navegador |

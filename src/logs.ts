@@ -48,7 +48,7 @@ export function secretosDeConfig({
       const valor = par.slice(separador + 1).trim();
       const decodificado = decodificar(valor);
       for (const secreto of [valor, decodificado, decodificado.split(/\s+/).at(-1) ?? '']) {
-        if (secreto) secretos.add(secreto);
+        if (secreto.length >= 8) secretos.add(secreto);
       }
     }
   }

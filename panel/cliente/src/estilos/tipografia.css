@@ -1,0 +1,13 @@
+/* La tipografía propia del panel (spec 119, RNF-15.119.3): Inter 5.3.0, variable y con solo el subconjunto latino, servida por el
+   propio panel (de dónde salió y su licencia: `../tipografia/LEEME.md`). Se llama «Inter M2» para no confundirla con una Inter
+   instalada en el sistema, que podría ser otra versión. `font-display: swap` muestra el texto con la pila del sistema mientras
+   carga, y si no carga se queda con esa pila (RNF-15.119.6). El rango es el del subconjunto: lo demás sale de la pila del
+   sistema. */
+@font-face {
+  font-family: 'Inter M2';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(../tipografia/inter-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

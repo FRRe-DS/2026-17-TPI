@@ -8,6 +8,8 @@ import { Titulo } from '../componentes/titulo.js';
 import type { Sesion } from '../fuentes/fuente-de-sesion.js';
 import { usarAccion } from '../hooks/usar-accion.js';
 import { usarClaveDeIdempotencia } from '../hooks/usar-clave-idempotencia.js';
+import { usarGuardia } from '../hooks/usar-guardia.js';
+import { hayDiferencias } from '../logica/guardia.js';
 import type { components } from '../generado/contrato.js';
 import {
   CALIFICACION_NUEVA,
@@ -42,6 +44,9 @@ export function Calificar({ api, sesion, viajeId }: Props) {
     aviso: 'Calificación enviada.',
     clave,
   });
+  // El aviso de cambios sin guardar (spec 119, RNF-15.119.4): un puntaje elegido o un comentario sin enviar. Enviada, ya no hay nada
+  // que perder.
+  usarGuardia(estado.fase !== 'hecha' && hayDiferencias(CALIFICACION_NUEVA, campos));
 
   const alEnviar = () => {
     setIntentado(true);
@@ -60,7 +65,7 @@ export function Calificar({ api, sesion, viajeId }: Props) {
 
   return (
     <>
-      <Titulo>{TITULOS.calificar}</Titulo>
+      <Titulo bajada="Elegí un puntaje del 1 al 5 y, si querés, dejá un comentario.">{TITULOS.calificar}</Titulo>
       <div className={estilos.calificar}>
         <p className={estilos.viaje}>
           Viaje <span className={estilos.dato}>{viajeId}</span>
@@ -110,12 +115,16 @@ export function Calificar({ api, sesion, viajeId }: Props) {
 // La calificación que guardó M2: se muestra lo que devolvió y se ofrece seguir. El formulario ya no está, así que no hay cómo enviar
 // otra vez la misma.
 function Enviada({ calificacion, estado }: { calificacion: Calificacion; estado: EstadoAccion<unknown> }) {
+  const id = useId();
   return (
     <>
       <Titulo>{TITULOS.calificar}</Titulo>
       <div className={estilos.calificar}>
         <Aviso estado={estado} />
-        <section className={estilos.hoja} aria-label="Calificación enviada">
+        <section className={estilos.hoja} aria-labelledby={`${id}-enviada`}>
+          <div className={estilos.cabecera}>
+            <h2 id={`${id}-enviada`}>Calificación enviada</h2>
+          </div>
           <dl className={estilos.filas}>
             <div className={estilos.fila}>
               <dt>Puntaje</dt>

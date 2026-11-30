@@ -1,4 +1,4 @@
-import { useId, useContext, type FormEvent, type ReactNode } from 'react';
+import { useId, useContext, type FormEvent, type ReactNode, type Ref } from 'react';
 import { ContextoSesionEditable } from './sesion-editable.js';
 import type { DatosDeError } from '../api/errores.js';
 import { atributosDeCampo } from '../logica/presentacion.js';
@@ -15,6 +15,10 @@ type PropsFormulario = {
   alReintentar?: (() => void) | undefined;
   // La frase de la pantalla para ese error, encima del error de M2.
   mensajeDelError?: string | undefined;
+  // El «Reintentar» del error, para que la pantalla le lleve el foco (spec 155, RF-2.6.155.11).
+  refReintentar?: Ref<HTMLButtonElement> | undefined;
+  // El título de la hoja como destino del foco (spec 155, RNF-15.155.5): con él, el `<h2>` lleva `tabIndex={-1}`.
+  refDelTitulo?: Ref<HTMLHeadingElement> | undefined;
   // Los botones del pie: «Descartar», «Guardar».
   acciones?: ReactNode;
   children: ReactNode;
@@ -22,7 +26,7 @@ type PropsFormulario = {
 
 // Una hoja del formulario: cabecera con título y folio, los casilleros y el pie con las acciones. La validación es del panel
 // (cada error con su campo), no la del navegador, que no se puede leer igual en todos.
-export function Formulario({ titulo, folio, alEnviar, error, alReintentar, mensajeDelError, acciones, children }: PropsFormulario) {
+export function Formulario({ titulo, folio, alEnviar, error, alReintentar, mensajeDelError, refReintentar, refDelTitulo, acciones, children }: PropsFormulario) {
   const editable = useContext(ContextoSesionEditable);
   const id = useId();
   const enviar = (evento: FormEvent) => {
@@ -33,7 +37,9 @@ export function Formulario({ titulo, folio, alEnviar, error, alReintentar, mensa
   return (
     <form className={estilos.hoja} noValidate aria-labelledby={`${id}-titulo`} onSubmit={enviar}>
       <div className={estilos.cabecera}>
-        <h2 id={`${id}-titulo`}>{titulo}</h2>
+        <h2 id={`${id}-titulo`} ref={refDelTitulo} tabIndex={refDelTitulo === undefined ? undefined : -1}>
+          {titulo}
+        </h2>
         {folio !== undefined && (
           <span className={estilos.folio}>
             última respuesta · folio <b>{folio}</b>
@@ -43,7 +49,7 @@ export function Formulario({ titulo, folio, alEnviar, error, alReintentar, mensa
       <div className={estilos.campos}>{children}</div>
       {error !== undefined && (
         <div role="alert" className={estilos.error}>
-          <ErrorDeM2 error={error} alReintentar={alReintentar} mensaje={mensajeDelError} />
+          <ErrorDeM2 error={error} alReintentar={alReintentar} mensaje={mensajeDelError} refReintentar={refReintentar} />
         </div>
       )}
       {acciones !== undefined && <div className={estilos.pie}>{acciones}</div>}
@@ -71,10 +77,12 @@ type PropsCampo = {
   autoComplete?: string | undefined;
   // Ocupa las dos columnas de la hoja (textos largos).
   completo?: boolean;
+  // No se puede cambiar: lo escrito pudo haberse guardado (spec 155, RF-2.6.155.9).
+  deshabilitado?: boolean;
 };
 
 // Un casillero: `<label>` del control, la ayuda y el error asociados con `aria-describedby` y `aria-invalid` (RNF-15.3).
-export function Campo({ id, etiqueta, numero, ayuda, error, valor, alCambiar, tipo = 'text', opciones, teclado, multilinea = false, maximo, requerido, autoComplete, completo }: PropsCampo) {
+export function Campo({ id, etiqueta, numero, ayuda, error, valor, alCambiar, tipo = 'text', opciones, teclado, multilinea = false, maximo, requerido, autoComplete, completo, deshabilitado }: PropsCampo) {
   const atributos = atributosDeCampo(id, { ayuda, error });
   const comunes = {
     id,
@@ -82,6 +90,7 @@ export function Campo({ id, etiqueta, numero, ayuda, error, valor, alCambiar, ti
     maxLength: maximo,
     required: requerido,
     autoComplete,
+    disabled: deshabilitado || undefined,
     'aria-describedby': atributos.describidoPor,
     'aria-invalid': atributos.invalido || undefined,
     className: estilos.control,
@@ -102,6 +111,7 @@ export function Campo({ id, etiqueta, numero, ayuda, error, valor, alCambiar, ti
           id={id}
           value={valor}
           required={requerido}
+          disabled={comunes.disabled}
           aria-describedby={comunes['aria-describedby']}
           aria-invalid={comunes['aria-invalid']}
           className={estilos.control}

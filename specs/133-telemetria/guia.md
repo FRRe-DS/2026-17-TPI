@@ -9,7 +9,7 @@
 
 ### Credenciales de Grafana Cloud
 
-En Grafana Cloud, ingresar a la p?gina de conexiones y seleccionar OpenTelemetry para obtener el endpoint OTLP/HTTP y generar un token de acceso con permisos de env?o. Configurar el endpoint en `OTEL_EXPORTER_OTLP_ENDPOINT` y el encabezado indicado por Grafana en `OTEL_EXPORTER_OTLP_HEADERS` (por ejemplo, `Authorization=Basic%20<credencial>`). Mantener el token fuera del repositorio y de los logs. Verificar m?tricas y trazas en Explore; no se propaga el encabezado `baggage` hacia otros servicios.
+En Grafana Cloud, ingresar a la página de conexiones y seleccionar OpenTelemetry para obtener el endpoint OTLP/HTTP y generar un token de acceso con permisos de envío. Configurar el endpoint en `OTEL_EXPORTER_OTLP_ENDPOINT` y el encabezado indicado por Grafana en `OTEL_EXPORTER_OTLP_HEADERS` (por ejemplo, `Authorization=Basic%20<credencial>`). Mantener el token fuera del repositorio y de los logs. Verificar métricas y trazas en Explore. El SDK propaga únicamente W3C TraceContext hacia otros servicios.
 
 ## Tareas
 
@@ -73,7 +73,7 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 
 ### T3 — Tres métricas de dominio de M2 · commit `133/T3`
 - Qué cambió: `src/clientes/servicio.ts` registra `m2_estado_cuenta_consultas_total` en `obtenerEstadoCuenta` y `m2_bloqueos_creados_total` en `crearBloqueo`; `src/calificaciones/servicio.ts` registra `m2_calificaciones_registradas_total` en `calificarConductor`.
-- Por qué así: RNF-14.133.4 define métricas ajenas al módulo por contadores propios de M2 Clientes con resultado explícito (`creado`/`rechazado`, `exitosa`/`rechazada`, `creada`/`rechazada`).
+- RNF-14.133.4 exige tres contadores propios de M2 Clientes. Cada contador registra un resultado explícito para su operación (`creado`/`rechazado`, `exitosa`/`rechazada` o `creada`/`rechazada`).
 - Cómo se conecta: usan `obtenerMetricasModulo()` de `src/telemetria.ts` vía `@opentelemetry/api`.
 - Tests: `pruebas/unitarias/clientes.test.ts`, `pruebas/unitarias/calificaciones.test.ts` y `pruebas/unitarias/telemetria.test.ts`.
 - Para mirar con atención: el catch cuenta solo Problema 4xx y relanza el error original; 5xx no incrementan rechazo. Las creaciones se cuentan después del COMMIT únicamente si se ejecutó el alta, nunca al repetir su respuesta.
@@ -104,7 +104,7 @@ Los apartados históricos T1–T4 de abajo corresponden al plan anterior; su num
 - `133/T10: compatibilizar pruebas de imagen en Linux` declara `host.docker.internal=host-gateway` con `withExtraHosts`, para que el receptor OTLP, PostgreSQL y M6 del host sean alcanzables también desde Docker Engine en Linux. `pruebas/integracion/telemetria-exportacion.test.ts` cubre los cinco casos de proceso e imagen; se ejecutaron 5 de 5 aprobados.
 - Validación de `002d75b`: lint, build y spec-check aprobaron; la prueba de exportación pasó 5/5. En una corrida posterior de contrato se generaron 3626 casos y falló uno por 503 de base de datos en calificaciones. La suite completa reportó fallas de tiempo y del panel; no se estableció su causa en esa ejecución. T10 se marca para permitir la PR por indicación del revisor; las corridas completas en verde siguen sin estar verificadas y la revisión independiente se realizará en la PR.
 
-### Correcciones de revisi?n 6105656401
+### Correcciones de revisión 6105656401
 
-- Se ocultan los valores y tokens de encabezados OTLP codificados, y se registra en JSON el error de inicializaci?n y el cierre, incluido el vencimiento del plazo.
-- El SDK propaga ?nicamente W3C TraceContext; las m?tricas del m?dulo no cambian.
+- Se ocultan las credenciales de los encabezados OTLP en sus formas codificada y decodificada. El error de inicialización y el cierre, incluido el vencimiento del plazo, se registran en JSON.
+- `secretosDeConfig` aplica un mínimo de ocho caracteres a los valores y tokens extraídos de los encabezados OTLP. `pruebas/unitarias/telemetria.test.ts` comprueba que la línea de log conserve `1` y `true`.

@@ -1,0 +1,7 @@
+/* El primer perfil: la hoja del formulario con el mismo ancho y la misma separación del título que Mi perfil. */
+.completar {
+  display: grid;
+  gap: var(--e-3);
+  max-width: 72rem;
+  margin-top: var(--e-4);
+}

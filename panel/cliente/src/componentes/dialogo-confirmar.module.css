@@ -48,6 +48,15 @@
   margin-top: var(--e-3);
 }
 
+/* El campo que pide el diálogo (spec 155, T7): sin el margen lateral que tiene en una hoja, alineado con el mensaje. */
+.campo {
+  margin-top: var(--e-3);
+}
+
+.campo > * {
+  padding-inline: 0;
+}
+
 /* «Cancelar» a la izquierda y la acción que no se deshace a la derecha, separadas. */
 .acciones {
   display: flex;

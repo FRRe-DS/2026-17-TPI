@@ -45,6 +45,7 @@
 
 .sesion {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--e-3);
@@ -62,6 +63,56 @@
   color: var(--acento);
   font: 600 0.6875rem / 1.2 var(--mono);
   letter-spacing: 0.08em;
+}
+
+/* Quién es (spec 119): el círculo bordó con las iniciales y el nombre del perfil. El grupo puede achicarse; el nombre se corta. */
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.iniciales {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: var(--t-detalle);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.nombre {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El selector de espacio de la spec 083, que pasa del contenido al encabezado. */
+.espacio {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--t-menu);
+}
+
+.espacio select {
+  min-height: var(--control);
+  padding: 0 var(--e-2);
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio);
+  background: var(--campo);
+  color: var(--tinta);
+  font: inherit;
 }
 
 /* El identificador puede ser un UUID o un texto de 128 caracteres: se corta con puntos suspensivos y el título lo muestra entero. */
@@ -140,7 +191,7 @@
 @media (hover: hover) and (pointer: fine) {
   .cerrar:hover {
     transform: translateY(-1px);
-    box-shadow: var(--sombra-boton), 0 6px 14px -6px rgb(16 24 40 / 0.18);
+    box-shadow: var(--sombra-boton), var(--sombra-alzada);
   }
 
   .cerrar:hover:active {

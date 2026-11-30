@@ -3,10 +3,10 @@ import { enlace, inicioDe, interpretar, PANTALLAS, resolver, TITULOS } from '../
 
 const ID = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
 
-describe('las trece pantallas (plan, Estructura; la 072 suma «demostracion»)', () => {
-  it('son trece y cada una tiene título', () => {
-    expect(PANTALLAS).toHaveLength(13);
-    expect(new Set(PANTALLAS).size).toBe(13);
+describe('las catorce pantallas (plan, Estructura; la 072 suma «demostracion» y la 119, «inicio»)', () => {
+  it('son catorce y cada una tiene título', () => {
+    expect(PANTALLAS).toHaveLength(14);
+    expect(new Set(PANTALLAS).size).toBe(14);
     for (const pantalla of PANTALLAS) expect(TITULOS[pantalla].trim(), pantalla).not.toBe('');
   });
 
@@ -21,6 +21,15 @@ describe('las trece pantallas (plan, Estructura; la 072 suma «demostracion»)',
     const id = pantalla === 'calificar' ? ID : undefined;
 
     expect(interpretar(enlace(pantalla, id))).toEqual(id === undefined ? { pantalla } : { pantalla, id });
+  });
+});
+
+describe('#/inicio (spec 119, T5)', () => {
+  it('se interpreta, sin id, y se llama «Inicio»', () => {
+    expect(interpretar('#/inicio')).toEqual({ pantalla: 'inicio' });
+    expect(interpretar('#/inicio/')).toEqual({ pantalla: 'inicio' });
+    expect(interpretar(`#/inicio/${ID}`)).toEqual({ pantalla: 'no-encontrada' });
+    expect(TITULOS.inicio).toBe('Inicio');
   });
 });
 
@@ -109,13 +118,15 @@ describe('con sesión', () => {
     expect(resolver('#/ingresar', conRol('CLIENTE'))).toEqual({ ruta: { pantalla: 'ingresar' } });
   });
 
+  // El cliente entra a Inicio desde la spec 119 (RF-2.1.119.2, T6); el CONDUCTOR sigue yendo al perfil, donde ve el 403 de M2.
   it('la raíz va al inicio del rol', () => {
     for (const rol of ['CLIENTE', 'OPERADOR', 'SERVICIO', 'CONDUCTOR'] as const) {
       expect(resolver('', conRol(rol))).toEqual({ ruta: interpretar(enlace(inicioDe(rol))), redirigirA: enlace(inicioDe(rol)) });
     }
     expect(inicioDe('OPERADOR')).toBe('operador');
     expect(inicioDe('SERVICIO')).toBe('otro-modulo');
-    expect(inicioDe('CLIENTE')).toBe('perfil');
+    expect(inicioDe('CLIENTE')).toBe('inicio');
+    expect(inicioDe('CONDUCTOR')).toBe('perfil');
   });
 
   it('una ruta inexistente es «no encontrada» y no redirige', () => {

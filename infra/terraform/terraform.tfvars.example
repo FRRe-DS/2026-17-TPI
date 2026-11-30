@@ -1,0 +1,35 @@
+# Copiar como terraform.tfvars (que está en .gitignore) y completar los datos propios:
+#   cp terraform.tfvars.example terraform.tfvars
+
+subscription_id = "00000000-0000-0000-0000-000000000000"
+grupo           = "g17"
+region          = "brazilsouth"
+
+# Imágenes en GHCR (se recomienda fijar sha-<commit> para mediciones reproducibles)
+m2_api_image   = "ghcr.io/frre-ds/2026-17-tpi-api:latest"
+m2_panel_image = "ghcr.io/frre-ds/2026-17-tpi-panel:latest"
+m6_image       = "ghcr.io/frre-ds/m6-viajes:sha-2df04db"
+m6_puerto      = 3000
+
+# Credenciales sensibles de bases de datos, Keycloak y M2 (nunca se suben a Git)
+postgres_m2_user        = "m2"
+postgres_m2_password    = "REEMPLAZAR_CON_CLAVE_SEGURA_POSTGRES_M2"
+postgres_m6_user        = "m6"
+postgres_m6_password    = "REEMPLAZAR_CON_CLAVE_SEGURA_POSTGRES_M6"
+keycloak_db_user        = "keycloak"
+keycloak_db_password    = "REEMPLAZAR_CON_CLAVE_SEGURA_POSTGRES_KEYCLOAK"
+redis_password          = "REEMPLAZAR_CON_CLAVE_SEGURA_REDIS"
+keycloak_admin_user     = "admin"
+keycloak_admin_password = "REEMPLAZAR_CON_CLAVE_SEGURA_KEYCLOAK"
+keycloak_demo_password  = ""
+m2_clave_tokens         = "REEMPLAZAR_CON_CLAVE_HS256_DE_AL_MENOS_32_CARACTERES"
+
+# Escalado de réplicas de M2 API (cambiar m2_max_replicas = 1 para medir sin réplicas, o 3-5 para auto-escalado)
+m2_min_replicas = 1
+m2_max_replicas = 3
+
+# OpenTelemetry -> Grafana Cloud
+otel_service_name           = "m2-clientes-grupo17"
+otel_exporter_otlp_endpoint = "https://otlp-gateway-prod-sa-east-1.grafana.net/otlp"
+otel_exporter_otlp_headers  = "Authorization=Basic REEMPLAZAR_CON_TOKEN_BASE64"
+otel_resource_attributes    = "grupo=grupo17"

@@ -41,7 +41,7 @@ export type Config = ConfigTokens & {
   // `secretosDeConfig` lo tacha del log (RNF-19).
   tokenServicio: ConfigTokenServicio | undefined;
   // Telemetría OTLP (spec 133, RNF-06.133.1): sin endpoint no exporta; los encabezados pueden traer credenciales (RNF-19).
-  // Se valida aqu? para el arranque general; el preload lee el entorno antes de cargar la aplicaci?n.
+  // El arranque general lo valida aquí. El preload lee el entorno antes de cargar la aplicación.
   otelEndpoint: string | undefined;
   otelHeaders: string | undefined;
   otelServicio: string;

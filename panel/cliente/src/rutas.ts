@@ -1,9 +1,10 @@
 // El enrutador por `#` del panel (plan, Decisiones): funciones puras, sin React ni DOM. El navegador nunca manda el `#` al
-// servidor, así que las rutas no necesitan que el servidor las conozca. Son trece pantallas; lo que no es una de ellas es
+// servidor, así que las rutas no necesitan que el servidor las conozca. Son catorce pantallas; lo que no es una de ellas es
 // «no encontrada», y sin sesión todo menos `#/ingresar` manda a `#/ingresar` (RNF-12.9).
 
 export const PANTALLAS = [
   'ingresar',
+  'inicio',
   'perfil',
   'direcciones',
   'preferencias',
@@ -19,11 +20,12 @@ export const PANTALLAS = [
 ] as const;
 export type Pantalla = (typeof PANTALLAS)[number];
 
-// `raiz` es el hash vacío; `no-encontrada` es todo lo que no se pudo interpretar. Ninguna es una de las trece.
+// `raiz` es el hash vacío; `no-encontrada` es todo lo que no se pudo interpretar. Ninguna es una de las catorce.
 export type Ruta = { pantalla: Pantalla; id?: string } | { pantalla: 'raiz' | 'no-encontrada' };
 
 export const TITULOS: Record<Pantalla | 'no-encontrada', string> = {
   ingresar: 'Ingresar',
+  inicio: 'Inicio',
   perfil: 'Mi perfil',
   direcciones: 'Direcciones frecuentes',
   preferencias: 'Preferencias',
@@ -42,6 +44,7 @@ export const TITULOS: Record<Pantalla | 'no-encontrada', string> = {
 // Qué pantallas llevan un id detrás: la dirección a editar, el viaje a calificar y la calificación a ver. Los tres son UUID.
 const ID_DE_RUTA: Record<Pantalla, 'ninguno' | 'opcional' | 'obligatorio'> = {
   ingresar: 'ninguno',
+  inicio: 'ninguno',
   perfil: 'ninguno',
   direcciones: 'opcional',
   preferencias: 'ninguno',
@@ -82,8 +85,9 @@ export const enlace = (pantalla: Pantalla, id?: string): string => (id === undef
 export const ROLES = ['CLIENTE', 'OPERADOR', 'SERVICIO', 'CONDUCTOR'] as const;
 export type Rol = (typeof ROLES)[number];
 
-// Adonde lleva la raíz a cada rol. El CONDUCTOR no tiene pantallas propias en M2: va al perfil, donde ve el 403 de M2.
-const INICIO: Record<Rol, Pantalla> = { CLIENTE: 'perfil', OPERADOR: 'operador', SERVICIO: 'otro-modulo', CONDUCTOR: 'perfil' };
+// Adonde lleva la raíz a cada rol. El cliente entra a Inicio (spec 119, RF-2.1.119.2). El CONDUCTOR no tiene pantallas propias
+// en M2: va al perfil, donde ve el 403 de M2.
+const INICIO: Record<Rol, Pantalla> = { CLIENTE: 'inicio', OPERADOR: 'operador', SERVICIO: 'otro-modulo', CONDUCTOR: 'perfil' };
 export const inicioDe = (rol: Rol): Pantalla => INICIO[rol];
 
 export type Resolucion = { ruta: Ruta; redirigirA?: string };

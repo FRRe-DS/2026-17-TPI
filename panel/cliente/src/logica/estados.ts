@@ -6,13 +6,13 @@ import type { ClaveDeIdempotencia } from './clave-idempotencia.js';
 // la lógica se prueba sin navegador. Cada pantalla dibuja el estado con `componentes/estado-pantalla` y `boton-accion` (T18).
 
 // Todo lo que falle se muestra como un `ErrorDeApi`, también un error nuestro: la pantalla tiene un solo caso de error.
-function comoErrorDeApi(error: unknown): ErrorDeApi {
+export function comoErrorDeApi(error: unknown): ErrorDeApi {
   if (error instanceof ErrorDeApi) return error;
   const detail = error instanceof Error ? error.message : undefined;
   return new ErrorDeApi({ sinRespuesta: false, estado: 0, type: 'about:blank', title: 'Error inesperado en el panel', detail });
 }
 
-const esCancelacion = (error: unknown, senal: AbortSignal) => senal.aborted && !(error instanceof ErrorDeApi);
+export const esCancelacion = (error: unknown, senal: AbortSignal) => senal.aborted && !(error instanceof ErrorDeApi);
 
 type Oyente = () => void;
 function crearSuscripciones() {

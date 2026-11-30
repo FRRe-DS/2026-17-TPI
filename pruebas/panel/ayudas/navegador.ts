@@ -15,8 +15,9 @@ import type { PanelConM2 } from './panel-con-m2.js';
 // El cliente compilado por `npm run panel:build`, que `npm run panel:navegador` corre antes.
 export const DIRECTORIO_CLIENTE = fileURLToPath(new URL('../../../panel/dist/cliente', import.meta.url));
 
-// Los dos extremos de RNF-07.5 y los dos esquemas de color del panel.
-export const ANCHOS = [360, 1280] as const;
+// Los cuatro anchos de RNF-07.119.1 (spec 119): los dos extremos de RNF-07.5, una tableta y un escritorio grande; y los dos
+// esquemas de color del sistema, que el panel sigue mientras la persona no elige un tema.
+export const ANCHOS = [360, 768, 1280, 1440] as const;
 export const ESQUEMAS = ['light', 'dark'] as const;
 export type Esquema = (typeof ESQUEMAS)[number];
 
@@ -87,17 +88,21 @@ export const controlesChicos = (pagina: Page): Promise<string[]> =>
     { selector: CONTROLES, minimo: LADO_MINIMO },
   );
 
-export type Violacion = { id: string; ayuda: string; nodos: string[] };
+export type Violacion = { id: string; ayuda: string; impacto: string | null; nodos: string[] };
 
-// `axe-core` con las reglas de WCAG 2.1 A y AA (contraste, etiquetas, nombres, estructura). Se carga evaluando su código por el
-// protocolo de depuración, que no pasa por la política de seguridad del panel: el panel no tiene que permitir scripts en línea.
-export async function violacionesAxe(pagina: Page): Promise<Violacion[]> {
-  await pagina.evaluate(axe.source);
-  return pagina.evaluate(async () => {
+// `axe-core` con las reglas de WCAG 2.1 A y AA (contraste, etiquetas, nombres, estructura), o solo con `reglas` si se pasan (por
+// ejemplo, `color-contrast`). Se carga evaluando su código por el protocolo de depuración, que no pasa por la política de
+// seguridad del panel: el panel no tiene que permitir scripts en línea.
+export async function violacionesAxe(pagina: Page, reglas?: string[]): Promise<Violacion[]> {
+  if (!(await pagina.evaluate(() => 'axe' in globalThis))) await pagina.evaluate(axe.source);
+  return pagina.evaluate(async (soloReglas) => {
     const { run } = (globalThis as unknown as { axe: typeof axe }).axe;
-    const { violations } = await run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
-    return violations.map((v) => ({ id: v.id, ayuda: v.help, nodos: v.nodes.map((n) => n.target.join(' ')) }));
-  });
+    const runOnly = soloReglas === undefined
+      ? { type: 'tag' as const, values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
+      : { type: 'rule' as const, values: soloReglas };
+    const { violations } = await run(document, { runOnly });
+    return violations.map((v) => ({ id: v.id, ayuda: v.help, impacto: v.impact ?? null, nodos: v.nodes.map((n) => n.target.join(' ')) }));
+  }, reglas);
 }
 
 export type Recorrido = {

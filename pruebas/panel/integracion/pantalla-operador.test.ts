@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ErrorDeApi } from '../../../panel/cliente/src/api/errores.js';
 import type { ApiM2 } from '../../../panel/cliente/src/api/m2.js';
-import { cuerpoDeBloqueo, cuerpoDeLevantamiento, mensajeDeBloqueo } from '../../../panel/cliente/src/logica/bloqueos.js';
+import { crearBloqueoNuevo } from '../../../panel/cliente/src/logica/bloqueo-nuevo.js';
+import { cuerpoDeBloqueo, cuerpoDeLevantamiento, mensajeDeBloqueo, nombreDelCliente, type CamposBloqueo } from '../../../panel/cliente/src/logica/bloqueos.js';
 import { CLIENTE_DE_EJEMPLO, cuerpoDeAlta } from '../../../panel/cliente/src/logica/campos-cliente.js';
 import { crearClaveDeIdempotencia } from '../../../panel/cliente/src/logica/clave-idempotencia.js';
 import { estadoDeBloqueo } from '../../../panel/cliente/src/logica/cuenta.js';
-import { crearAccion } from '../../../panel/cliente/src/logica/estados.js';
 import { levantarPanelConM2, type PanelConM2 } from '../ayudas/panel-con-m2.js';
 
 // La vista del operador (T29, RF-2.6.6) contra el panel de verdad: PostgreSQL, M2 y el servidor del panel, con el cliente de M2 que
@@ -50,6 +50,21 @@ describe('buscar un cliente y ver su cuenta (RF-2.6.6)', () => {
 
   it('un UUID que no existe da 404', async () => {
     const error = await rechazo(operador().obtenerEstadoCuenta(randomUUID()));
+
+    expect(error.estado).toBe(404);
+  });
+
+  it('la identidad: el OPERADOR lee el perfil ajeno y la pantalla se queda solo con nombre y apellido (spec 155, RF-2.6.155.1)', async () => {
+    const { clienteId } = await clienteNuevo();
+
+    const perfil = await operador().obtenerCliente(clienteId);
+
+    expect(perfil.telefono).toBe(CLIENTE_DE_EJEMPLO.telefono);
+    expect(nombreDelCliente(perfil)).toStrictEqual({ nombre: CLIENTE_DE_EJEMPLO.nombre, apellido: CLIENTE_DE_EJEMPLO.apellido });
+  });
+
+  it('el perfil de un UUID que no existe también da 404, como la cuenta', async () => {
+    const error = await rechazo(operador().obtenerCliente(randomUUID()));
 
     expect(error.estado).toBe(404);
   });
@@ -168,54 +183,122 @@ describe('lo que M2 rechaza, con su texto', () => {
   });
 });
 
-// Lo que hace el formulario de bloqueo al enviar: la acción con la clave que genera al abrirse, como la arma `pantallas/operador.tsx`.
-function formulario(api: ApiM2, clienteId: string) {
-  const claves: (string | undefined)[] = [];
+// El alta como la arma `pantallas/operador.tsx`: el controlador de la spec 155 con la clave que el formulario abre al montarse.
+function alta(api: ApiM2, clienteId: string, ahora?: () => Date) {
   const clave = crearClaveDeIdempotencia();
   clave.abrir();
-  const accion = crearAccion({
-    ejecutar: ({ clave: idempotencia, senal }, motivo: string) => {
-      claves.push(idempotencia);
-      return api.crearBloqueo(clienteId, cuerpoDeBloqueo({ motivo, hasta: '' }), idempotencia!, { senal });
-    },
-    aviso: 'Bloqueo registrado.',
+  const alCrear = vi.fn();
+  const controlador = crearBloqueoNuevo({
+    crear: (campos, idempotencia, senal) => api.crearBloqueo(clienteId, cuerpoDeBloqueo(campos), idempotencia, { senal }),
+    alCrear,
     clave,
+    ...(ahora === undefined ? {} : { ahora }),
   });
-  return { accion, claves, clave };
+  // Escribir, «Bloquear cliente» y «Bloquear» en el diálogo.
+  const bloquear = async (campos: CamposBloqueo) => {
+    controlador.cambiar(campos);
+    controlador.pedir();
+    await controlador.confirmar();
+  };
+  return { controlador, clave, alCrear, bloquear };
 }
+// Las `Idempotency-Key` con que se llamó a `crearBloqueo` (su tercer argumento).
+const clavesDe = (pedido: { mock: { calls: unknown[][] } }) => pedido.mock.calls.map((llamada) => llamada[2]);
+// Un `datetime-local` (hora de quien corre la prueba), como lo escribe el operador.
+const horaLocal = (fecha: Date) => new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
-describe('la Idempotency-Key del formulario de bloqueo (RF-2.6.6)', () => {
-  it('un envío que llegó a M2 pero cuya respuesta se perdió se reintenta con la misma clave: queda un solo bloqueo', async () => {
+describe('la Idempotency-Key del alta con confirmación (RF-2.6.6, spec 155)', () => {
+  it('confirmar crea un solo bloqueo, avisa y recarga', async () => {
     const { clienteId } = await clienteNuevo();
     const op = operador();
-    const { accion, claves, clave } = formulario(op, clienteId);
+    const { controlador, clave, alCrear, bloquear } = alta(op, clienteId);
+
+    await bloquear({ motivo: 'Fraude', hasta: '' });
+
+    expect(controlador.estado()).toMatchObject({ fase: 'hecho', aviso: 'Bloqueo registrado.' });
+    expect(alCrear).toHaveBeenCalledTimes(1);
+    expect(clave.actual()).toBeUndefined();
+    const { items } = await op.listarBloqueos(clienteId);
+    expect(items.map((b) => [b.motivo, estadoDeBloqueo(b)])).toEqual([['Fraude', 'vigente']]);
+  });
+
+  it('dos toques seguidos en «Bloquear» mandan un solo pedido', async () => {
+    const { clienteId } = await clienteNuevo();
+    const op = operador();
+    const { controlador } = alta(op, clienteId);
+    const pedido = vi.spyOn(op, 'crearBloqueo');
+    controlador.cambiar({ motivo: 'Fraude' });
+    controlador.pedir();
+
+    await Promise.all([controlador.confirmar(), controlador.confirmar()]);
+
+    expect(pedido).toHaveBeenCalledTimes(1);
+    expect((await op.listarBloqueos(clienteId)).totalElementos).toBe(1);
+  });
+
+  it('un envío que llegó a M2 pero cuya respuesta se perdió traba los campos y se reintenta con la misma clave: queda un solo bloqueo', async () => {
+    const { clienteId } = await clienteNuevo();
+    const op = operador();
+    const { controlador, clave, bloquear } = alta(op, clienteId);
     const original = op.crearBloqueo.bind(op);
-    vi.spyOn(op, 'crearBloqueo').mockImplementationOnce(async (...argumentos) => {
+    const pedido = vi.spyOn(op, 'crearBloqueo').mockImplementationOnce(async (...argumentos) => {
       await original(...argumentos);
       throw new ErrorDeApi({ sinRespuesta: true, estado: 504, type: '/panel/errores/m2-no-responde', title: 'M2 no responde' });
     });
 
-    await accion.enviar('Fraude');
-    expect(accion.estado()).toMatchObject({ fase: 'fallida', error: { sinRespuesta: true } });
-    expect(clave.actual()).toBe(claves[0]);
-    await accion.reintentar();
+    await bloquear({ motivo: 'Fraude', hasta: '' });
+    expect(controlador.estado()).toMatchObject({ fase: 'incierto', camposTrabados: true, error: { sinRespuesta: true } });
+    const [primera] = clavesDe(pedido);
+    expect(clave.actual()).toBe(primera);
+    await controlador.reintentar();
 
-    expect(accion.estado()).toMatchObject({ fase: 'hecha' });
-    expect(claves[1]).toBe(claves[0]);
+    expect(controlador.estado()).toMatchObject({ fase: 'hecho', camposTrabados: false });
+    expect(clavesDe(pedido)).toEqual([primera, primera]);
     expect((await op.listarBloqueos(clienteId)).totalElementos).toBe(1);
     expect(clave.actual()).toBeUndefined();
   });
 
-  it('dos toques seguidos mandan un solo pedido', async () => {
+  it('un 503 con la base ya confirmada: el reintento con la misma clave recibe el bloqueo guardado y no lo duplica', async () => {
     const { clienteId } = await clienteNuevo();
     const op = operador();
-    const { accion } = formulario(op, clienteId);
+    const { controlador, bloquear } = alta(op, clienteId);
+    const original = op.crearBloqueo.bind(op);
+    let guardado: string | undefined;
+    const pedido = vi.spyOn(op, 'crearBloqueo').mockImplementationOnce(async (...argumentos) => {
+      guardado = (await original(...argumentos)).bloqueoId;
+      throw new ErrorDeApi({ sinRespuesta: false, estado: 503, type: 'about:blank', title: 'Servicio no disponible' });
+    });
+
+    await bloquear({ motivo: 'Fraude', hasta: '' });
+    expect(controlador.estado()).toMatchObject({ fase: 'incierto', camposTrabados: true, error: { estado: 503 } });
+    await controlador.reintentar();
+
+    expect(controlador.estado().fase).toBe('hecho');
+    const [primera, segunda] = clavesDe(pedido);
+    expect(segunda).toBe(primera);
+    const { items } = await op.listarBloqueos(clienteId);
+    expect(items.map((b) => b.bloqueoId)).toEqual([guardado]);
+  });
+
+  it('un 422 de M2 (una fecha que el panel aceptó con su reloj atrasado) se corrige y va con la misma clave, que M2 registra', async () => {
+    const { clienteId } = await clienteNuevo();
+    const op = operador();
+    const { controlador, bloquear } = alta(op, clienteId, () => new Date(Date.now() - 48 * 3600_000));
     const pedido = vi.spyOn(op, 'crearBloqueo');
 
-    await Promise.all([accion.enviar('Fraude'), accion.enviar('Fraude')]);
+    await bloquear({ motivo: 'Revisión', hasta: horaLocal(new Date(Date.now() - 3600_000)) });
+    expect(controlador.estado()).toMatchObject({ fase: 'rechazado', camposTrabados: false, error: { estado: 422, type: '/errores/bloqueo-vencido' } });
+    controlador.cancelar();
+    controlador.cambiar({ hasta: '' });
+    controlador.pedir();
+    await controlador.confirmar();
 
-    expect(pedido).toHaveBeenCalledTimes(1);
-    expect((await op.listarBloqueos(clienteId)).totalElementos).toBe(1);
+    expect(controlador.estado().fase).toBe('hecho');
+    const [primera, segunda] = clavesDe(pedido);
+    expect(segunda).toBe(primera);
+    const { items } = await op.listarBloqueos(clienteId);
+    expect(items.map((b) => b.motivo)).toEqual(['Revisión']);
+    expect(items[0]).not.toHaveProperty('hasta');
   });
 
   it('la misma clave con otro motivo es una clave reutilizada (422)', async () => {
@@ -227,7 +310,7 @@ describe('la Idempotency-Key del formulario de bloqueo (RF-2.6.6)', () => {
     const error = await rechazo(op.crearBloqueo(clienteId, { motivo: 'Otro' }, clave));
 
     expect(error).toMatchObject({ estado: 422, type: '/errores/idempotencia-reutilizada' });
-    expect(mensajeDeBloqueo(error)).toContain('ya se registró con otros datos');
+    expect(mensajeDeBloqueo(error)).toBe('Ya había un bloqueo registrado con esta clave: revisá el historial antes de registrar otro.');
     expect((await op.listarBloqueos(clienteId)).totalElementos).toBe(1);
   });
 });

@@ -13,8 +13,21 @@ describe('telemetría: privacidad de credenciales OTLP (spec 133, RNF-19)', () =
     });
 
     expect(limpiarSecretos(`Error enviando con ${cabecera}`, secretos)).toBe('Error enviando con [oculto]');
+    expect(limpiarSecretos(`Basic%20${token}`, secretos)).toBe('[oculto]');
+    expect(limpiarSecretos(`Basic ${token}`, secretos)).toBe('[oculto]');
     expect(limpiarSecretos(`Token ${token} filtrado`, secretos)).toBe('Token [oculto] filtrado');
     expect(limpiarSecretos('Authorization', secretos)).toBe('Authorization');
+  });
+
+  it('conserva los valores cortos de encabezados OTLP que coinciden con texto del log', () => {
+    const secretos = secretosDeConfig({
+      claveTokens: 'clave-de-prueba-de-32-caracteres!',
+      urlBd: 'postgres://m2:pass@bd:5432/m2',
+      otelHeaders: 'X-Scope-OrgID=1,x-sampling=true,Authorization=Basic%20dXNlcjpwYXNz',
+    });
+    const linea = '{"msg":"solicitud","url":"/api/v1/clientes/1","status":201,"activo":true}';
+
+    expect(limpiarSecretos(linea, secretos)).toBe(linea);
   });
 });
 

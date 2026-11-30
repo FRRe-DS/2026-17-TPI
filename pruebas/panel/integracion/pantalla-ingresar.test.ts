@@ -122,7 +122,8 @@ describe('«Entrar como cliente nuevo» (RF-2.1.5)', () => {
 
     // Las pantallas del cliente ya piden como él: su perfil es el que se creó.
     expect(await apiDeLaSesion().obtenerCliente(clienteId)).toMatchObject({ clienteId, ...cuerpoDeAlta(CLIENTE_DE_EJEMPLO), estado: 'ACTIVO' });
-    expect(resolver('', ingreso.sesion.actual())).toMatchObject({ redirigirA: '#/perfil' });
+    // Y entra a Inicio (spec 119, RF-2.1.119.2).
+    expect(resolver('', ingreso.sesion.actual())).toMatchObject({ redirigirA: '#/inicio' });
   });
 
   it('con lo escrito en el formulario: sin fecha y con espacios de más', async () => {

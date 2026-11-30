@@ -17,7 +17,8 @@ export function EstadoDeCuenta({ api, sesion }: Props) {
 
   return (
     <>
-      <Titulo>{TITULOS['estado-cuenta']}</Titulo>
+      {/* La ficha es la misma del operador y de otro módulo: su composición se rehace en #155 (RNF-15.119.8). Acá solo cambia la bajada. */}
+      <Titulo bajada="Si tu cuenta está activa y qué bloqueos tiene.">{TITULOS['estado-cuenta']}</Titulo>
       <EstadoPantalla estado={estado} vacio="No hay estado de cuenta para mostrar." alReintentar={reintentar}>
         {(cuenta) => (
           <div className={estilos.cuenta}>
