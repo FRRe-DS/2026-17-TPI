@@ -122,7 +122,7 @@ describe('vitest.config.ts: unitarias, integracion, navegador, distribuida y key
     expect(paquete.scripts?.['panel:capturas']).toBe('npm run panel:build && vitest run --project capturas');
     const capturas = proyectos.find(proyecto => proyecto.test.name === 'capturas');
     expect(capturas?.test.include).toEqual(['pruebas/capturas/**/*.test.ts']);
-    expect(capturas?.test.globalSetup).toEqual(['pruebas/capturas/global.ts']);
+    expect(capturas?.test.globalSetup).toEqual(['pruebas/ayudas/global.ts', 'pruebas/capturas/global.ts']);
   });
 
   it('hay pruebas en unitarias y en integracion', () => {

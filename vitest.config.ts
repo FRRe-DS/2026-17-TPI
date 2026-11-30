@@ -61,8 +61,9 @@ export default defineConfig({
       { test: { name: 'entrega', include: ['pruebas/entrega/**/*.test.ts'], globalSetup: ['pruebas/entrega/global.ts'],
         fileParallelism: false, testTimeout: 300_000, hookTimeout: 600_000 } },
       // `capturas` (spec 120) saca y mide cada pantalla en 4 anchos y 2 temas: la app en modo real, en su propio entorno
-      // (`m2-capturas`), y la evaluación en modo de desarrollo. Fuera de `npm test`: `npm run panel:capturas`.
-      { test: { name: 'capturas', include: ['pruebas/capturas/**/*.test.ts'], globalSetup: ['pruebas/capturas/global.ts'],
+      // (`m2-capturas`), y la evaluación en modo de desarrollo, con la base de Testcontainers de `navegador`. Fuera de `npm test`:
+      // `npm run panel:capturas`.
+      { test: { name: 'capturas', include: ['pruebas/capturas/**/*.test.ts'], globalSetup: ['pruebas/ayudas/global.ts', 'pruebas/capturas/global.ts'],
         fileParallelism: false, testTimeout: 900_000, hookTimeout: 600_000 } },
     ],
   },

@@ -41,7 +41,7 @@ Notas:
     - `pruebas/capturas/capturar.ts` saca en 360, 768, 1280 y 1440 px, en claro y oscuro, una captura de página completa por pantalla en `panel/dist/capturas/`, y suma a `revision.json` el desborde, los controles chicos y las violaciones de axe (graves y de contraste) de cada una.
     - `sinSecretos` hace fallar la corrida; un hallazgo de medición no.
     - `pruebas/capturas/app.test.ts` prepara los datos por la API del panel con la sesión real (cliente1 con valores de longitud máxima, dos direcciones, preferencias, una calificación y un bloqueo de `operador1`) y captura las 11 pantallas de la app y del operador de la Lógica del plan: 88 PNG.
-- [ ] **T5. Capturas de evaluación y juego commiteado.** RNF-15.120.1, RNF-15.120.2
+- [x] **T5. Capturas de evaluación y juego commiteado.** RNF-15.120.1, RNF-15.120.2
   - Hecho cuando: `pruebas/capturas/evaluacion.test.ts` captura y mide Otro módulo, Detalle técnico, M6 simulado y Demostración en modo de desarrollo con `levantarPanelConM2` y `prepararCliente`, y `revision.json` tiene 120 entradas (15 pantallas × 4 anchos × 2 temas).
     - `copiarJuego()` deja en `docs/capturas/` los 60 PNG de 360 y 1280 px en los dos temas.
     - Una segunda corrida de `npm run panel:capturas` reemplaza los mismos 60 nombres sin sumar archivos.

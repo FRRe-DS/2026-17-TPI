@@ -113,3 +113,32 @@ Se escribe al validar (`120/V`).
 - **Para mirar con atención (para T6):**
   - En las capturas de página completa, la barra fija del último pedido («GET /api/v1/… 200 · Ver pedidos») queda a la altura de la ventana y tapa una franja del contenido. Es un efecto de la captura de página completa: en la pantalla real, la barra queda abajo y el contenido se desplaza detrás.
   - El nombre de 100 caracteres se recorta con «…» en el encabezado y en «Cliente consultado». La spec 155 lo decidió así (RF-2.6.155.1, el texto completo queda para los lectores de pantalla) y el diálogo de bloqueo lo muestra entero.
+
+### T5 — Capturas de evaluación y juego commiteado · commit `120/T5`
+- **Qué cambió:**
+  - `pruebas/capturas/evaluacion.test.ts` captura y mide las cuatro herramientas de evaluación en el modo de desarrollo, como `rediseno.test.ts`: `levantarPanelConM2` y `prepararCliente`.
+    - Otro módulo, con el rol SERVICIO y el cliente consultado.
+    - Detalle técnico, M6 simulado y Demostración, con el cliente de la sesión.
+  - El proyecto `capturas` suma `pruebas/ayudas/global.ts` (la base de Testcontainers de `navegador`) a su `globalSetup`.
+  - `global.ts` llama a `copiarJuego()` al terminar el proyecto: con la corrida completa, borra los PNG de `docs/capturas/` y copia los de 360 y 1280 px en los dos temas.
+  - `asentar` (`capturar.ts`) espera las animaciones finitas, como mucho 2 s.
+- **Por qué así:**
+  - Las herramientas de evaluación no existen en el modo real (RNF-12.155.1), así que se capturan en el modo de desarrollo, con M2 de verdad.
+  - Borrar y copiar hace que una segunda corrida deje los mismos 60 nombres sin sumar archivos.
+  - El tope de 2 s: en Detalle técnico, en oscuro a 768 px, queda una animación finita cuyo `finished` no llega nunca (probablemente la transición del menú, que cambia de forma a ese ancho). La corrida se colgaba hasta el tiempo máximo de la prueba. Lo encontré con un registro temporal de cada paso, que después saqué.
+- **Las 15 pantallas, con su cantidad:**
+
+  | Modo | Pantallas | Capturas |
+  |---|---|---|
+  | Real (`app.test.ts`) | ingresar, completar-perfil, inicio, perfil, direcciones, preferencias, historial, calificar, calificaciones, estado-cuenta, operador | 11 × 4 anchos × 2 temas = 88 |
+  | Desarrollo (`evaluacion.test.ts`) | otro-modulo, detalle-tecnico, m6-simulado, demostracion | 4 × 4 × 2 = 32 |
+  | **Total en `panel/dist/capturas/`** | 15 | **120**, más `revision.json` (120 entradas) y `resumen.txt` |
+  | **Juego en `docs/capturas/`** | 15 × 2 anchos (360 y 1280) × 2 temas | **60** (7,4 MB) |
+- **Tests:** `npm run panel:capturas`, dos veces seguidas, el 2026-11-30, sobre `9e3c3e1` más esta tarea:
+  - primera corrida: 2 archivos, 2 pruebas, 104 s, 60 capturas copiadas;
+  - segunda corrida: 2 archivos, 2 pruebas, 99 s, 60 capturas copiadas.
+
+  En las dos, `resumen.txt` dio «120 capturas, 0 con algún hallazgo de medición», y la segunda dejó en `docs/capturas/` los mismos 60 nombres, con la hora nueva. Los proyectos quedaron bajados.
+- **Para mirar con atención:**
+  - Los PNG cambian un poco de una corrida a otra, por las fechas y los identificadores que muestra la pantalla. El juego es evidencia, no una referencia para comparar píxel a píxel.
+  - Se agrega con `git add docs/capturas`, nunca `git add docs`.

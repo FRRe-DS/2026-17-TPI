@@ -37,7 +37,10 @@ const esHallazgo = (e: Entrada) => e.desborde > 0 || e.controlesChicos.length > 
 async function asentar(pagina: Page): Promise<void> {
   await pagina.evaluate(async () => {
     await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
-    await Promise.all(document.getAnimations().map((animacion) => animacion.finished));
+    // Solo las que terminan: un indicador de carga gira sin fin (`estado-pantalla`, `boton-accion`) y su `finished` no llega nunca.
+    // Una animación pausada o cancelada tampoco termina: se espera como mucho 2 s.
+    const finitas = document.getAnimations().filter((animacion) => Number.isFinite(animacion.effect?.getComputedTiming().endTime ?? Infinity));
+    await Promise.race([Promise.allSettled(finitas.map((animacion) => animacion.finished)), new Promise((listo) => setTimeout(listo, 2000))]);
   });
 }
 
