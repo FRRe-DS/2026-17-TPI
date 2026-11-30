@@ -131,14 +131,14 @@ jobs:
             az containerapp update \
               --name m2-api \
               --resource-group "$RG" \
-              --image "${API_IMAGE}:${TAG}" \
+              --image "${API_IMAGE,,}:${TAG}" \
               --min-replicas "$MIN_REP" \
               --max-replicas "$MAX_REP"
           else
             az containerapp update \
               --name m2-api \
               --resource-group "$RG" \
-              --image "${API_IMAGE}:${TAG}"
+              --image "${API_IMAGE,,}:${TAG}"
           fi
 
       - name: Actualizar contenedor m2-panel en Azure Container Apps
@@ -150,7 +150,7 @@ jobs:
           az containerapp update \
             --name m2-panel \
             --resource-group "$RG" \
-            --image "${PANEL_IMAGE}:${TAG}"
+            --image "${PANEL_IMAGE,,}:${TAG}"
 
       - name: Verificar estado de salud (/health) de M2 API en Azure
         if: steps.creds.outputs.enabled == 'true' && steps.env_check.outputs.active == 'true'
