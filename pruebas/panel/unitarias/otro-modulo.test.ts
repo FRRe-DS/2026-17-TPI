@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ErrorDeApi } from '../../../panel/cliente/src/api/errores.js';
 import { IDENTIFICADOR_DE_EJEMPLO, validarIdentificador } from '../../../panel/cliente/src/logica/ingresar.js';
-import { menuDe } from '../../../panel/cliente/src/logica/menu.js';
+import { herramientasDe, menuDe } from '../../../panel/cliente/src/logica/menu.js';
 import { mensajeDeConsulta } from '../../../panel/cliente/src/logica/otro-modulo.js';
 
 // La vista de otro módulo (T30, RF-2.6.7): entra con un identificador que nombra al módulo y solo consulta estados de cuenta.
@@ -20,11 +20,13 @@ describe('entrar como otro módulo', () => {
   });
 });
 
-describe('el menú del SERVICIO ofrece una sola operación de M2', () => {
-  it('su grupo propio tiene solo «Consultar estado de cuenta»', () => {
-    const [propio] = menuDe('SERVICIO');
+// Desde la spec 155, Otro módulo es una herramienta del espacio de evaluación: el SERVICIO no tiene grupo en el menú de la app.
+describe('el SERVICIO ofrece una sola operación de M2', () => {
+  it('su única pantalla de M2, «Consultar estado de cuenta», está en sus herramientas y no en el menú de la app', () => {
+    const operacionesDeM2 = herramientasDe('SERVICIO').filter((e) => e.pantalla === 'otro-modulo');
 
-    expect(propio!.elementos.map((e) => e.pantalla)).toEqual(['otro-modulo']);
+    expect(operacionesDeM2).toEqual([{ pantalla: 'otro-modulo', etiqueta: 'Consultar estado de cuenta' }]);
+    expect(menuDe('SERVICIO')).toEqual([]);
   });
 });
 

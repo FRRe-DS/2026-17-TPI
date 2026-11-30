@@ -1,8 +1,9 @@
 /* Las variables de diseño del panel, identidad bordó y marfil (spec 119, acordada en el PR #118, sobre la maqueta de #119; reemplaza a
    «Verde ciudad» de la spec 071): fondo marfil, tarjetas casi blancas, tinta bordó muy oscura, un solo acento bordó y la barra
-   lateral bordó con la sección actual en un rosado claro. En oscuro, el acento pasa a un rosado claro para que se lea. Los colores
-   se prueban en `pruebas/panel/unitarias/contraste.test.ts` (4,5:1 en texto, 3:1 en bordes de campo y foco); un color nuevo hay
-   que clasificarlo ahí. El tema lo fija el atributo `data-tema` de `<html>` (`hooks/usar-tema.ts`): `:root` es el claro y
+   lateral bordó con la sección actual en un rosado claro. El espacio de evaluación (spec 155) usa la misma barra en gris grafito,
+   con los tokens `--evaluacion-*` en los mismos papeles que `--lateral-*`. En oscuro, el acento pasa a un rosado claro para que
+   se lea. Los colores se prueban en `pruebas/panel/unitarias/contraste.test.ts` (4,5:1 en texto, 3:1 en bordes de campo y foco);
+   un color nuevo hay que clasificarlo ahí. El tema lo fija el atributo `data-tema` de `<html>` (`hooks/usar-tema.ts`): `:root` es el claro y
    `:root[data-tema='oscuro']`, el oscuro. */
 
 :root {
@@ -26,6 +27,13 @@
   --lateral-regla: #7a3646;
   --lateral-activo: #f2d4cc;
   --lateral-activo-texto: #3d0f1b;
+  --evaluacion: #2d3035;
+  --evaluacion-hover: #3a3e44;
+  --evaluacion-texto: #f2f3f4;
+  --evaluacion-suave: #c3c7cc;
+  --evaluacion-regla: #4a4f57;
+  --evaluacion-activo: #dde0e4;
+  --evaluacion-activo-texto: #1e2126;
   --franja: #1c0f12;
   --franja-texto: #ecdcd8;
   --franja-metodo: #f5b3c0;
@@ -118,6 +126,13 @@
   --lateral-regla: #4a2230;
   --lateral-activo: #5c2333;
   --lateral-activo-texto: #fbe9e6;
+  --evaluacion: #18191c;
+  --evaluacion-hover: #25272b;
+  --evaluacion-texto: #ecedef;
+  --evaluacion-suave: #b1b5bb;
+  --evaluacion-regla: #33363c;
+  --evaluacion-activo: #3d4148;
+  --evaluacion-activo-texto: #f3f4f6;
   --franja: #0e0807;
   --franja-texto: #ecdcd8;
   --franja-metodo: #f0a7b4;

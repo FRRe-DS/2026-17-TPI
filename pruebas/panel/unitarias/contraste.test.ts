@@ -50,6 +50,11 @@ const TEXTO: [string, string[]][] = [
   ['--lateral', ['--lateral-texto']],
   // La sección actual del menú lateral (spec 119).
   ['--lateral-activo-texto', ['--lateral-activo']],
+  // La barra grafito del espacio de evaluación (spec 155, RNF-15.155.3), con los mismos papeles que la bordó.
+  ['--evaluacion-texto', ['--evaluacion', '--evaluacion-hover']],
+  ['--evaluacion-suave', ['--evaluacion']],
+  ['--evaluacion', ['--evaluacion-texto']],
+  ['--evaluacion-activo-texto', ['--evaluacion-activo']],
   ['--franja-texto', ['--franja']],
   ['--franja-metodo', ['--franja']],
   ['--franja-ok', ['--franja']],
@@ -64,10 +69,11 @@ const COMPONENTES: [string, string[]][] = [
   ['--borde-campo', ['--campo', '--hoja']],
   ['--foco', ['--papel', '--hoja', '--campo']],
   ['--lateral-texto', ['--lateral']],
+  ['--evaluacion-texto', ['--evaluacion']],
 ];
 
 // Colores que solo dibujan líneas o rellenos sin texto encima.
-const DECORATIVOS = ['--regla', '--lateral-regla', '--franja-pista'];
+const DECORATIVOS = ['--regla', '--lateral-regla', '--evaluacion-regla', '--franja-pista'];
 
 const { claro, oscuro } = modos(CSS);
 

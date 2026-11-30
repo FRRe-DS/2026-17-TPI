@@ -23,11 +23,11 @@ afterEach(async () => {
   contexto = undefined;
 });
 
-async function abrir(ancho: number, esquema: Esquema = 'light'): Promise<{ pagina: Page; errores: string[] }> {
+async function abrir(ancho: number, esquema: Esquema = 'light', hash = '#/perfil'): Promise<{ pagina: Page; errores: string[] }> {
   contexto = await abrirContexto(chrome, { ancho, esquema, sesion: { rol: 'CLIENTE', sub: randomUUID() } });
   const pagina = await contexto.newPage();
   const errores = juntarErrores(pagina);
-  await irA(pagina, panel.origen, '#/perfil');
+  await irA(pagina, panel.origen, hash);
   return { pagina, errores };
 }
 
@@ -38,6 +38,20 @@ const inesperados = (errores: string[]) => errores.filter((error) => !error.incl
 const enfocado = (pagina: Page) =>
   pagina.evaluate(() => (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '').trim());
 const temaDeLaPagina = (pagina: Page) => pagina.evaluate(() => document.documentElement.dataset.tema);
+
+// La barra lateral: en qué espacio está, su fondo y el valor del token que debería pintarlo, los dos ya resueltos por el navegador.
+const barra = (pagina: Page) =>
+  pagina.locator('aside').evaluate((aside) => {
+    const sonda = document.createElement('div');
+    sonda.style.background = 'var(--evaluacion)';
+    document.body.append(sonda);
+    const grafito = getComputedStyle(sonda).backgroundColor;
+    sonda.remove();
+    return { espacio: aside.dataset.espacio, fondo: getComputedStyle(aside).backgroundColor, grafito };
+  });
+// Un cambio de hash no reinicia `networkidle`, así que `esperarPantalla` puede dar por cargada la pantalla anterior: se espera el
+// título nuevo (la misma trampa que anota la guía de la 119, T3).
+const esperarTitulo = (pagina: Page, titulo: string) => pagina.getByRole('heading', { level: 1, name: titulo, exact: true }).waitFor();
 
 describe('el menú del teléfono, a 360 px (RNF-15.119.1)', () => {
   it('«Menú» dice si está abierto, despliega las secciones y el selector de tema, y Escape lo cierra y devuelve el foco', async () => {
@@ -214,5 +228,75 @@ describe('el selector de tema (RNF-15.119.2)', () => {
     await pagina.getByRole('button', { name: 'Oscuro' }).click();
 
     expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+  });
+});
+
+describe('el espacio de evaluación (spec 155, T2; RNF-15.155.2, RNF-15.155.3)', () => {
+  it('«Evaluación» lleva a Detalle técnico con la barra grafito, y «Volver a la app», a Inicio con la bordó', async () => {
+    const { pagina, errores } = await abrir(1280);
+
+    expect((await barra(pagina)).espacio).toBe('app');
+    await pagina.getByRole('link', { name: 'Evaluación', exact: true }).click();
+    await esperarTitulo(pagina, 'Detalle técnico');
+    await esperarPantalla(pagina);
+
+    const enEvaluacion = await barra(pagina);
+    expect(enEvaluacion.espacio).toBe('evaluacion');
+    expect(enEvaluacion.fondo).toBe(enEvaluacion.grafito);
+    expect(await pagina.getByText('Evaluación', { exact: true }).isVisible()).toBe(true);
+
+    await pagina.getByRole('link', { name: 'Volver a la app', exact: true }).click();
+    await esperarTitulo(pagina, 'Inicio');
+    await esperarPantalla(pagina);
+
+    const enLaApp = await barra(pagina);
+    expect(enLaApp.espacio).toBe('app');
+    expect(enLaApp.fondo).not.toBe(enLaApp.grafito);
+    expect(inesperados(errores)).toEqual([]);
+  });
+
+  it('a 360 px, «Menú» despliega las herramientas, «Volver a la app» y el selector de tema, y Escape lo cierra y devuelve el foco', async () => {
+    const { pagina, errores } = await abrir(360, 'light', '#/m6-simulado');
+    const menu = pagina.getByRole('button', { name: 'Menú' });
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('false');
+    await menu.focus();
+    await pagina.keyboard.press('Enter');
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('true');
+    for (const enlace of ['Detalle técnico', 'M6 simulado', 'Demostración', 'Volver a la app']) {
+      expect(await pagina.getByRole('link', { name: enlace, exact: true }).isVisible(), enlace).toBe(true);
+    }
+    expect(await pagina.getByRole('link', { name: 'Mi perfil', exact: true }).count()).toBe(0);
+    expect(await pagina.getByRole('group', { name: 'Tema' }).isVisible()).toBe(true);
+
+    await pagina.getByRole('link', { name: 'Demostración', exact: true }).focus();
+    await pagina.keyboard.press('Escape');
+
+    expect(await menu.getAttribute('aria-expanded')).toBe('false');
+    expect(await enfocado(pagina)).toBe('Menú');
+    expect(inesperados(errores)).toEqual([]);
+  });
+
+  it('a 360 px, elegir una herramienta cierra el menú y deja el foco en el título de la pantalla nueva', async () => {
+    const { pagina } = await abrir(360, 'light', '#/detalle-tecnico');
+
+    await pagina.getByRole('button', { name: 'Menú' }).click();
+    await pagina.getByRole('link', { name: 'Demostración', exact: true }).click();
+    await esperarTitulo(pagina, 'Demostración');
+
+    expect(await pagina.getByRole('button', { name: 'Menú' }).getAttribute('aria-expanded')).toBe('false');
+    expect(await enfocado(pagina)).toBe('Demostración');
+  });
+
+  it('el selector de tema funciona dentro del espacio de evaluación, y la barra sigue en grafito en el oscuro', async () => {
+    const { pagina } = await abrir(1280, 'light', '#/demostracion');
+
+    await pagina.getByRole('button', { name: 'Oscuro' }).click();
+
+    expect(await temaDeLaPagina(pagina)).toBe('oscuro');
+    const oscura = await barra(pagina);
+    expect(oscura.espacio).toBe('evaluacion');
+    expect(oscura.fondo).toBe(oscura.grafito);
   });
 });

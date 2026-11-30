@@ -35,6 +35,11 @@ Una sola app que es a la vez la del cliente y la del evaluador: cada acción del
 - Catorce pantallas: ingresar, inicio, perfil, direcciones, preferencias, historial, calificar, calificaciones, estado de cuenta, operador, otro módulo, detalle técnico, M6 simulado y demostración.
 - El cliente entra a Inicio, primera sección de su menú: lo saluda, muestra el estado de cuenta, sus últimos viajes y los accesos a su cuenta (spec 119).
 - Inicio de sesión simulado (pendiente de M1) y viajes del M6 simulado (pendiente de M6), con la etiqueta «simulado, pendiente de M1 / M6» visible.
+- **La app y la evaluación están separadas** (spec 155). La app es lo que usaría cada rol de verdad: la cuenta del cliente, los bloqueos del operador y el perfil del conductor. La evaluación agrupa las herramientas para quien prueba o evalúa: Otro módulo, Detalle técnico, M6 simulado y Demostración.
+  - En el modo de desarrollo, la evaluación es un espacio aparte, con la barra en gris grafito, al que se entra por «Evaluación» al pie de la barra de la app y del que se sale por «Volver a la app». Muestra las herramientas que corresponden a la identidad simulada: Otro módulo solo para el SERVICIO, que no tiene app y entra directo ahí.
+  - En el modo real (Keycloak) no hay evaluación: ni el acceso ni las rutas de Otro módulo, M6 simulado y Demostración. Detalle técnico sigue abriéndose solo por su dirección (spec 083).
+  - Lo que hace cada herramienta no cambió: solo dónde vive.
+- El operador consulta un cliente por su UUID y ve solo su nombre y apellido, el estado de cuenta y los bloqueos. Bloquear y levantar piden confirmación en un diálogo, y el UUID consultado no va en la URL (spec 155).
 - Política de seguridad estricta: sin estilos en línea, sin `data:`, sin recursos de terceros (fuentes, imágenes, scripts); todo sale del propio panel.
 - CSS propio (variables globales y CSS Modules), sin Tailwind ni librerías de componentes.
 - Textos en español; con los valores máximos del contrato (nombre de 100, dirección de 255, comentario de 500) el diseño no se rompe.
@@ -55,7 +60,7 @@ Sin logos, imágenes ni testimonios: no se inventan. Los datos que se muestran s
 1. Lo que hace M2 se ve tal cual: códigos, errores `problem+json` y respuestas, sin maquillarlos.
 2. Lo simulado se dice siempre; nunca se presenta como real.
 3. Cada acción tiene su estado visible: espera, éxito, error y cómo seguir.
-4. Las mismas pantallas sirven al cliente y a quien evalúa; lo técnico está a un clic, no en el medio.
+4. Las mismas pantallas sirven al cliente y a quien evalúa; lo técnico está a un clic, no en el medio. Las herramientas de evaluación viven en su propio espacio, en grafito, para que nunca se confundan con la app.
 
 ## Accessibility & Inclusion
 

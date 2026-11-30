@@ -314,7 +314,10 @@ describe('operador: confirmación y cancelación', () => {
     await campo(pagina, 'Motivo').fill('Revisión de pagos');
     await demorarPedidos(pagina, 1000, 'POST');
     await boton(pagina, 'Bloquear cliente').click();
-    expect(await pagina.getByRole('button', { name: 'Bloqueando…' }).isDisabled()).toBe(true);
+    // Spec 155: se confirma en el diálogo, y es ahí donde el botón espera.
+    const confirmacion = pagina.getByRole('dialog', { name: 'Confirmar el bloqueo' });
+    await confirmacion.getByRole('button', { name: 'Bloquear', exact: true }).click();
+    expect(await confirmacion.getByRole('button', { name: 'Bloqueando…' }).isDisabled()).toBe(true);
     await esperarAviso(pagina, 'Bloqueo registrado.');
     await esperarPantalla(pagina);
 

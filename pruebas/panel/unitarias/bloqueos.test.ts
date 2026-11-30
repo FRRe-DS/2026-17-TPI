@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { cargarContrato } from '../../../src/contrato/cargar.js';
-import { ErrorDeApi } from '../../../panel/cliente/src/api/errores.js';
+import { ErrorDeApi, m2NoResponde } from '../../../panel/cliente/src/api/errores.js';
 import {
+  AVISO_CLAVE_REUTILIZADA,
   BLOQUEO_NUEVO,
   cuerpoDeBloqueo,
   cuerpoDeLevantamiento,
+  falloDeBloqueo,
   LARGO_MAXIMO_MOTIVO,
   mensajeDeBloqueo,
+  nombreDelCliente,
+  nombreParaConfirmar,
+  resumenDeBloqueo,
+  trasFalloDeLevantamiento,
   validarBloqueo,
   validarBusqueda,
   validarLevantamiento,
@@ -100,7 +106,7 @@ describe('mensajeDeBloqueo: un texto por cada rechazo conocido', () => {
     [error(409, '/errores/bloqueo-no-vigente'), 'Ese bloqueo ya venció por su fecha: no hace falta levantarlo.'],
     [error(422, '/errores/bloqueo-vencido'), 'El fin del bloqueo tiene que ser posterior a ahora.'],
     [error(422, '/errores/bloqueo-hasta-fuera-de-rango'), 'El fin del bloqueo tiene que ser anterior al año 10000.'],
-    [error(422, '/errores/idempotencia-reutilizada'), 'Este bloqueo ya se registró con otros datos. Cerrá el formulario y abrilo de nuevo para registrar otro.'],
+    [error(422, '/errores/idempotencia-reutilizada'), 'Ya había un bloqueo registrado con esta clave: revisá el historial antes de registrar otro.'],
     [error(404), 'No se encontró el cliente o el bloqueo.'],
   ])('%#', (e, texto) => {
     expect(mensajeDeBloqueo(e)).toBe(texto);
@@ -110,5 +116,103 @@ describe('mensajeDeBloqueo: un texto por cada rechazo conocido', () => {
     for (const e of [error(409), error(409, '/errores/otro'), error(422, '/errores/otro'), error(400), error(403), error(500)]) {
       expect(mensajeDeBloqueo(e)).toBeUndefined();
     }
+  });
+});
+
+// La confirmación del bloqueo y el destino de cada falla (spec 155, T3).
+
+const fallo = (estado: number, type = 'about:blank') => new ErrorDeApi({ sinRespuesta: false, estado, type, title: 'T' });
+// Sin conexión, el panel arma el mismo error que su `504` (`m2NoResponde`, api/errores.ts).
+const sinConexion = () => m2NoResponde();
+
+describe('nombreParaConfirmar: a quién se bloquea (RF-2.6.155.3, RF-2.6.155.10)', () => {
+  it('con perfil, nombre y apellido separados por un espacio, sin los espacios de los extremos', () => {
+    expect(nombreParaConfirmar({ nombre: ' Ana ', apellido: 'Pérez  ' }, ID)).toBe('Ana Pérez');
+  });
+
+  it('sin perfil (no se pudo obtener), el UUID del cliente', () => {
+    expect(nombreParaConfirmar(undefined, ID)).toBe(ID);
+  });
+
+  it('con 100 + 100 caracteres, completos, sin recortar', () => {
+    const nombre = 'N'.repeat(100);
+    const apellido = 'A'.repeat(100);
+
+    expect(nombreParaConfirmar({ nombre, apellido }, ID)).toBe(`${nombre} ${apellido}`);
+    expect(nombreParaConfirmar({ nombre, apellido }, ID)).toHaveLength(201);
+  });
+});
+
+describe('nombreDelCliente: lo único del perfil que ve el operador (RF-2.6.155.1, RNF-19.155.1)', () => {
+  it('del perfil entero se queda con el nombre y el apellido, sin teléfono ni fecha de nacimiento', () => {
+    const perfil = { clienteId: ID, nombre: 'Ana', apellido: 'Gómez', telefono: '+5493624000000', fechaNacimiento: '1990-05-14' };
+
+    expect(nombreDelCliente(perfil)).toStrictEqual({ nombre: 'Ana', apellido: 'Gómez' });
+  });
+});
+
+describe('resumenDeBloqueo: el motivo y hasta cuándo (RF-2.6.155.3)', () => {
+  it('con fin, el motivo sin espacios de los extremos y la fecha como la escribió el operador', () => {
+    expect(resumenDeBloqueo({ motivo: '  Revisión de pagos ', hasta: '2026-12-31T23:59' })).toEqual({
+      motivo: 'Revisión de pagos',
+      vigencia: 'Hasta el 2026-12-31 23:59',
+    });
+  });
+
+  it('sin fin, «Hasta que se levante»', () => {
+    expect(resumenDeBloqueo({ motivo: 'Fraude', hasta: '  ' })).toEqual({ motivo: 'Fraude', vigencia: 'Hasta que se levante' });
+  });
+
+  it('un motivo de 500 caracteres va completo', () => {
+    expect(resumenDeBloqueo({ motivo: 'm'.repeat(500), hasta: '' }).motivo).toHaveLength(500);
+  });
+});
+
+describe('falloDeBloqueo: si M2 pudo haber guardado el bloqueo (RF-2.6.155.8, RF-2.6.155.9)', () => {
+  it.each([400, 401, 403, 404, 422])('un %i es corregible: M2 no guardó nada', (estado) => {
+    expect(falloDeBloqueo(fallo(estado))).toBe('corregible');
+  });
+
+  it('el 422 de clave reutilizada también es un 4xx corregible (el controlador lo mira antes)', () => {
+    expect(falloDeBloqueo(fallo(422, '/errores/idempotencia-reutilizada'))).toBe('corregible');
+  });
+
+  it.each([500, 503])('un %i es incierto: la base pudo confirmar antes de la falla', (estado) => {
+    expect(falloDeBloqueo(fallo(estado))).toBe('incierto');
+  });
+
+  it('el 504 del panel y la falta de conexión son inciertos', () => {
+    expect(falloDeBloqueo(m2NoResponde('req-1'))).toBe('incierto');
+    expect(falloDeBloqueo(sinConexion())).toBe('incierto');
+  });
+
+  it('un 201 que no se pudo leer es incierto: M2 respondió bien, pero el panel no sabe qué', () => {
+    expect(falloDeBloqueo(fallo(201))).toBe('incierto');
+  });
+});
+
+describe('trasFalloDeLevantamiento: qué ofrece el diálogo de levantar después de un error (RF-2.6.155.7)', () => {
+  it('un 400 deja corregir el motivo', () => {
+    expect(trasFalloDeLevantamiento(fallo(400))).toBe('corregir');
+  });
+
+  it.each([
+    [fallo(404)],
+    [fallo(409, '/errores/bloqueo-ya-levantado')],
+    [fallo(409, '/errores/bloqueo-no-vigente')],
+  ])('un 404 o un 409 deja solo «Cancelar»: volver a mandar no sirve (%#)', (e) => {
+    expect(trasFalloDeLevantamiento(e)).toBe('cancelar');
+  });
+
+  it('un 503 y la falta de respuesta ofrecen «Reintentar»', () => {
+    expect(trasFalloDeLevantamiento(fallo(503))).toBe('reintentar');
+    expect(trasFalloDeLevantamiento(sinConexion())).toBe('reintentar');
+  });
+});
+
+describe('el aviso del 422 de clave reutilizada (RF-2.6.155.12)', () => {
+  it('es el texto literal de la spec, y es el que da mensajeDeBloqueo', () => {
+    expect(AVISO_CLAVE_REUTILIZADA).toBe('Ya había un bloqueo registrado con esta clave: revisá el historial antes de registrar otro.');
+    expect(mensajeDeBloqueo(fallo(422, '/errores/idempotencia-reutilizada'))).toBe(AVISO_CLAVE_REUTILIZADA);
   });
 });

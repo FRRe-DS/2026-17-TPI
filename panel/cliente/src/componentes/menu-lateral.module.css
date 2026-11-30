@@ -4,6 +4,27 @@
   color: var(--lateral-texto);
 }
 
+/* El espacio de evaluación (spec 155, RNF-15.155.2): la misma barra en gris grafito. Redefine los `--lateral-*` con los
+   `--evaluacion-*`, que tienen los mismos papeles y su contraste probado en `contraste.test.ts`; el resto de las reglas no cambia. */
+.evaluacion {
+  --lateral: var(--evaluacion);
+  --lateral-hover: var(--evaluacion-hover);
+  --lateral-texto: var(--evaluacion-texto);
+  --lateral-suave: var(--evaluacion-suave);
+  --lateral-regla: var(--evaluacion-regla);
+  --lateral-activo: var(--evaluacion-activo);
+  --lateral-activo-texto: var(--evaluacion-activo-texto);
+}
+
+/* La etiqueta del espacio, debajo de la marca en la notebook y entre la marca y «Menú» en el teléfono. */
+.espacio {
+  color: var(--lateral-suave);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .barra {
   display: flex;
   align-items: center;
@@ -134,7 +155,8 @@
   gap: 2px;
 }
 
-.elemento {
+.elemento,
+.cambio {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -163,14 +185,22 @@
   stroke-linejoin: round;
 }
 
-.elemento:active {
+/* «Evaluación» o «Volver a la app», al pie sobre el selector de tema: un elemento más, con borde para que se lea como un cambio de
+   espacio y no como una sección. */
+.cambio {
+  border: 1px solid var(--lateral-regla);
+}
+
+.elemento:active,
+.cambio:active {
   transform: scale(0.98);
   transition-duration: 100ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .alternar:hover,
-  .elemento:hover {
+  .elemento:hover,
+  .cambio:hover {
     background: var(--lateral-hover);
   }
 }
@@ -205,6 +235,10 @@
 
   .alternar {
     display: none;
+  }
+
+  .espacio {
+    margin-top: var(--e-2);
   }
 
   /* En la notebook el pie queda abajo de todo, aunque el menú sea corto. */
