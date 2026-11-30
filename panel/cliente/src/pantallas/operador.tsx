@@ -166,20 +166,22 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
       </EstadoPantalla>
 
       {!sinCliente && (cuenta.estado.fase !== 'error' || cuentaCargada) && (
-        <NuevoBloqueo
-          api={api}
-          clienteId={clienteId}
-          perfil={perfil.estado.fase === 'listo' ? perfil.estado.datos : undefined}
-          cargandoPerfil={perfil.estado.fase === 'cargando'}
-          alCrear={() => {
-            setPagina(0);
-            recargar();
-          }}
-        />
+        <>
+          <NuevoBloqueo
+            api={api}
+            clienteId={clienteId}
+            perfil={perfil.estado.fase === 'listo' ? perfil.estado.datos : undefined}
+            cargandoPerfil={perfil.estado.fase === 'cargando'}
+            alCrear={() => {
+              setPagina(0);
+              recargar();
+            }}
+          />
+          <Aviso estado={levantar.estado.fase === 'hecha' ? levantar.estado : SIN_AVISO} />
+        </>
       )}
       {cuenta.estado.fase !== 'error' && (
         <>
-          <Aviso estado={levantar.estado.fase === 'hecha' ? levantar.estado : SIN_AVISO} />
           <h2 ref={tituloDelHistorial} tabIndex={-1} className={estilos.subtitulo}>
             Historial de bloqueos
           </h2>
@@ -335,6 +337,11 @@ function NuevoBloqueo({
   const { error } = estado;
   const mensajeDelError = estado.fase === 'incierto' ? AVISO_ALTA_INCIERTA : error === undefined ? undefined : mensajeDeBloqueo(error);
   const resumen = resumenDeBloqueo(estado.campos);
+  const confirmarBloqueo = () => {
+    if (cargandoPerfil) return;
+    if (estado.fase === 'incierto') alta.reintentar();
+    else alta.confirmar();
+  };
 
   return (
     <>
@@ -387,11 +394,7 @@ function NuevoBloqueo({
         mensajeDelError={mensajeDelError}
         trasElError={trasElErrorDelAlta(estado)}
         confirmarDeshabilitado={cargandoPerfil}
-        alConfirmar={() => {
-          if (cargandoPerfil) return;
-          if (estado.fase === 'incierto') alta.reintentar();
-          else alta.confirmar();
-        }}
+        alConfirmar={confirmarBloqueo}
         alCancelar={alta.cancelar}
       >
         <dl className={estilos.resumen}>

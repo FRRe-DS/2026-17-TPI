@@ -387,6 +387,15 @@ describe('DialogoConfirmar con las props de la spec 155 (T6; RF-2.6.155.6, RF-2.
     // El campo no es parte de la descripción del diálogo: el lector lo lee por su etiqueta.
     expect(html).toMatch(/id="[^"]+-mensaje"[^>]*>Se borra «Casa».<\/div>/);
   });
+
+  it('confirmarDeshabilitado (#171): deshabilita la confirmación sin marcar espera y respeta el resto de estados', async () => {
+    const htmlInactiva = await dialogo({ estado: estados.inactiva, confirmarDeshabilitado: true });
+    expect(htmlInactiva).toMatch(/<button[^>]*disabled[^>]*>.*?Eliminar<\/button>/);
+    expect(htmlInactiva).not.toContain('aria-busy');
+
+    const htmlFallida = await dialogo({ estado: estados.fallida, confirmarDeshabilitado: true });
+    expect(htmlFallida).toMatch(/<button[^>]*disabled[^>]*>.*?Reintentar<\/button>/);
+  });
 });
 
 describe('Campo deshabilitado, Formulario con refDelTitulo y BotonAccion con ref (spec 155, T6)', () => {

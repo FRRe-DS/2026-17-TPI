@@ -260,15 +260,16 @@ describe('bloquear con diálogo (spec 155, T6)', () => {
     await pagina.keyboard.press('Escape');
     await dialogo.waitFor({ state: 'hidden' });
 
-    // Falla la recarga de `estado-cuenta` al levantar otro bloqueo: `NuevoBloqueo` no debe desmontarse.
+    // Falla la recarga de `estado-cuenta` al levantar otro bloqueo: `NuevoBloqueo` y el aviso de levantamiento no deben desmontarse.
     const CUENTA = (url: URL) => /^\/api\/v1\/clientes\/[^/]+\/estado-cuenta$/.test(url.pathname);
     await pagina.route(CUENTA, (ruta) =>
-      ruta.fulfill({
-        status: 503,
-        contentType: 'application/problem+json',
-        body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'Caída temporal.' }),
-      }),
-    );
+      ruta.request().method() === 'GET'
+        ? ruta.fulfill({
+          status: 503,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'Caída temporal.' }),
+        })
+        : ruta.fallback());
     const dialogoLevantar = await abrirLevantar(pagina);
     await motivoDelLevantamiento(dialogoLevantar).fill('Pagado');
     await boton(dialogoLevantar, 'Levantar').click();
@@ -359,24 +360,27 @@ describe('identidad del cliente y URL (spec 155, T8)', () => {
     expect(errores).toEqual([]);
   });
 
-  it('si obtenerCliente falla, la identidad muestra el UUID con «Reintentar», el diálogo nombra al cliente por su UUID y el bloqueo se registra igual (RF-2.6.155.2)', async () => {
-    const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Rocío', apellido: 'Reintentada' });
+  async function consultarConPerfil(clienteId: string, alPedirPerfil: (ruta: Route) => Promise<void> | void) {
     contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'light', sesion: { rol: 'OPERADOR', sub: 'operador-1' } });
     const pagina = await contexto.newPage();
     const errores = juntarErrores(pagina);
-    // Solo el perfil (`GET /api/v1/clientes/{id}`): el estado de cuenta y los bloqueos responden de verdad.
     const PERFIL = (url: URL) => /^\/api\/v1\/clientes\/[^/]+$/.test(url.pathname);
-    await pagina.route(PERFIL, (ruta) =>
-      ruta.request().method() === 'GET'
-        ? ruta.fulfill({
-          status: 503,
-          contentType: 'application/problem+json',
-          body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'La base no responde.' }),
-        })
-        : ruta.fallback());
+    await pagina.route(PERFIL, (ruta) => (ruta.request().method() === 'GET' ? alPedirPerfil(ruta) : ruta.fallback()));
     await irA(pagina, panel.origen, '#/operador');
     await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(clienteId);
     await boton(pagina, 'Buscar').click();
+    return { pagina, errores, quitarRutaPerfil: () => pagina.unroute(PERFIL) };
+  }
+
+  it('si obtenerCliente falla, la identidad muestra el UUID con «Reintentar», el diálogo nombra al cliente por su UUID y el bloqueo se registra igual (RF-2.6.155.2)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Rocío', apellido: 'Reintentada' });
+    const { pagina, errores, quitarRutaPerfil } = await consultarConPerfil(clienteId, (ruta) =>
+      ruta.fulfill({
+        status: 503,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'La base no responde.' }),
+      }),
+    );
     await esperarPantalla(pagina);
 
     const identidad = pagina.getByRole('region', { name: 'Cliente consultado' });
@@ -391,7 +395,7 @@ describe('identidad del cliente y URL (spec 155, T8)', () => {
     await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
 
     // «Reintentar» vuelve a pedir el perfil, que ahora responde.
-    await pagina.unroute(PERFIL);
+    await quitarRutaPerfil();
     await boton(identidad, 'Reintentar').click();
     await identidad.getByText('Rocío Reintentada', { exact: true }).waitFor();
     // Chrome anota en la consola el `503` fabricado («Failed to load resource»): es el único error aceptado.
@@ -400,24 +404,14 @@ describe('identidad del cliente y URL (spec 155, T8)', () => {
 
   it('mientras obtenerCliente carga, el diálogo no muestra el UUID ni permite confirmar hasta que responda (#171)', async () => {
     const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Lenta', apellido: 'Demorada' });
-    contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'light', sesion: { rol: 'OPERADOR', sub: 'operador-1' } });
-    const pagina = await contexto.newPage();
-    const errores = juntarErrores(pagina);
-
     let liberarPerfil!: () => void;
     const esperaPerfil = new Promise<void>((resolver) => {
       liberarPerfil = resolver;
     });
-    const PERFIL = (url: URL) => /^\/api\/v1\/clientes\/[^/]+$/.test(url.pathname);
-    await pagina.route(PERFIL, async (ruta) => {
-      if (ruta.request().method() !== 'GET') return ruta.fallback();
+    const { pagina, errores } = await consultarConPerfil(clienteId, async (ruta) => {
       await esperaPerfil;
       await ruta.continue();
     });
-
-    await irA(pagina, panel.origen, '#/operador');
-    await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(clienteId);
-    await boton(pagina, 'Buscar').click();
     await boton(pagina, 'Bloquear cliente').waitFor();
 
     const dialogo = await abrirBloqueo(pagina);

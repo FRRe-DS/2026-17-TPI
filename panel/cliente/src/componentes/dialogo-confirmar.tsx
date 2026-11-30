@@ -30,6 +30,10 @@ type Props = {
   children: ReactNode;
 };
 
+function etiquetaConfirmar(fallida: boolean, trasElError: TrasElError, confirmar: string): string {
+  return fallida && trasElError === 'reintentar' ? 'Reintentar' : confirmar;
+}
+
 // La confirmación de lo que no se deshace (RF-2.2.7), en un `<dialog>` modal: el foco queda adentro y empieza en «Cancelar», que
 // cierra sin llamar a M2. Mientras espera no se confirma dos veces ni se cierra; si falla, muestra el error y la acción pasa a
 // «Reintentar» (RNF-15.2, RNF-15.4).
@@ -91,7 +95,7 @@ export function DialogoConfirmar({ abierto, titulo, confirmar, estado, alConfirm
         </button>
         {!sinConfirmar && (
           <BotonAccion esperando={modelo.confirmarDeshabilitado} textoEsperando={textoEsperando} deshabilitado={confirmarDeshabilitado} variante="peligro" onClick={alConfirmar}>
-            {fallida && trasElError === 'reintentar' ? 'Reintentar' : confirmar}
+            {etiquetaConfirmar(fallida, trasElError, confirmar)}
           </BotonAccion>
         )}
       </div>
