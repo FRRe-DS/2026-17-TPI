@@ -70,7 +70,7 @@ Notas:
   - Hecho cuando: `docs/guia-de-uso.md` tiene las diez secciones de la Documentación del plan, con enlaces a `docs/capturas/` que existen; dice que en Azure la contraseña se pide al grupo y no contiene la contraseña de Azure ni ningún token.
     - La sección «El panel» del `README.md` enlaza la guía de uso, la guía de implementación y las capturas, nombra `front:entrega` y `panel:capturas`, y ya no dice que #119 y #120 siguen por separado.
     - La guía de la spec tiene el borrador de la Visión general: las 15 pantallas con su spec, el camino de un pedido del navegador a M6 y los enlaces a las guías de 071, 083, 119 y 155. La validación la termina.
-- [ ] **T10. Documentos de diseño y registro de puertas.** RNF-20.120.3, RNF-07.120.7, RNF-07.120.8
+- [x] **T10. Documentos de diseño y registro de puertas.** RNF-20.120.3, RNF-07.120.7, RNF-07.120.8
   - Hecho cuando: `panel/DESIGN.md` y `panel/.impeccable/design.json` están regenerados con `/impeccable document` y revisados contra el código.
     - `panel/PRODUCT.md` describe el espacio de evaluación y la identidad del operador.
     - `panel/.impeccable/surfaces/` tiene `cliente-app-real.md`, `operador.md` y `evaluacion.md`, y ya no tiene `cliente-src-app-tsx.md`.

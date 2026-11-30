@@ -274,3 +274,46 @@
   - Tampoco enlaza `docs/guias/173-keycloak-compartido.md`, que todavía no está en `main` (PR #174). Para el Keycloak compartido nombra `npm run front:entrega:compartido` y la condición del puerto 8083.
   - Cada texto de la interfaz que cita la guía (botones, títulos y avisos de las fallas) se buscó en `panel/cliente/src/` antes de escribirlo. En la Visión general, el camino del pedido sale de `panel/servidor/auth/`, `proxy.ts` y del contrato (`/api/v1/clientes/{clienteId}/viajes`).
 - **Verificación.** Los enlaces relativos de la guía de uso, del README y de la Visión general apuntan a archivos que existen. Ninguno de los tres archivos tiene un token ni una contraseña. `node scripts/spec-check.mjs` en verde.
+
+### T10 — Documentos de diseño y registro de puertas · commit `120/T10`
+- **Qué se hizo.**
+  - Se corrió `/impeccable document` sobre `panel/` en modo de refresco: `DESIGN.md` ya describía bordó y marfil y el espacio de evaluación de la 155. Se revisó contra el código con un script que compara cada color del frontmatter con `cliente/src/estilos/variables.css` y cada valor oscuro de la prosa con el bloque `[data-tema='oscuro']`: los 39 colores, en los dos modos, coinciden. También coinciden los espacios, los radios y las sombras.
+  - Ese repaso encontró dos diferencias, y se corrigieron en `DESIGN.md`:
+    - los botones tienen 18 px a los costados y no 16 (`boton-accion.module.css`);
+    - la sección actual del menú es la pastilla rosada (`lateral-activo`), no la «pestaña blanca» de antes de la 119.
+  - El frontmatter suma `boton-peligro`, `boton-peligro-hover` y `campo-texto`, que existen en el código y que el sidecar dibuja.
+  - `panel/.impeccable/design.json` se regeneró desde `DESIGN.md` (esquema 2). Trae:
+    - los 39 colores con su rampa OKLCH;
+    - las sombras, el movimiento y los cortes de 600 y 960 px;
+    - diez componentes con su HTML y su CSS sobre las variables del panel;
+    - la narrativa copiada sin cambios: estrella polar, reglas y lo que se hace y lo que no.
+    Antes describía «Verde ciudad».
+  - `panel/PRODUCT.md` describe los dos modos (el de desarrollo, con el espacio de evaluación en grafito, y el real, en local y en Azure), las quince pantallas y la identidad del operador: la misma app y la misma identidad bordó y marfil que el cliente. Ya no dice «nunca en la nube».
+  - En `panel/.impeccable/surfaces/`, los briefs `cliente-app-real.md`, `operador.md` y `evaluacion.md` reemplazan a `cliente-src-app-tsx.md`, con el formato de ese brief (`Scope`, `Direction contract`, `Unresolved`). `impeccable surface-brief list` lee los tres, y todos sus destinos existen.
+- **Por qué así.**
+  - Refrescar y no reescribir, porque el lenguaje de `DESIGN.md` (estrella polar, reglas) ya estaba acordado en la 119 y en la 155, y la spec pide que describa lo implementado.
+  - `/impeccable doctor` solo avisa que falta `buildPath`, una elección que aplica a portadas con generación de imágenes. Este proyecto no las tiene, así que no se registra.
+  - Los dos hallazgos «issue a abrir» de T6 quedan en `Unresolved` de su brief.
+- **Registro de puertas** (RNF-07.120.7). Las de esta tarea corrieron el 2026-11-30 sobre `92db54b` más los cambios de T10, que no tocan código. Las demás son las últimas corridas de cada tarea. `120/V` las vuelve a correr sobre el commit final y actualiza esta tabla.
+
+  | Puerta | Comando | Aprobados / fallidos | Fecha | Commit |
+  |---|---|---|---|---|
+  | Build | `npm run build` | Compila, 0 errores | 2026-11-30 | `92db54b` + T10 |
+  | Lint | `npm run lint` | 0 errores, 0 avisos | 2026-11-30 | `92db54b` + T10 |
+  | Unitarias e integración | `npm test` | 190 archivos y 6360 pruebas aprobadas, 0 fallidas (153 s) | 2026-11-30 | `92db54b` + T10 |
+  | Navegador | `npm run panel:navegador` | 12 archivos y 322 pruebas aprobadas, 0 fallidas (161 s) | 2026-11-30 | `68334ab` + T6 (`9d174ec`) |
+  | Modo real | `npm run front:entrega` | 1 archivo y 1 prueba aprobada, dos corridas seguidas | 2026-11-30 | `77b1dfe` + T3 (`68334ab`) |
+  | Capturas | `npm run panel:capturas` | 2 archivos y 2 pruebas aprobadas; 120 capturas, 0 con hallazgos de medición | 2026-11-30 | `68334ab` + T6 (`9d174ec`) |
+  | Keycloak con M2 | `npm run front:keycloak` | 4 archivos y 7 pruebas aprobadas, 0 fallidas (167 s) | 2026-11-30 | `68334ab` + T6 (`9d174ec`) |
+  | Imágenes con humo | `docker compose … up -d --build --wait` y `node scripts/panel-humo.mjs` | 6 de 6 comprobaciones aprobadas | 2026-11-30 | `bd2fec5` |
+  | Contrato | `npx --yes @redocly/cli@2.62.1 lint contrato/openapi.yml` y `npm run contrato:test` | Contrato válido (3 avisos). 3613 casos aprobados, 0 fallidos, 28 salteados; 20 de 20 operaciones | 2026-11-30 | `92db54b` + T10 |
+  | Specs | `node scripts/spec-check.mjs --rama impl/120-entrega-frontend --base origin/main` | OK, 17 specs (avisos de tamaño de 081, 083 y 125, viejos) | 2026-11-30 | `92db54b` + T10 |
+
+  Verificaciones externas, aparte:
+  - Keycloak compartido (T7, RNF-07.120.5): aprobada.
+  - Imágenes del commit (T8, RNF-04.120.1): aprobada.
+  - Azure (T8, RNF-07.120.6):
+    - ítem 2, solo HTTPS: aprobado;
+    - ítem 5, nada expuesto: aprobado en lo que se ve sin sesión;
+    - ítem 1, la etiqueta `sha-` de la revisión activa: «no ejecutada», hasta que quien despliega la lea;
+    - ítems 3 y 4: «no ejecutada», porque piden la contraseña privada de `cliente1` y se verifican a mano.

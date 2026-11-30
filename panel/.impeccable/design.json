@@ -1,221 +1,692 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-28T03:21:47+00:00",
+  "generatedAt": "2026-11-30T22:44:11+00:00",
   "title": "Design System: M2 · Clientes",
   "extensions": {
     "colorMeta": {
       "papel": {
         "role": "neutral",
-        "displayName": "Papel verdoso",
-        "canonical": "#f3f6f4",
+        "displayName": "Papel marfil",
+        "canonical": "#f7f2ea",
         "tonalRamp": [
-          "oklch(15% 0.006 157.2)",
-          "oklch(25% 0.007 157.2)",
-          "oklch(35% 0.008 157.2)",
-          "oklch(45% 0.008 157.2)",
-          "oklch(60% 0.008 157.2)",
-          "oklch(75% 0.007 157.2)",
-          "oklch(87% 0.006 157.2)",
-          "oklch(95% 0.006 157.2)"
+          "oklch(15% 0.003 79.8)",
+          "oklch(25% 0.007 79.8)",
+          "oklch(35% 0.01 79.8)",
+          "oklch(45% 0.012 79.8)",
+          "oklch(60% 0.012 79.8)",
+          "oklch(75% 0.01 79.8)",
+          "oklch(87% 0.005 79.8)",
+          "oklch(95% 0.002 79.8)"
         ]
       },
       "hoja": {
         "role": "neutral",
-        "displayName": "Hoja",
-        "canonical": "#ffffff",
+        "displayName": "Hoja casi blanca",
+        "canonical": "#fffdf9",
         "tonalRamp": [
-          "oklch(15% 0.004 89.9)",
-          "oklch(25% 0.004 89.9)",
-          "oklch(35% 0.004 89.9)",
-          "oklch(45% 0.004 89.9)",
-          "oklch(60% 0.004 89.9)",
-          "oklch(75% 0.004 89.9)",
-          "oklch(87% 0.004 89.9)",
-          "oklch(95% 0.004 89.9)"
+          "oklch(15% 0.002 84.6)",
+          "oklch(25% 0.003 84.6)",
+          "oklch(35% 0.005 84.6)",
+          "oklch(45% 0.006 84.6)",
+          "oklch(60% 0.006 84.6)",
+          "oklch(75% 0.005 84.6)",
+          "oklch(87% 0.002 84.6)",
+          "oklch(95% 0.001 84.6)"
+        ]
+      },
+      "campo": {
+        "role": "neutral",
+        "displayName": "Campo",
+        "canonical": "#fffdf9",
+        "tonalRamp": [
+          "oklch(15% 0.002 84.6)",
+          "oklch(25% 0.003 84.6)",
+          "oklch(35% 0.005 84.6)",
+          "oklch(45% 0.006 84.6)",
+          "oklch(60% 0.006 84.6)",
+          "oklch(75% 0.005 84.6)",
+          "oklch(87% 0.002 84.6)",
+          "oklch(95% 0.001 84.6)"
         ]
       },
       "tinta": {
         "role": "neutral",
-        "displayName": "Tinta",
-        "canonical": "#0f1f1a",
+        "displayName": "Tinta bordó oscura",
+        "canonical": "#2a1418",
         "tonalRamp": [
-          "oklch(15% 0.013 172.1)",
-          "oklch(25% 0.017 172.1)",
-          "oklch(35% 0.020 172.1)",
-          "oklch(45% 0.023 172.1)",
-          "oklch(60% 0.024 172.1)",
-          "oklch(75% 0.019 172.1)",
-          "oklch(87% 0.014 172.1)",
-          "oklch(95% 0.011 172.1)"
+          "oklch(15% 0.01 8.7)",
+          "oklch(25% 0.021 8.7)",
+          "oklch(35% 0.031 8.7)",
+          "oklch(45% 0.036 8.7)",
+          "oklch(60% 0.036 8.7)",
+          "oklch(75% 0.03 8.7)",
+          "oklch(87% 0.016 8.7)",
+          "oklch(95% 0.006 8.7)"
+        ]
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#5e4a4d",
+        "tonalRamp": [
+          "oklch(15% 0.008 8.2)",
+          "oklch(25% 0.016 8.2)",
+          "oklch(35% 0.024 8.2)",
+          "oklch(45% 0.027 8.2)",
+          "oklch(60% 0.027 8.2)",
+          "oklch(75% 0.023 8.2)",
+          "oklch(87% 0.012 8.2)",
+          "oklch(95% 0.005 8.2)"
         ]
       },
       "acento": {
         "role": "primary",
-        "displayName": "Verde ciudad",
-        "canonical": "#0f766e",
+        "displayName": "Bordó",
+        "canonical": "#7a1f35",
         "tonalRamp": [
-          "oklch(15% 0.047 186.4)",
-          "oklch(25% 0.060 186.4)",
-          "oklch(35% 0.073 186.4)",
-          "oklch(45% 0.082 186.4)",
-          "oklch(60% 0.086 186.4)",
-          "oklch(75% 0.069 186.4)",
-          "oklch(87% 0.052 186.4)",
-          "oklch(95% 0.039 186.4)"
+          "oklch(15% 0.036 11.0)",
+          "oklch(25% 0.071 11.0)",
+          "oklch(35% 0.107 11.0)",
+          "oklch(45% 0.125 11.0)",
+          "oklch(60% 0.125 11.0)",
+          "oklch(75% 0.104 11.0)",
+          "oklch(87% 0.054 11.0)",
+          "oklch(95% 0.021 11.0)"
         ]
       },
-      "lateral": {
+      "acento-tenue": {
+        "role": "primary",
+        "displayName": "Bordó tenue",
+        "canonical": "#f6e5e4",
+        "tonalRamp": [
+          "oklch(15% 0.005 21.6)",
+          "oklch(25% 0.011 21.6)",
+          "oklch(35% 0.016 21.6)",
+          "oklch(45% 0.019 21.6)",
+          "oklch(60% 0.019 21.6)",
+          "oklch(75% 0.016 21.6)",
+          "oklch(87% 0.008 21.6)",
+          "oklch(95% 0.003 21.6)"
+        ]
+      },
+      "sobre-acento": {
         "role": "neutral",
-        "displayName": "Menú lateral",
-        "canonical": "#eaf1ee",
+        "displayName": "Sobre el acento",
+        "canonical": "#ffffff",
         "tonalRamp": [
-          "oklch(15% 0.009 168.7)",
-          "oklch(25% 0.010 168.7)",
-          "oklch(35% 0.011 168.7)",
-          "oklch(45% 0.012 168.7)",
-          "oklch(60% 0.012 168.7)",
-          "oklch(75% 0.011 168.7)",
-          "oklch(87% 0.009 168.7)",
-          "oklch(95% 0.008 168.7)"
-        ]
-      },
-      "franja": {
-        "role": "neutral",
-        "displayName": "Franja técnica",
-        "canonical": "#0c1a17",
-        "tonalRamp": [
-          "oklch(15% 0.011 179.0)",
-          "oklch(25% 0.014 179.0)",
-          "oklch(35% 0.017 179.0)",
-          "oklch(45% 0.020 179.0)",
-          "oklch(60% 0.021 179.0)",
-          "oklch(75% 0.016 179.0)",
-          "oklch(87% 0.012 179.0)",
-          "oklch(95% 0.009 179.0)"
-        ]
-      },
-      "ok": {
-        "role": "semantic",
-        "displayName": "Bien",
-        "canonical": "#15803d",
-        "tonalRamp": [
-          "oklch(15% 0.075 150.1)",
-          "oklch(25% 0.096 150.1)",
-          "oklch(35% 0.117 150.1)",
-          "oklch(45% 0.130 150.1)",
-          "oklch(60% 0.137 150.1)",
-          "oklch(75% 0.110 150.1)",
-          "oklch(87% 0.082 150.1)",
-          "oklch(95% 0.062 150.1)"
-        ]
-      },
-      "mal": {
-        "role": "semantic",
-        "displayName": "Mal",
-        "canonical": "#b42318",
-        "tonalRamp": [
-          "oklch(15% 0.100 29.5)",
-          "oklch(25% 0.127 29.5)",
-          "oklch(35% 0.155 29.5)",
-          "oklch(45% 0.173 29.5)",
-          "oklch(60% 0.182 29.5)",
-          "oklch(75% 0.146 29.5)",
-          "oklch(87% 0.109 29.5)",
-          "oklch(95% 0.082 29.5)"
-        ]
-      },
-      "aviso": {
-        "role": "semantic",
-        "displayName": "Aviso",
-        "canonical": "#92400e",
-        "tonalRamp": [
-          "oklch(15% 0.069 46.2)",
-          "oklch(25% 0.087 46.2)",
-          "oklch(35% 0.106 46.2)",
-          "oklch(45% 0.118 46.2)",
-          "oklch(60% 0.125 46.2)",
-          "oklch(75% 0.100 46.2)",
-          "oklch(87% 0.075 46.2)",
-          "oklch(95% 0.056 46.2)"
+          "oklch(15% 0.0 89.9)",
+          "oklch(25% 0.0 89.9)",
+          "oklch(35% 0.0 89.9)",
+          "oklch(45% 0.0 89.9)",
+          "oklch(60% 0.0 89.9)",
+          "oklch(75% 0.0 89.9)",
+          "oklch(87% 0.0 89.9)",
+          "oklch(95% 0.0 89.9)"
         ]
       },
       "regla": {
         "role": "neutral",
         "displayName": "Regla",
-        "canonical": "#dfe7e4",
+        "canonical": "#e6dad0",
         "tonalRamp": [
-          "oklch(15% 0.009 171.8)",
-          "oklch(25% 0.011 171.8)",
-          "oklch(35% 0.012 171.8)",
-          "oklch(45% 0.013 171.8)",
-          "oklch(60% 0.013 171.8)",
-          "oklch(75% 0.012 171.8)",
-          "oklch(87% 0.010 171.8)",
-          "oklch(95% 0.008 171.8)"
+          "oklch(15% 0.005 62.4)",
+          "oklch(25% 0.011 62.4)",
+          "oklch(35% 0.016 62.4)",
+          "oklch(45% 0.019 62.4)",
+          "oklch(60% 0.019 62.4)",
+          "oklch(75% 0.016 62.4)",
+          "oklch(87% 0.008 62.4)",
+          "oklch(95% 0.003 62.4)"
+        ]
+      },
+      "borde-campo": {
+        "role": "neutral",
+        "displayName": "Borde de campo",
+        "canonical": "#8c7a74",
+        "tonalRamp": [
+          "oklch(15% 0.007 39.3)",
+          "oklch(25% 0.014 39.3)",
+          "oklch(35% 0.021 39.3)",
+          "oklch(45% 0.024 39.3)",
+          "oklch(60% 0.024 39.3)",
+          "oklch(75% 0.02 39.3)",
+          "oklch(87% 0.01 39.3)",
+          "oklch(95% 0.004 39.3)"
+        ]
+      },
+      "foco": {
+        "role": "primary",
+        "displayName": "Foco",
+        "canonical": "#7a1f35",
+        "tonalRamp": [
+          "oklch(15% 0.036 11.0)",
+          "oklch(25% 0.071 11.0)",
+          "oklch(35% 0.107 11.0)",
+          "oklch(45% 0.125 11.0)",
+          "oklch(60% 0.125 11.0)",
+          "oklch(75% 0.104 11.0)",
+          "oklch(87% 0.054 11.0)",
+          "oklch(95% 0.021 11.0)"
+        ]
+      },
+      "seleccion": {
+        "role": "primary",
+        "displayName": "Selección",
+        "canonical": "#f2d4cc",
+        "tonalRamp": [
+          "oklch(15% 0.01 35.3)",
+          "oklch(25% 0.02 35.3)",
+          "oklch(35% 0.03 35.3)",
+          "oklch(45% 0.035 35.3)",
+          "oklch(60% 0.035 35.3)",
+          "oklch(75% 0.03 35.3)",
+          "oklch(87% 0.015 35.3)",
+          "oklch(95% 0.006 35.3)"
+        ]
+      },
+      "etiqueta-fondo": {
+        "role": "neutral",
+        "displayName": "Fondo de etiqueta",
+        "canonical": "#f5e8e3",
+        "tonalRamp": [
+          "oklch(15% 0.004 42.4)",
+          "oklch(25% 0.009 42.4)",
+          "oklch(35% 0.013 42.4)",
+          "oklch(45% 0.016 42.4)",
+          "oklch(60% 0.016 42.4)",
+          "oklch(75% 0.013 42.4)",
+          "oklch(87% 0.007 42.4)",
+          "oklch(95% 0.003 42.4)"
+        ]
+      },
+      "lateral": {
+        "role": "surface",
+        "displayName": "Lateral bordó",
+        "canonical": "#5c1a2b",
+        "tonalRamp": [
+          "oklch(15% 0.028 8.7)",
+          "oklch(25% 0.055 8.7)",
+          "oklch(35% 0.083 8.7)",
+          "oklch(45% 0.097 8.7)",
+          "oklch(60% 0.097 8.7)",
+          "oklch(75% 0.081 8.7)",
+          "oklch(87% 0.042 8.7)",
+          "oklch(95% 0.016 8.7)"
+        ]
+      },
+      "lateral-hover": {
+        "role": "surface",
+        "displayName": "Lateral al pasar",
+        "canonical": "#6d2337",
+        "tonalRamp": [
+          "oklch(15% 0.03 7.3)",
+          "oklch(25% 0.061 7.3)",
+          "oklch(35% 0.091 7.3)",
+          "oklch(45% 0.106 7.3)",
+          "oklch(60% 0.106 7.3)",
+          "oklch(75% 0.088 7.3)",
+          "oklch(87% 0.046 7.3)",
+          "oklch(95% 0.018 7.3)"
+        ]
+      },
+      "lateral-texto": {
+        "role": "surface",
+        "displayName": "Texto lateral",
+        "canonical": "#fbf3ec",
+        "tonalRamp": [
+          "oklch(15% 0.004 63.9)",
+          "oklch(25% 0.007 63.9)",
+          "oklch(35% 0.011 63.9)",
+          "oklch(45% 0.013 63.9)",
+          "oklch(60% 0.013 63.9)",
+          "oklch(75% 0.011 63.9)",
+          "oklch(87% 0.006 63.9)",
+          "oklch(95% 0.002 63.9)"
+        ]
+      },
+      "lateral-suave": {
+        "role": "surface",
+        "displayName": "Lateral suave",
+        "canonical": "#e3c9c4",
+        "tonalRamp": [
+          "oklch(15% 0.009 30.7)",
+          "oklch(25% 0.017 30.7)",
+          "oklch(35% 0.026 30.7)",
+          "oklch(45% 0.03 30.7)",
+          "oklch(60% 0.03 30.7)",
+          "oklch(75% 0.025 30.7)",
+          "oklch(87% 0.013 30.7)",
+          "oklch(95% 0.005 30.7)"
+        ]
+      },
+      "lateral-regla": {
+        "role": "surface",
+        "displayName": "Regla lateral",
+        "canonical": "#7a3646",
+        "tonalRamp": [
+          "oklch(15% 0.027 7.2)",
+          "oklch(25% 0.055 7.2)",
+          "oklch(35% 0.082 7.2)",
+          "oklch(45% 0.096 7.2)",
+          "oklch(60% 0.096 7.2)",
+          "oklch(75% 0.08 7.2)",
+          "oklch(87% 0.042 7.2)",
+          "oklch(95% 0.016 7.2)"
+        ]
+      },
+      "lateral-activo": {
+        "role": "surface",
+        "displayName": "Pastilla de la sección actual",
+        "canonical": "#f2d4cc",
+        "tonalRamp": [
+          "oklch(15% 0.01 35.3)",
+          "oklch(25% 0.02 35.3)",
+          "oklch(35% 0.03 35.3)",
+          "oklch(45% 0.035 35.3)",
+          "oklch(60% 0.035 35.3)",
+          "oklch(75% 0.03 35.3)",
+          "oklch(87% 0.015 35.3)",
+          "oklch(95% 0.006 35.3)"
+        ]
+      },
+      "lateral-activo-texto": {
+        "role": "surface",
+        "displayName": "Texto de la sección actual",
+        "canonical": "#3d0f1b",
+        "tonalRamp": [
+          "oklch(15% 0.021 8.2)",
+          "oklch(25% 0.041 8.2)",
+          "oklch(35% 0.062 8.2)",
+          "oklch(45% 0.073 8.2)",
+          "oklch(60% 0.073 8.2)",
+          "oklch(75% 0.06 8.2)",
+          "oklch(87% 0.031 8.2)",
+          "oklch(95% 0.012 8.2)"
+        ]
+      },
+      "evaluacion": {
+        "role": "surface",
+        "displayName": "Grafito de evaluación",
+        "canonical": "#2d3035",
+        "tonalRamp": [
+          "oklch(15% 0.003 260.7)",
+          "oklch(25% 0.006 260.7)",
+          "oklch(35% 0.008 260.7)",
+          "oklch(45% 0.01 260.7)",
+          "oklch(60% 0.01 260.7)",
+          "oklch(75% 0.008 260.7)",
+          "oklch(87% 0.004 260.7)",
+          "oklch(95% 0.002 260.7)"
+        ]
+      },
+      "evaluacion-hover": {
+        "role": "surface",
+        "displayName": "Grafito al pasar",
+        "canonical": "#3a3e44",
+        "tonalRamp": [
+          "oklch(15% 0.003 258.4)",
+          "oklch(25% 0.007 258.4)",
+          "oklch(35% 0.01 258.4)",
+          "oklch(45% 0.012 258.4)",
+          "oklch(60% 0.012 258.4)",
+          "oklch(75% 0.01 258.4)",
+          "oklch(87% 0.005 258.4)",
+          "oklch(95% 0.002 258.4)"
+        ]
+      },
+      "evaluacion-texto": {
+        "role": "surface",
+        "displayName": "Texto de evaluación",
+        "canonical": "#f2f3f4",
+        "tonalRamp": [
+          "oklch(15% 0.0 247.8)",
+          "oklch(25% 0.001 247.8)",
+          "oklch(35% 0.001 247.8)",
+          "oklch(45% 0.002 247.8)",
+          "oklch(60% 0.002 247.8)",
+          "oklch(75% 0.001 247.8)",
+          "oklch(87% 0.001 247.8)",
+          "oklch(95% 0.0 247.8)"
+        ]
+      },
+      "evaluacion-suave": {
+        "role": "surface",
+        "displayName": "Evaluación suave",
+        "canonical": "#c3c7cc",
+        "tonalRamp": [
+          "oklch(15% 0.002 253.9)",
+          "oklch(25% 0.005 253.9)",
+          "oklch(35% 0.007 253.9)",
+          "oklch(45% 0.008 253.9)",
+          "oklch(60% 0.008 253.9)",
+          "oklch(75% 0.007 253.9)",
+          "oklch(87% 0.004 253.9)",
+          "oklch(95% 0.001 253.9)"
+        ]
+      },
+      "evaluacion-regla": {
+        "role": "surface",
+        "displayName": "Regla de evaluación",
+        "canonical": "#4a4f57",
+        "tonalRamp": [
+          "oklch(15% 0.004 259.8)",
+          "oklch(25% 0.008 259.8)",
+          "oklch(35% 0.013 259.8)",
+          "oklch(45% 0.015 259.8)",
+          "oklch(60% 0.015 259.8)",
+          "oklch(75% 0.012 259.8)",
+          "oklch(87% 0.006 259.8)",
+          "oklch(95% 0.002 259.8)"
+        ]
+      },
+      "evaluacion-activo": {
+        "role": "surface",
+        "displayName": "Pastilla de la herramienta actual",
+        "canonical": "#dde0e4",
+        "tonalRamp": [
+          "oklch(15% 0.002 255.5)",
+          "oklch(25% 0.004 255.5)",
+          "oklch(35% 0.005 255.5)",
+          "oklch(45% 0.006 255.5)",
+          "oklch(60% 0.006 255.5)",
+          "oklch(75% 0.005 255.5)",
+          "oklch(87% 0.003 255.5)",
+          "oklch(95% 0.001 255.5)"
+        ]
+      },
+      "evaluacion-activo-texto": {
+        "role": "surface",
+        "displayName": "Texto de la herramienta actual",
+        "canonical": "#1e2126",
+        "tonalRamp": [
+          "oklch(15% 0.003 260.7)",
+          "oklch(25% 0.006 260.7)",
+          "oklch(35% 0.009 260.7)",
+          "oklch(45% 0.01 260.7)",
+          "oklch(60% 0.01 260.7)",
+          "oklch(75% 0.009 260.7)",
+          "oklch(87% 0.005 260.7)",
+          "oklch(95% 0.002 260.7)"
+        ]
+      },
+      "franja": {
+        "role": "surface",
+        "displayName": "Franja técnica",
+        "canonical": "#1c0f12",
+        "tonalRamp": [
+          "oklch(15% 0.006 4.4)",
+          "oklch(25% 0.013 4.4)",
+          "oklch(35% 0.019 4.4)",
+          "oklch(45% 0.023 4.4)",
+          "oklch(60% 0.023 4.4)",
+          "oklch(75% 0.019 4.4)",
+          "oklch(87% 0.01 4.4)",
+          "oklch(95% 0.004 4.4)"
+        ]
+      },
+      "franja-texto": {
+        "role": "surface",
+        "displayName": "Texto de la franja",
+        "canonical": "#ecdcd8",
+        "tonalRamp": [
+          "oklch(15% 0.005 34.3)",
+          "oklch(25% 0.011 34.3)",
+          "oklch(35% 0.016 34.3)",
+          "oklch(45% 0.019 34.3)",
+          "oklch(60% 0.019 34.3)",
+          "oklch(75% 0.015 34.3)",
+          "oklch(87% 0.008 34.3)",
+          "oklch(95% 0.003 34.3)"
+        ]
+      },
+      "franja-metodo": {
+        "role": "surface",
+        "displayName": "Método en la franja",
+        "canonical": "#f5b3c0",
+        "tonalRamp": [
+          "oklch(15% 0.022 5.9)",
+          "oklch(25% 0.045 5.9)",
+          "oklch(35% 0.067 5.9)",
+          "oklch(45% 0.078 5.9)",
+          "oklch(60% 0.078 5.9)",
+          "oklch(75% 0.065 5.9)",
+          "oklch(87% 0.034 5.9)",
+          "oklch(95% 0.013 5.9)"
+        ]
+      },
+      "franja-ok": {
+        "role": "status",
+        "displayName": "Código bueno en la franja",
+        "canonical": "#86e0a8",
+        "tonalRamp": [
+          "oklch(15% 0.034 155.5)",
+          "oklch(25% 0.067 155.5)",
+          "oklch(35% 0.101 155.5)",
+          "oklch(45% 0.118 155.5)",
+          "oklch(60% 0.118 155.5)",
+          "oklch(75% 0.098 155.5)",
+          "oklch(87% 0.051 155.5)",
+          "oklch(95% 0.02 155.5)"
+        ]
+      },
+      "franja-mal": {
+        "role": "status",
+        "displayName": "Código malo en la franja",
+        "canonical": "#fca5a5",
+        "tonalRamp": [
+          "oklch(15% 0.03 19.6)",
+          "oklch(25% 0.059 19.6)",
+          "oklch(35% 0.089 19.6)",
+          "oklch(45% 0.103 19.6)",
+          "oklch(60% 0.103 19.6)",
+          "oklch(75% 0.086 19.6)",
+          "oklch(87% 0.045 19.6)",
+          "oklch(95% 0.017 19.6)"
+        ]
+      },
+      "franja-pista": {
+        "role": "surface",
+        "displayName": "Pista de la duración",
+        "canonical": "#35211f",
+        "tonalRamp": [
+          "oklch(15% 0.009 25.6)",
+          "oklch(25% 0.018 25.6)",
+          "oklch(35% 0.027 25.6)",
+          "oklch(45% 0.031 25.6)",
+          "oklch(60% 0.031 25.6)",
+          "oklch(75% 0.026 25.6)",
+          "oklch(87% 0.014 25.6)",
+          "oklch(95% 0.005 25.6)"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Bien",
+        "canonical": "#16723a",
+        "tonalRamp": [
+          "oklch(15% 0.034 151.2)",
+          "oklch(25% 0.069 151.2)",
+          "oklch(35% 0.103 151.2)",
+          "oklch(45% 0.121 151.2)",
+          "oklch(60% 0.121 151.2)",
+          "oklch(75% 0.101 151.2)",
+          "oklch(87% 0.052 151.2)",
+          "oklch(95% 0.02 151.2)"
+        ]
+      },
+      "ok-fondo": {
+        "role": "status",
+        "displayName": "Fondo de bien",
+        "canonical": "#eaf5ec",
+        "tonalRamp": [
+          "oklch(15% 0.005 151.1)",
+          "oklch(25% 0.01 151.1)",
+          "oklch(35% 0.014 151.1)",
+          "oklch(45% 0.017 151.1)",
+          "oklch(60% 0.017 151.1)",
+          "oklch(75% 0.014 151.1)",
+          "oklch(87% 0.007 151.1)",
+          "oklch(95% 0.003 151.1)"
+        ]
+      },
+      "mal": {
+        "role": "status",
+        "displayName": "Mal",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "oklch(15% 0.052 29.5)",
+          "oklch(25% 0.104 29.5)",
+          "oklch(35% 0.156 29.5)",
+          "oklch(45% 0.182 29.5)",
+          "oklch(60% 0.182 29.5)",
+          "oklch(75% 0.152 29.5)",
+          "oklch(87% 0.079 29.5)",
+          "oklch(95% 0.03 29.5)"
+        ]
+      },
+      "mal-fondo": {
+        "role": "status",
+        "displayName": "Fondo de mal",
+        "canonical": "#fbeeec",
+        "tonalRamp": [
+          "oklch(15% 0.004 28.0)",
+          "oklch(25% 0.008 28.0)",
+          "oklch(35% 0.012 28.0)",
+          "oklch(45% 0.014 28.0)",
+          "oklch(60% 0.014 28.0)",
+          "oklch(75% 0.012 28.0)",
+          "oklch(87% 0.006 28.0)",
+          "oklch(95% 0.002 28.0)"
+        ]
+      },
+      "aviso": {
+        "role": "status",
+        "displayName": "Aviso ámbar",
+        "canonical": "#8a4b08",
+        "tonalRamp": [
+          "oklch(15% 0.032 58.6)",
+          "oklch(25% 0.063 58.6)",
+          "oklch(35% 0.095 58.6)",
+          "oklch(45% 0.11 58.6)",
+          "oklch(60% 0.11 58.6)",
+          "oklch(75% 0.092 58.6)",
+          "oklch(87% 0.048 58.6)",
+          "oklch(95% 0.018 58.6)"
+        ]
+      },
+      "aviso-fondo": {
+        "role": "status",
+        "displayName": "Fondo de aviso",
+        "canonical": "#fcefd9",
+        "tonalRamp": [
+          "oklch(15% 0.009 81.0)",
+          "oklch(25% 0.018 81.0)",
+          "oklch(35% 0.028 81.0)",
+          "oklch(45% 0.032 81.0)",
+          "oklch(60% 0.032 81.0)",
+          "oklch(75% 0.027 81.0)",
+          "oklch(87% 0.014 81.0)",
+          "oklch(95% 0.005 81.0)"
         ]
       }
     },
     "typographyMeta": {
       "headline": {
         "displayName": "Título de pantalla",
-        "purpose": "El h1 de cada vista."
+        "purpose": "El h1 de cada pantalla, uno por vista."
+      },
+      "section": {
+        "displayName": "Título de sección",
+        "purpose": "El título de cada hoja, con una regla debajo (--t-seccion)."
+      },
+      "title": {
+        "displayName": "Título menor",
+        "purpose": "Los demás h2: diálogos y herramientas de evaluación."
+      },
+      "body": {
+        "displayName": "Cuerpo",
+        "purpose": "Texto y controles, con cifras tabulares; 0.9375rem desde 960 px."
+      },
+      "label": {
+        "displayName": "Etiqueta",
+        "purpose": "Etiquetas de campo y leyendas de grupos de opciones."
+      },
+      "group": {
+        "displayName": "Grupo del menú",
+        "purpose": "Solo los títulos de grupo del menú lateral, en mayúsculas."
       },
       "data": {
         "displayName": "Dato",
-        "purpose": "Valores reales de M2: identificadores, método, ruta, código, folio."
-      },
-      "title": {
-        "displayName": "Título de tarjeta",
-        "purpose": "El h2 de cada tarjeta o sección."
+        "purpose": "Monoespaciada solo para valores reales de M2: franja técnica, chip de rol, identificadores."
       }
     },
     "shadows": [
       {
         "name": "sombra-hoja",
-        "value": "0 1px 2px rgb(16 24 40 / 0.04), 0 2px 8px rgb(16 24 40 / 0.04)",
-        "purpose": "Tarjetas en reposo."
+        "value": "0 1px 2px rgb(42 20 24 / 0.04), 0 2px 8px rgb(42 20 24 / 0.05)",
+        "purpose": "Tarjetas: una línea de contacto y una difusa."
       },
       {
         "name": "sombra-boton",
         "value": "0 1px 2px rgb(16 24 40 / 0.08)",
-        "purpose": "Botones de contorno, campos y la pestaña actual del menú."
+        "purpose": "Botones de contorno, campos y la pastilla del menú."
+      },
+      {
+        "name": "sombra-alzada",
+        "value": "0 6px 14px -6px rgb(42 20 24 / 0.18)",
+        "purpose": "Se suma a sombra-boton cuando un botón sube al pasar el puntero."
       },
       {
         "name": "sombra-acento",
-        "value": "0 1px 2px rgb(15 118 110 / 0.2), 0 4px 10px -4px rgb(15 118 110 / 0.4)",
-        "purpose": "Botón principal."
+        "value": "0 1px 2px rgb(122 31 53 / 0.2), 0 4px 10px -4px rgb(122 31 53 / 0.4)",
+        "purpose": "El botón principal, del color del acento."
+      },
+      {
+        "name": "sombra-peligro",
+        "value": "0 1px 2px rgb(180 35 24 / 0.2), 0 6px 16px -4px rgb(180 35 24 / 0.4)",
+        "purpose": "El botón de peligro lleno, al pasar el puntero."
+      },
+      {
+        "name": "brillo",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.18)",
+        "purpose": "El brillo de arriba del botón principal."
+      },
+      {
+        "name": "anillo",
+        "value": "0 0 0 4px rgb(122 31 53 / 0.18)",
+        "purpose": "El halo de un campo enfocado."
       },
       {
         "name": "sombra-flotante",
         "value": "0 24px 48px -12px rgb(16 24 40 / 0.25), 0 2px 6px rgb(16 24 40 / 0.06)",
-        "purpose": "Diálogo de confirmación."
+        "purpose": "Lo que flota de verdad: el diálogo de confirmación."
       }
     ],
     "motion": [
       {
         "name": "salida",
         "value": "cubic-bezier(0.23, 1, 0.32, 1)",
-        "purpose": "Respuesta a presión, paso del puntero y aparición del menú."
+        "purpose": "Salida exponencial de toda transición de estado."
       },
       {
         "name": "rapido",
         "value": "160ms",
-        "purpose": "Duración de la respuesta de controles."
+        "purpose": "Color, borde, desplazamiento y vuelta al soltar."
       },
       {
         "name": "medio",
         "value": "220ms",
-        "purpose": "Avisos y cambios de estado de un botón."
+        "purpose": "Sombras que crecen al pasar el puntero."
       },
       {
-        "name": "barrido-peligro",
-        "value": "clip-path 260ms cubic-bezier(0.23, 1, 0.32, 1); salida 160ms",
-        "purpose": "Relleno rojo del botón de peligro al acercar el puntero."
+        "name": "presion",
+        "value": "100ms",
+        "purpose": "scale(0.97) al presionar un botón."
       }
     ],
     "breakpoints": [
       {
-        "name": "tableta",
+        "name": "telefono",
         "value": "600px"
       },
       {
@@ -226,60 +697,101 @@
   },
   "components": [
     {
-      "name": "Botón de contorno",
-      "kind": "button",
-      "refersTo": "boton-contorno",
-      "description": "Acción secundaria, como «Restablecer» o «Editar».",
-      "html": "<button class=\"ds-btn-contorno\">Restablecer</button>",
-      "css": ".ds-btn-contorno{min-height:44px;padding:0 16px;border:1px solid var(--regla,#dfe7e4);border-radius:10px;background:var(--hoja,#fff);color:var(--tinta,#0f1f1a);font:600 0.875rem system-ui,sans-serif;box-shadow:0 1px 2px rgb(16 24 40/.08);cursor:pointer;transition:border-color 160ms ease,color 160ms ease,transform 160ms cubic-bezier(0.23,1,0.32,1)}.ds-btn-contorno:hover{border-color:color-mix(in srgb,var(--acento,#0f766e) 40%,var(--regla,#dfe7e4));color:var(--acento,#0f766e);transform:translateY(-1px)}.ds-btn-contorno:active{transform:scale(0.97)}.ds-btn-contorno:focus-visible{outline:2px solid var(--foco,#0f766e);outline-offset:2px}"
-    },
-    {
       "name": "Botón principal",
       "kind": "button",
       "refersTo": "boton-principal",
-      "description": "La acción principal de una tarjeta, como «Guardar cambios».",
-      "html": "<button class=\"ds-btn-principal\">Guardar cambios</button>",
-      "css": ".ds-btn-principal{min-height:44px;padding:0 16px;border:1px solid var(--acento,#0f766e);border-radius:10px;background:var(--acento,#0f766e);color:var(--sobre-acento,#fff);font:600 0.875rem system-ui,sans-serif;box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 1px 2px rgb(15 118 110/.2),0 4px 10px -4px rgb(15 118 110/.4);cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}.ds-btn-principal:hover{transform:translateY(-1px)}.ds-btn-principal:active{transform:scale(0.97);box-shadow:inset 0 1px 0 rgb(255 255 255/.18),0 1px 1px rgb(15 118 110/.3);transition-duration:100ms}.ds-btn-principal:focus-visible{outline:2px solid var(--foco,#0f766e);outline-offset:2px}"
+      "description": "La acción principal de una tarjeta, abajo a la derecha. Una por tarjeta.",
+      "html": "<button class=\"ds-boton ds-principal\">Guardar cambios</button>",
+      "css": ".ds-boton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font: 600 0.875rem/1.2 'Inter M2', system-ui, sans-serif; letter-spacing: -0.005em; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease, color 160ms ease; } .ds-boton:active { transform: scale(0.97); transition-duration: 100ms; } .ds-boton:focus-visible { outline: 2px solid var(--foco, #7a1f35); outline-offset: 2px; } .ds-principal { border-color: var(--acento, #7a1f35); background: var(--acento, #7a1f35); color: var(--sobre-acento, #ffffff); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(122 31 53 / 0.2), 0 4px 10px -4px rgb(122 31 53 / 0.4); } .ds-principal:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--acento, #7a1f35) 90%, var(--tinta, #2a1418)); }"
     },
     {
-      "name": "Banda de prueba",
-      "kind": "chip",
-      "refersTo": "banda-prueba",
-      "description": "Arriba de toda vista: avisa que la sesión y los viajes son simulados.",
-      "html": "<div class=\"ds-banda\"><b>Entorno de prueba.</b> Sesión: simulado, pendiente de M1 · Viajes: simulado, pendiente de M6</div>",
-      "css": ".ds-banda{display:flex;align-items:center;gap:10px;min-height:36px;padding:8px 40px;background:var(--aviso-fondo,#fffbeb);border-bottom:1px solid color-mix(in srgb,var(--aviso,#92400e) 22%,var(--aviso-fondo,#fffbeb));color:var(--aviso,#92400e);font:0.8125rem/1.45 system-ui,sans-serif}.ds-banda b{font-weight:650}"
+      "name": "Botón de contorno",
+      "kind": "button",
+      "refersTo": "boton-contorno",
+      "description": "La acción secundaria; también los enlaces con forma de botón y «Cerrar sesión».",
+      "html": "<button class=\"ds-boton ds-contorno\">Restablecer</button>",
+      "css": ".ds-boton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font: 600 0.875rem/1.2 'Inter M2', system-ui, sans-serif; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, color 160ms ease; } .ds-boton:active { transform: scale(0.97); transition-duration: 100ms; } .ds-boton:focus-visible { outline: 2px solid var(--foco, #7a1f35); outline-offset: 2px; } .ds-contorno { border-color: var(--regla, #e6dad0); background: var(--hoja, #fffdf9); color: var(--tinta, #2a1418); box-shadow: 0 1px 2px rgb(16 24 40 / 0.08); } .ds-contorno:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--acento, #7a1f35) 40%, var(--regla, #e6dad0)); color: var(--acento, #7a1f35); box-shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 6px 14px -6px rgb(42 20 24 / 0.18); }"
     },
     {
-      "name": "Menú lateral",
+      "name": "Botón de peligro",
+      "kind": "button",
+      "refersTo": "boton-peligro",
+      "description": "Lo que no se deshace (eliminar, bloquear): contorno rojo y el relleno entra barriendo desde la izquierda.",
+      "html": "<button class=\"ds-boton ds-peligro\">Bloquear</button>",
+      "css": ".ds-boton { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font: 600 0.875rem/1.2 'Inter M2', system-ui, sans-serif; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, color 160ms ease; } .ds-peligro { border-color: color-mix(in srgb, var(--mal, #b42318) 45%, transparent); background: var(--hoja, #fffdf9); color: var(--mal, #b42318); } .ds-peligro::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--mal, #b42318); clip-path: inset(0 100% 0 0); transition: clip-path 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-peligro:hover, .ds-peligro:focus-visible { border-color: var(--mal, #b42318); color: var(--hoja, #fffdf9); } .ds-peligro:hover::before { clip-path: inset(0 0 0 0); transition-duration: 260ms; } .ds-peligro:focus-visible { outline: 2px solid var(--mal, #b42318); outline-offset: 2px; } .ds-peligro:focus-visible::before { clip-path: inset(0 0 0 0); transition: none; }"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "campo-texto",
+      "description": "Campo de formulario de 44 px, 16 px de letra; al enfocar, borde del acento y halo.",
+      "html": "<label class=\"ds-campo\"><span class=\"ds-etiqueta\">Teléfono</span><input class=\"ds-control\" value=\"+54 362 412 3456\"></label>",
+      "css": ".ds-campo { display: block; max-width: 20rem; } .ds-etiqueta { color: var(--tinta, #2a1418); font: 500 0.8125rem/1.3 'Inter M2', system-ui, sans-serif; } .ds-control { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--borde-campo, #8c7a74); border-radius: 10px; background: var(--campo, #fffdf9); color: var(--tinta, #2a1418); font: 400 1rem/1.4 'Inter M2', system-ui, sans-serif; box-shadow: 0 1px 2px rgb(16 24 40 / 0.08); transition: border-color 160ms ease, box-shadow 160ms ease; } .ds-control:hover:not(:focus) { border-color: var(--tinta-suave, #5e4a4d); } .ds-control:focus { border-color: var(--acento, #7a1f35); box-shadow: 0 0 0 4px rgb(122 31 53 / 0.18); outline: none; } .ds-control:focus-visible { outline: 2px solid var(--foco, #7a1f35); outline-offset: 1px; }"
+    },
+    {
+      "name": "Menú lateral de la app",
       "kind": "nav",
       "refersTo": "menu-elemento",
-      "description": "Marca solo texto («M2 | Clientes») y menú por rol con el elemento actual como pestaña blanca.",
-      "html": "<nav class=\"ds-menu\"><p class=\"ds-marca\"><span class=\"ds-m2\">M2</span><span class=\"ds-nombre\">Clientes</span></p><p class=\"ds-menu-grupo\">Mi cuenta</p><a class=\"ds-menu-el\" aria-current=\"page\" href=\"#\">Mi perfil</a><a class=\"ds-menu-el\" href=\"#\">Direcciones frecuentes</a></nav>",
-      "css": ".ds-menu{width:248px;padding:8px 16px;background:var(--lateral,#eaf1ee)}.ds-menu-grupo{margin:0;padding:16px 12px 6px;color:var(--lateral-suave,#4f625c);font:650 0.6875rem system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}.ds-menu-el{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--lateral-texto,#0f2a24);font:500 0.875rem system-ui,sans-serif;text-decoration:none}.ds-menu-el:hover{background:var(--lateral-hover,#dde8e4)}.ds-menu-el[aria-current=page]{background:var(--hoja,#fff);color:var(--acento,#0f766e);font-weight:600;box-shadow:0 1px 2px rgb(16 24 40/.08),0 0 0 1px var(--lateral-regla,#d5e0dc)}.ds-menu-el:focus-visible{outline:2px solid var(--lateral-texto,#0f2a24);outline-offset:2px}.ds-marca{display:flex;align-items:center;gap:10px;margin:8px 12px 12px;font:1rem/1 system-ui,sans-serif;color:var(--lateral-texto,#0f2a24)}.ds-m2{color:var(--acento,#0f766e);font-weight:800}.ds-nombre{display:flex;align-items:center;gap:10px;font-weight:650}.ds-nombre::before{content:\"\";width:1px;height:18px;background:var(--lateral-regla,#d5e0dc)}"
+      "description": "Barra bordó con la sección actual en una pastilla rosada.",
+      "html": "<nav class=\"ds-lateral\"><a class=\"ds-elemento\" href=\"#\">Inicio</a><a class=\"ds-elemento\" aria-current=\"page\" href=\"#\">Mi perfil</a><a class=\"ds-elemento\" href=\"#\">Direcciones</a></nav>",
+      "css": ".ds-lateral { display: grid; gap: 2px; width: 248px; padding: 12px; background: var(--lateral, #5c1a2b); } .ds-elemento { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--lateral-texto, #fbf3ec); font: 500 0.875rem/1.2 'Inter M2', system-ui, sans-serif; text-decoration: none; transition: background-color 160ms ease, color 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-elemento:hover { background: var(--lateral-hover, #6d2337); } .ds-elemento:active { transform: scale(0.98); transition-duration: 100ms; } .ds-elemento:focus-visible { outline: 2px solid var(--lateral-texto, #fbf3ec); outline-offset: 2px; } .ds-elemento[aria-current='page'] { background: var(--lateral-activo, #f2d4cc); color: var(--lateral-activo-texto, #3d0f1b); font-weight: 600; box-shadow: 0 1px 2px rgb(16 24 40 / 0.08); }"
+    },
+    {
+      "name": "Menú del espacio de evaluación",
+      "kind": "nav",
+      "refersTo": "menu-evaluacion-elemento",
+      "description": "La misma barra en grafito, solo en el modo de desarrollo, para que la evaluación nunca se confunda con la app.",
+      "html": "<nav class=\"ds-lateral ds-evaluacion\"><span class=\"ds-grupo\">Evaluación</span><a class=\"ds-elemento\" aria-current=\"page\" href=\"#\">Detalle técnico</a><a class=\"ds-elemento\" href=\"#\">M6 simulado</a><a class=\"ds-elemento ds-cambio\" href=\"#\">Volver a la app</a></nav>",
+      "css": ".ds-lateral { display: grid; gap: 2px; width: 248px; padding: 12px; background: var(--evaluacion, #2d3035); } .ds-grupo { padding: 4px 12px 6px; color: var(--evaluacion-suave, #c3c7cc); font: 650 0.6875rem/1.3 'Inter M2', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; } .ds-elemento { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--evaluacion-texto, #f2f3f4); font: 500 0.875rem/1.2 'Inter M2', system-ui, sans-serif; text-decoration: none; transition: background-color 160ms ease; } .ds-elemento:hover { background: var(--evaluacion-hover, #3a3e44); } .ds-elemento:focus-visible { outline: 2px solid var(--evaluacion-texto, #f2f3f4); outline-offset: 2px; } .ds-elemento[aria-current='page'] { background: var(--evaluacion-activo, #dde0e4); color: var(--evaluacion-activo-texto, #1e2126); font-weight: 600; } .ds-cambio { border: 1px solid var(--evaluacion-regla, #4a4f57); margin-top: 12px; }"
+    },
+    {
+      "name": "Etiqueta de lo simulado",
+      "kind": "chip",
+      "refersTo": "etiqueta-simulado",
+      "description": "Píldora ámbar con un punto: todo lo que sale de una fuente simulada.",
+      "html": "<span class=\"ds-simulado\">M6: simulado, pendiente de M6</span>",
+      "css": ".ds-simulado { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--aviso-fondo, #fcefd9); color: var(--aviso, #8a4b08); font: 600 0.75rem/1.3 'Inter M2', system-ui, sans-serif; } .ds-simulado::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }"
+    },
+    {
+      "name": "Etiqueta de estado",
+      "kind": "chip",
+      "refersTo": "etiqueta-estado",
+      "description": "Píldora de 12 px en la letra del cuerpo: verde para lo positivo, rojo tenue para lo bloqueado.",
+      "html": "<span class=\"ds-estado ds-ok\">Completado</span> <span class=\"ds-estado ds-mal\">Bloqueado</span>",
+      "css": ".ds-estado { display: inline-block; padding: 2px 10px; border-radius: 999px; font: 600 0.75rem/1.4 'Inter M2', system-ui, sans-serif; } .ds-ok { background: var(--ok-fondo, #eaf5ec); color: var(--ok, #16723a); } .ds-mal { background: var(--mal-fondo, #fbeeec); color: var(--mal, #b42318); }"
+    },
+    {
+      "name": "Hoja",
+      "kind": "card",
+      "refersTo": "hoja",
+      "description": "La tarjeta de trabajo: título de sección con una regla debajo. Las hojas no se anidan.",
+      "html": "<section class=\"ds-hoja\"><h2 class=\"ds-seccion\">Datos personales</h2><p class=\"ds-texto\">Nombre, apellido y teléfono del cliente.</p></section>",
+      "css": ".ds-hoja { max-width: 32rem; padding: 24px; border: 1px solid var(--regla, #e6dad0); border-radius: 18px; background: var(--hoja, #fffdf9); color: var(--tinta, #2a1418); box-shadow: 0 1px 2px rgb(42 20 24 / 0.04), 0 2px 8px rgb(42 20 24 / 0.05); } .ds-seccion { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--regla, #e6dad0); font: 700 1.25rem/1.3 'Inter M2', system-ui, sans-serif; letter-spacing: -0.015em; } .ds-texto { margin: 0; color: var(--tinta-suave, #5e4a4d); font: 400 1rem/1.5 'Inter M2', system-ui, sans-serif; }"
     },
     {
       "name": "Franja técnica",
       "kind": "custom",
       "refersTo": "franja-tecnica",
-      "description": "El último pedido a M2, fijo al pie, con la duración a escala.",
-      "html": "<footer class=\"ds-franja\"><b class=\"ds-m\">PATCH</b><span>/api/v1/clientes/3f2b…5a6b</span><b class=\"ds-ok\">200</b><svg class=\"ds-barra\" viewBox=\"0 0 120 6\"><rect width=\"120\" height=\"6\" rx=\"3\" fill=\"#24352f\"/><rect width=\"10\" height=\"6\" rx=\"3\" fill=\"#5eead4\"/></svg><span>84 ms</span></footer>",
-      "css": ".ds-franja{display:flex;align-items:center;gap:24px;min-height:56px;padding:4px 40px;background:var(--franja,#0c1a17);color:var(--franja-texto,#d5e3de);font:0.8125rem/1.4 ui-monospace,monospace}.ds-m{color:var(--franja-metodo,#5eead4)}.ds-ok{color:var(--franja-ok,#6ee7a0)}.ds-barra{width:120px;height:6px}"
+      "description": "Fija al pie: el último pedido a M2, con su código, su duración a escala y su folio (X-Request-Id).",
+      "html": "<div class=\"ds-franja\"><span class=\"ds-metodo\">GET</span><span>/api/v1/clientes/…/viajes</span><span class=\"ds-codigo\">200</span><span class=\"ds-pista\"><span class=\"ds-barra\"></span></span><span>a3f9c2e1</span></div>",
+      "css": ".ds-franja { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 16px; background: var(--franja, #1c0f12); color: var(--franja-texto, #ecdcd8); font: 400 0.8125rem/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; } .ds-metodo { color: var(--franja-metodo, #f5b3c0); font-weight: 600; } .ds-codigo { color: var(--franja-ok, #86e0a8); font-weight: 600; } .ds-pista { width: 120px; height: 6px; border-radius: 999px; background: var(--franja-pista, #35211f); overflow: hidden; } .ds-barra { display: block; width: 34%; height: 100%; background: var(--franja-texto, #ecdcd8); }"
     }
   ],
   "narrative": {
-    "northStar": "Verde ciudad",
-    "overview": "El panel es una herramienta de una app de movilidad: tarjetas blancas donde se trabaja, sobre un fondo y un menú con un tinte verde muy leve, y un solo color de marca, el verde azulado de las apps de transporte. Tres planos lo arman: el menú lateral claro, las tarjetas de cada pantalla y la franja técnica oscura al pie, que muestra el último pedido a M2 y su folio.\n\nEs una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos, no en decoración. Lautaro eligió este estilo el 2026-10-28 entre cinco opciones; reemplaza al «formulario con folio» en papel marrón.",
+    "northStar": "Bordó y marfil",
+    "overview": "El panel es una herramienta de una app de movilidad: hojas casi blancas donde se trabaja, sobre un fondo marfil, y un solo color de marca, el bordó. Es la identidad de la maqueta de #119, acordada en el PR #118, con los colores ajustados para el contraste (spec 119). Cuatro planos la arman:\n- arriba, la banda ámbar de entorno de prueba;\n- la barra lateral bordó, con las secciones y el selector de tema;\n- las hojas de cada pantalla;\n- al pie, la franja técnica oscura, con el último pedido a M2 y su folio (el `X-Request-Id`, el puente con los logs).\n\nEs una herramienta (modo Operate): densidad de notebook a 1280 px, lectura rápida y nada que compita con los datos. La marca está en los detalles precisos, no en decoración: el acento solo en lo que se toca o lo que está elegido, las etiquetas de lo simulado, los números tabulares.\n\nEl cliente entra a Inicio, que lo saluda y resume su cuenta. El operador trabaja con la misma barra bordó y las mismas hojas (spec 155): la identidad del cliente consultado arriba de su ficha, y cada bloqueo o levantamiento pasa por un diálogo de confirmación. Las herramientas de evaluación viven aparte, en un espacio con la misma barra en gris grafito, para que nunca se confundan con la app.\n\n**Antecedente: «Verde ciudad».** Hasta la spec 119, el panel tenía neutros con un tinte verde muy leve, un menú lateral claro y un acento verde azulado. Lautaro eligió ese estilo el 2026-10-28 entre cinco opciones (índigo, grafito, verde ciudad, azul tránsito y arena), y a su vez había reemplazado al «formulario con folio» en papel marrón. La spec 119 lo reemplaza por bordó y marfil.",
     "keyCharacteristics": [
-      "Fondo verde casi gris, tarjetas blancas con sombra suave, tinta casi negra con un dejo verde.",
-      "Un solo acento, verde azulado, en la acción principal, el elemento actual del menú, lo elegido, los enlaces y el foco.",
-      "Lo simulado se avisa en ámbar con una banda de «Entorno de prueba»; la monoespaciada va solo sobre datos reales de M2.",
-      "Esquinas redondeadas y generosas: 10 px en controles, 18 px en tarjetas.",
-      "De noche: fondo casi negro verdoso, tarjetas un paso más claras y el acento en turquesa claro."
+      "Fondo marfil, tarjetas casi blancas con sombra suave, tinta bordó muy oscura.",
+      "Barra lateral bordó, con la sección actual en una pastilla rosada.",
+      "Un solo acento, bordó, en la acción principal, lo elegido, los enlaces y el foco.",
+      "Lo simulado se avisa en ámbar: una banda de «Entorno de prueba» arriba de toda vista; la monoespaciada va solo sobre datos reales de M2.",
+      "Esquinas redondeadas y generosas (10 px en controles, 18 px en tarjetas).",
+      "De noche: fondo casi negro con un tinte bordó, tarjetas un paso más claras y el acento pasado a rosado claro. El tema sigue al sistema hasta que la persona elige claro u oscuro; lo fija el atributo `data-tema` de `<html>`."
     ],
     "rules": [
       {
         "name": "The Un Solo Acento Rule",
-        "body": "El verde azulado es el único color de marca y marca lo que se toca o lo que está elegido. Verde, rojo y ámbar significan estado y no se usan para decorar. Lo simulado es un aviso y va en ámbar.",
+        "body": "El bordó es el único color de marca y marca lo que se toca o lo que está elegido. Verde, rojo y ámbar significan estado y no se usan para decorar. Lo simulado es un aviso, así que va en ámbar.",
         "section": "colors"
       },
       {
@@ -289,7 +801,7 @@
       },
       {
         "name": "The Mono Es Dato Rule",
-        "body": "La monoespaciada va solo sobre valores que existen tal cual en M2 o en un log. Las etiquetas de estado escritas para la persona y la paginación van en la letra del cuerpo.",
+        "body": "La monoespaciada va solo sobre valores que existen tal cual en M2 o en un log. Las etiquetas de estado escritas para la persona («En curso», «Favorita», «hecho») y la paginación van en la letra del cuerpo.",
         "section": "typography"
       }
     ],

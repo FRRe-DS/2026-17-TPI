@@ -98,17 +98,33 @@ components:
     backgroundColor: "{colors.acento}"
     textColor: "{colors.sobre-acento}"
     rounded: "{rounded.control}"
-    padding: "0 16px"
+    padding: "0 18px"
     height: "44px"
   boton-contorno:
     backgroundColor: "{colors.hoja}"
     textColor: "{colors.tinta}"
     rounded: "{rounded.control}"
-    padding: "0 16px"
+    padding: "0 18px"
     height: "44px"
   boton-contorno-hover:
     backgroundColor: "{colors.hoja}"
     textColor: "{colors.acento}"
+  boton-peligro:
+    backgroundColor: "{colors.hoja}"
+    textColor: "{colors.mal}"
+    rounded: "{rounded.control}"
+    padding: "0 18px"
+    height: "44px"
+  boton-peligro-hover:
+    backgroundColor: "{colors.mal}"
+    textColor: "{colors.hoja}"
+  campo-texto:
+    backgroundColor: "{colors.campo}"
+    textColor: "{colors.tinta}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    padding: "10px 12px"
+    height: "44px"
   banda-prueba:
     backgroundColor: "{colors.aviso-fondo}"
     textColor: "{colors.aviso}"
@@ -264,7 +280,7 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 ## Components
 
 ### Buttons
-- **Shape:** esquinas de 10 px, 44 px de alto, 16 px a los costados, peso 600.
+- **Shape:** esquinas de 10 px, 44 px de alto, 18 px a los costados, letra de 0.875rem (`--t-menu`) y peso 600.
 - **Principal:** fondo bordó (acento), texto blanco, un brillo arriba y sombra del acento; al pasar el puntero sube 1 px, se oscurece apenas y la sombra crece. Uno por tarjeta, abajo a la derecha.
 - **Contorno:** la acción secundaria: fondo blanco, borde regla y texto tinta; al pasar el puntero sube 1 px y el borde y el texto toman el acento. Los enlaces con forma de botón («Editar», «Calificar», la paginación) y «Cerrar sesión» usan el mismo estilo y el mismo movimiento.
 - **Peligro:** borde rojo suave y texto rojo; con el puntero encima el relleno rojo entra barriendo desde la izquierda (`clip-path`, 260 ms) y se va en 160 ms al alejarse; con el foco del teclado se llena de una vez. Va apartado de «Cancelar».
@@ -309,7 +325,7 @@ Bloquear y levantar pasan por un diálogo modal (`DialogoConfirmar`, un `<dialog
 - **Error:** borde rojo, `aria-invalid` y el mensaje en rojo debajo, asociado con `aria-describedby`.
 
 ### Navigation
-- **Menú lateral:** la marca es solo texto, «M2» en el acento (800), una línea fina y «Clientes» (650); «TPI 2026 · Grupo 17» va al pie del menú. Grupos por rol con su título chico en mayúsculas; elementos de 44 px. El actual lleva `aria-current="page"` y es una pestaña blanca con el texto en el acento y una sombra mínima; el resto cambia solo de fondo al pasar el puntero.
+- **Menú lateral:** la marca es solo texto, «M2» en el acento (800), una línea fina y «Clientes» (650); «TPI 2026 · Grupo 17» va al pie del menú. Grupos por rol con su título chico en mayúsculas; elementos de 44 px. El actual lleva `aria-current="page"` y es una pastilla rosada (`lateral-activo`, con su texto `lateral-activo-texto`, peso 600 y una sombra mínima); el resto cambia solo de fondo (`lateral-hover`) al pasar el puntero.
 - **Teléfono:** barra con la marca y el botón «Menú»; el menú aparece con 200 ms de opacidad y 4 px de desplazamiento y empuja la pantalla.
 - **Espacio de evaluación** (spec 155, solo en el modo de desarrollo): una sola barra con dos variantes, según la pantalla. `data-espacio="app|evaluacion"` dice cuál se ve.
   - **Acceso:** en la app, «Evaluación» al pie de la barra, sobre el selector de tema, con un ícono de cuatro cuadrados. Lleva a la primera herramienta del rol: no hay pantalla índice. No aparece sin sesión ni en el modo real.
