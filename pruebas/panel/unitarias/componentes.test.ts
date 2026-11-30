@@ -390,11 +390,11 @@ describe('DialogoConfirmar con las props de la spec 155 (T6; RF-2.6.155.6, RF-2.
 
   it('confirmarDeshabilitado (#171): deshabilita la confirmación sin marcar espera y respeta el resto de estados', async () => {
     const htmlInactiva = await dialogo({ estado: estados.inactiva, confirmarDeshabilitado: true });
-    expect(htmlInactiva).toMatch(/<button[^>]*disabled[^>]*>.*?Eliminar<\/button>/);
+    expect(htmlInactiva).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>Eliminar<\/span><\/button>/);
     expect(htmlInactiva).not.toContain('aria-busy');
 
     const htmlFallida = await dialogo({ estado: estados.fallida, confirmarDeshabilitado: true });
-    expect(htmlFallida).toMatch(/<button[^>]*disabled[^>]*>.*?Reintentar<\/button>/);
+    expect(htmlFallida).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>Reintentar<\/span><\/button>/);
   });
 });
 
