@@ -84,7 +84,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
 
 ## Verificación
 
-- [ ] **T8. Pruebas de navegador del rediseño y del espacio de evaluación.** RNF-07.155.1, RNF-15.155.1, RNF-15.155.3, RNF-19.155.1
+- [x] **T8. Pruebas de navegador del rediseño y del espacio de evaluación.** RNF-07.155.1, RNF-15.155.1, RNF-15.155.3, RNF-19.155.1
   - Hecho cuando: `rediseno.test.ts` suma Operador con un cliente consultado y las cuatro herramientas en el espacio de evaluación. En 360, 768, 1280 y 1440 px, en claro y oscuro, comprueba que no hay desplazamiento horizontal, que los controles miden 44 px y que axe no marca violaciones serias ni críticas, también con los dos diálogos abiertos.
     - `navegador/operador.test.ts` ya tiene los casos de T6 y T7; esta tarea suma solo que la identidad recorta 100 + 100 caracteres sin desborde a 360 px y que la URL no lleva el UUID consultado.
     - Si una herramienta no cumple el contraste o los 44 px, se ajusta su CSS en esta tarea.

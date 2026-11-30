@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext, Page } from 'playwright-core';
+import type { Browser, BrowserContext, Locator, Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { CLAVE_DE_SESION } from '../../../panel/cliente/src/fuentes/sesion-simulada.js';
 import { CLAVE_TEMA, type Tema } from '../../../panel/cliente/src/logica/tema.js';
@@ -19,7 +19,8 @@ import {
 } from '../ayudas/navegador.js';
 import { levantarPanelConM2, type PanelConM2 } from '../ayudas/panel-con-m2.js';
 
-// El rediseño de la spec 119 (T10; RNF-07.119.1, RNF-15.83.1, RNF-15.119.3, RNF-15.119.6, RNF-15.119.8, RNF-19.119.1), en Chrome
+// El rediseño de la spec 119 (T10; RNF-07.119.1, RNF-15.83.1, RNF-15.119.3, RNF-15.119.6, RNF-15.119.8, RNF-19.119.1) y el de
+// la 155 para el operador y el espacio de evaluación (T8; RNF-07.155.1, RNF-15.155.1, RNF-15.155.3), en Chrome
 // contra el panel servido por su servidor, M2 de verdad y el M6 simulado, en el modo de desarrollo. A diferencia de `base.test.ts`,
 // que sigue el esquema del sistema, acá el tema es el elegido con el selector (`panel.tema`), que es el que manda. Cada pantalla se
 // abre una vez por tema y se mide en los cuatro anchos cambiando el tamaño de la ventana.
@@ -60,9 +61,9 @@ const DEL_CLIENTE: Pantalla[] = [
   cliente('estado-cuenta'),
 ];
 
-// Las de operador y evaluación: su composición la rehace #155; mientras tanto se exige el contraste (RNF-15.119.8).
-const DE_OPERADOR_Y_EVALUACION: Pantalla[] = [
-  de('OPERADOR')('operador'),
+// Las cuatro herramientas, en el espacio de evaluación (spec 155, RNF-15.155.2). Otro módulo necesita el rol SERVICIO; las demás
+// se abren con el cliente de la sesión, como en el uso de todos los días.
+const HERRAMIENTAS: Pantalla[] = [
   de('SERVICIO')('otro-modulo'),
   cliente('detalle-tecnico'),
   cliente('m6-simulado'),
@@ -107,15 +108,56 @@ describe.each(TEMAS)('pantallas del cliente con el tema %s (RNF-07.119.1, RNF-15
   });
 });
 
-describe.each(TEMAS)('operador y evaluación con el tema %s (RNF-15.119.8)', (tema) => {
-  it.each(DE_OPERADOR_Y_EVALUACION)('$nombre: axe no marca contraste en ningún ancho', async (pantalla) => {
+// En cada ancho: sin desplazamiento horizontal, controles de 44 px y axe sin violaciones serias o críticas (el contraste de
+// RNF-15.155.3 es una de ellas). `estado` dice qué hay en pantalla, para leer el fallo.
+async function medirEnCadaAncho(pagina: Page, estado: string): Promise<void> {
+  for (const ancho of ANCHOS) {
+    await aAncho(pagina, ancho);
+    expect(await desbordeHorizontal(pagina), `${estado}, ${ancho} px: desplazamiento horizontal`).toBe(0);
+    expect(await controlesChicos(pagina), `${estado}, ${ancho} px: controles de menos de 44×44`).toEqual([]);
+    expect(await graves(pagina), `${estado}, ${ancho} px: axe-core`).toEqual([]);
+  }
+}
+
+// El diálogo entra con una transición desde `scale(0.96)`: medido antes de que termine, un botón de 44 px da 43.
+const terminarEntrada = (dialogo: Locator) =>
+  dialogo.evaluate((elemento) => Promise.all(elemento.getAnimations({ subtree: true }).map((animacion) => animacion.finished)));
+
+describe.each(TEMAS)('operador y evaluación con el tema %s (spec 155, T8; RNF-07.155.1, RNF-15.155.3)', (tema) => {
+  // El cliente de `prepararCliente` tiene un bloqueo vigente: la ficha muestra la identidad, el formulario y «Levantar».
+  it('operador con un cliente consultado, también con los dos diálogos abiertos', async () => {
+    const { pagina, errores } = await abrir(de('OPERADOR')('operador'), tema);
+    expect(await pagina.evaluate(() => document.documentElement.dataset.tema)).toBe(tema);
+    await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(datos.clienteId);
+    await pagina.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await esperarPantalla(pagina);
+    await pagina.getByRole('region', { name: 'Cliente consultado' }).waitFor();
+    await medirEnCadaAncho(pagina, 'ficha');
+
+    await pagina.getByRole('textbox', { name: 'Motivo', exact: true }).fill('Revisión de pagos');
+    await pagina.getByRole('button', { name: 'Bloquear cliente', exact: true }).click();
+    const bloquear = pagina.getByRole('dialog', { name: 'Confirmar el bloqueo' });
+    await bloquear.waitFor();
+    await terminarEntrada(bloquear);
+    await medirEnCadaAncho(pagina, 'diálogo de bloqueo');
+    await pagina.keyboard.press('Escape');
+    await bloquear.waitFor({ state: 'hidden' });
+
+    await pagina.getByRole('button', { name: /^Levantar el bloqueo/ }).click();
+    const levantar = pagina.getByRole('dialog', { name: 'Levantar el bloqueo' });
+    await levantar.waitFor();
+    await terminarEntrada(levantar);
+    await medirEnCadaAncho(pagina, 'diálogo de levantamiento');
+    expect(errores).toEqual([]);
+  });
+
+  it.each(HERRAMIENTAS)('$nombre en el espacio de evaluación', async (pantalla) => {
     const { pagina, errores } = await abrir(pantalla, tema);
     expect(await pagina.evaluate(() => document.documentElement.dataset.tema)).toBe(tema);
+    expect(await pagina.locator('[data-espacio="evaluacion"]').count()).toBe(1);
+    expect(await pagina.locator('h1').textContent()).not.toBe('Pantalla no encontrada');
 
-    for (const ancho of ANCHOS) {
-      await aAncho(pagina, ancho);
-      expect(await violacionesAxe(pagina, ['color-contrast']), `${ancho} px: contraste`).toEqual([]);
-    }
+    await medirEnCadaAncho(pagina, pantalla.nombre);
     expect(errores).toEqual([]);
   });
 });

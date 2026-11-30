@@ -287,6 +287,60 @@ describe('bloquear con diálogo (spec 155, T6)', () => {
   });
 });
 
+describe('identidad del cliente y URL (spec 155, T8)', () => {
+  it('a 360 px, nombre y apellido de 100 + 100 caracteres se recortan con «…» en una línea, sin desborde, y quedan enteros en el DOM (RF-2.6.155.1)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel, { nombre: NOMBRE, apellido: APELLIDO });
+    const { pagina, errores } = await consultar(clienteId, 360);
+
+    const nombre = pagina.getByRole('region', { name: 'Cliente consultado' }).getByText(`${NOMBRE} ${APELLIDO}`, { exact: true });
+    const medida = await nombre.evaluate((elemento) => {
+      const estilo = getComputedStyle(elemento);
+      return {
+        recortado: elemento.scrollWidth > elemento.clientWidth,
+        puntos: estilo.textOverflow,
+        // Chrome resuelve el `line-height` sin unidad a píxeles.
+        lineas: Math.round(elemento.getBoundingClientRect().height / Number.parseFloat(estilo.lineHeight)),
+        derecha: elemento.getBoundingClientRect().right,
+        ventana: document.documentElement.clientWidth,
+      };
+    });
+
+    expect(medida.recortado).toBe(true);
+    expect(medida.puntos).toBe('ellipsis');
+    expect(medida.lineas).toBe(1);
+    expect(medida.derecha).toBeLessThanOrEqual(medida.ventana);
+    expect(await desbordeHorizontal(pagina)).toBe(0);
+    expect(errores).toEqual([]);
+  });
+
+  it('ninguna URL por la que pasa el panel lleva el UUID consultado: ni al consultar, ni al bloquear, ni al levantar (RNF-19.155.1)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel);
+    contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'light', sesion: { rol: 'OPERADOR', sub: 'operador-1' } });
+    const pagina = await contexto.newPage();
+    const urls: string[] = [];
+    pagina.on('framenavigated', (marco) => {
+      if (marco === pagina.mainFrame()) urls.push(marco.url());
+    });
+    await irA(pagina, panel.origen, '#/operador');
+    await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(clienteId);
+    await boton(pagina, 'Buscar').click();
+    await esperarPantalla(pagina);
+
+    const dialogo = await abrirBloqueo(pagina);
+    await boton(dialogo, 'Bloquear').click();
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
+    const levantar = await abrirLevantar(pagina);
+    await motivoDelLevantamiento(levantar).fill('Se pagó');
+    await boton(levantar, 'Levantar').click();
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo levantado.' }).waitFor();
+    urls.push(await pagina.evaluate(() => window.location.href));
+
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.filter((url) => url.toLowerCase().includes(clienteId.toLowerCase()))).toEqual([]);
+    expect(await pagina.evaluate(() => JSON.stringify(history.state) ?? '')).not.toContain(clienteId);
+  });
+});
+
 const operadorDeApi = () => panel.api(() => ({ rol: 'OPERADOR', sub: 'operador-1' }));
 const dialogoDeLevantar = (pagina: Page) => pagina.getByRole('dialog', { name: 'Levantar el bloqueo' });
 const motivoDelLevantamiento = (lugar: Page | Locator) => lugar.getByRole('textbox', { name: 'Motivo del levantamiento', exact: true });

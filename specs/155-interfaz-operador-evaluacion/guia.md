@@ -245,3 +245,26 @@ Se escribe al validar (T10).
   - `npm test` (6323), `npm run panel:navegador` (319), `npm run front:keycloak` (5), lint y build en verde.
 - Para mirar con atención:
   - El aviso «Bloqueo levantado.» es una región aparte de la de «Bloqueo registrado.», como antes: las dos acciones pueden avisar en la misma pantalla.
+
+### T8 — Pruebas de navegador del rediseño · commit `155/T8`
+- Qué cambió:
+  - `pruebas/panel/navegador/rediseno.test.ts`: el bloque «operador y evaluación», que solo pedía contraste (RNF-15.119.8), pasa a las mismas comprobaciones que las pantallas del cliente. En 360, 768, 1280 y 1440 px, en claro y en oscuro, verifica que no hay desplazamiento horizontal, que los controles miden al menos 44 px y que axe no marca violaciones serias ni críticas. El contraste es una de ellas.
+    - Operador con el cliente de `prepararCliente` consultado (identidad, ficha, formulario y un bloqueo vigente), y después con cada diálogo abierto: «Confirmar el bloqueo» y «Levantar el bloqueo». Ninguno se confirma.
+    - Las cuatro herramientas comprueban además que están en el espacio de evaluación (`data-espacio="evaluacion"`). Otro módulo se abre con el rol SERVICIO; las demás, con el cliente.
+    - `medirEnCadaAncho` junta las tres comprobaciones; `terminarEntrada` espera la transición de entrada del diálogo antes de medir.
+  - `pruebas/panel/navegador/operador.test.ts`, bloque «identidad del cliente y URL»:
+    - a 360 px, nombre y apellido de 100 + 100 caracteres sin espacios: el texto se recorta con `text-overflow: ellipsis` en una sola línea, no pasa del borde de la ventana, no hay desborde y el texto completo sigue en el DOM;
+    - en un recorrido completo (consultar, bloquear y levantar), ninguna URL del marco principal ni `history.state` llevan el UUID consultado.
+- Por qué así:
+  - El caso de la 119 que solo medía contraste quedaba de más: el contraste ya es una violación seria de axe, así que las comprobaciones nuevas lo incluyen.
+  - Los diálogos se miden en los cuatro anchos sin cerrarlos: cambiar el tamaño de la ventana no los cierra, y así cada uno se abre una sola vez por tema.
+  - La URL se sigue con `framenavigated` desde la primera carga, y no solo al final como en T6: así un hash con el UUID, aunque se reemplace después, también hace fallar la prueba.
+- Cómo se conecta: completa RNF-07.155.1 en el navegador. El menú del teléfono y el selector de tema dentro del espacio de evaluación ya los prueba `menu-tema.test.ts` desde T2.
+- Tests:
+  - Primera corrida, 3 en rojo, las tres por la prueba y no por el panel:
+    - «Cancelar» y «Bloquear» medían 43 px. El diálogo se medía durante su entrada desde `scale(0.96)`, y `--control` vale 44 px. Ahora se espera `getAnimations()` antes de medir.
+    - Contar las líneas con `Range.getClientRects()` daba 2 en una sola línea. Ahora se divide el alto por el `line-height` resuelto en píxeles.
+  - No hizo falta tocar el CSS de ninguna herramienta.
+  - Las dos pruebas juntas: 61 en verde. `npm test` (6323), `npm run panel:navegador` (321: dos casos más en `operador.test.ts`; `rediseno.test.ts` cambia diez casos por diez), lint, build y spec-check en verde.
+- Para mirar con atención:
+  - Cualquier medida de un diálogo recién abierto tiene que esperar su transición de entrada: los anchos y altos salen un 4 % más chicos.
