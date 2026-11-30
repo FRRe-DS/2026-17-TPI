@@ -416,11 +416,13 @@ Issue #173 (ADR 080, actualización del 2026-11-30). Para integrar con otros mó
 **La instancia tiene que fijar su dirección pública.** La imagen no define `KC_HOSTNAME`, así que el emisor (`iss`) de cada token es la dirección con la que se llamó a Keycloak. Si un módulo lo llama por la red interna y otro por la dirección pública, sus tokens traen emisores distintos y M2 rechaza los que no coinciden con `M2_EMISOR_TOKENS` (`401`, «El emisor del token no es el esperado»). Quien levanta la instancia la corre con `KC_HOSTNAME` y `KC_HOSTNAME_PORT` (`<host>` y `<puerto>` son su dirección pública):
 
 ```bash
-docker run -d -p 8080:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=<clave> \
+docker run -d -p <puerto>:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=<clave> \
   -e KC_HOSTNAME=<host> -e KC_HOSTNAME_PORT=<puerto> ghcr.io/lucasbarbagallo/2026-tpi-m1/keycloak:latest
 ```
 
-Así, el `iss` es siempre `http://<host>:<puerto>/realms/ds-2026-realm`, aunque se pida el token por otra dirección, y las claves (JWKS) se pueden bajar igual por la red interna.
+Así, el `iss` es siempre `http://<host>:<puerto>/realms/ds-2026-realm`, aunque se pida el token por otra dirección, y las claves (JWKS) se pueden bajar igual por la red interna. `-p <puerto>:8080` publica la instancia en el mismo puerto que anuncia `KC_HOSTNAME_PORT`; adentro del contenedor, Keycloak sigue escuchando en el 8080.
+
+**HTTP solo en una red de prueba.** Ese comando sirve para la máquina propia o una red cerrada del consorcio. Por HTTP, las contraseñas y los tokens viajan sin cifrar, así que una instancia publicada en internet va detrás de un proxy que termina HTTPS, y Keycloak se configura para que el emisor sea `https://<host>/realms/ds-2026-realm`. Las opciones dependen de la versión (la imagen trae la 23.0.6): ver las guías «Configuring the hostname» y «Using a reverse proxy» de Keycloak 23. En M2 y en el panel no cambia nada más que `<KC>`, que pasa a empezar con `https://`.
 
 Para apuntar M2 a esa instancia no hace falta cambiar código, solo el entorno. `<KC>` es la dirección pública del realm (`http://<host>:<puerto>/realms/ds-2026-realm`) y `<KC interno>`, la misma dirección vista desde el contenedor; si M2 llega por la dirección pública, son iguales:
 
