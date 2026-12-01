@@ -484,3 +484,41 @@ describe('src/servidor.ts, el punto de entrada: SIGTERM y SIGINT detienen el ser
     expect(parada?.aborted).toBe(false);
   });
 });
+
+// Spec 176 (RNF-13.176.2): con un evento pendiente y el broker mudo, el despachador espera una confirmación que no llega. La
+// parada no la espera: termina mucho antes del corte de 8 s aunque M2_TIEMPO_RABBITMQ_MS sea de 30 s.
+describe('detener: con el despachador esperando a un broker mudo (spec 176)', () => {
+  it('termina enseguida y sale con 0, y el evento queda pendiente', async () => {
+    const sockets = new Set<net.Socket>();
+    const mudo = net.createServer((socket) => {
+      sockets.add(socket);
+      socket.on('error', () => {});
+    });
+    await new Promise<void>((listo) => mudo.listen(0, '127.0.0.1', listo));
+    onTestFinished(async () => {
+      for (const socket of sockets) socket.destroy();
+      await new Promise((listo) => mudo.close(listo));
+    });
+    const { port } = mudo.address() as net.AddressInfo;
+    const { servicio, salir } = await arrancarParaParar({
+      M2_RABBITMQ_URL: `amqp://m2:clave@127.0.0.1:${port}`,
+      M2_TIEMPO_RABBITMQ_MS: '30000',
+    });
+    await filas(
+      base.urlBd,
+      `INSERT INTO eventos_salientes (evento_id, tipo_evento, cliente_id, bloqueo_id, ocurrido_en, correlacion_id, datos)
+       VALUES (gen_random_uuid(), 'bloqueo.creado', gen_random_uuid(), gen_random_uuid(), now(), 'parada', '{}')`,
+    );
+    // El despachador mira cada segundo: en dos ya está esperando la conexión con el broker mudo.
+    await vi.waitFor(() => expect(sockets.size).toBeGreaterThan(0), { timeout: 3000 });
+
+    const inicio = performance.now();
+    await servicio.detener();
+    const demora = performance.now() - inicio;
+
+    expect(salir.mock.calls).toEqual([[0]]);
+    expect(demora).toBeLessThan(CORTE_MS);
+    expect(demora).toBeLessThan(MARGEN_MS);
+    expect(await filas(base.urlBd, 'SELECT publicado_en, ultimo_fallo FROM eventos_salientes')).toEqual([{ publicado_en: null, ultimo_fallo: null }]);
+  });
+});

@@ -22,7 +22,13 @@ import {
 
 // Un bloqueo vigente: sin levantar y sin vencer (plan, «Estado y vigencia»). CURRENT_TIMESTAMP es el instante de la
 // transacción, así que dos lecturas de una misma consulta coinciden.
-const BLOQUEO_VIGENTE = 'levantado_en IS NULL AND (hasta IS NULL OR hasta > CURRENT_TIMESTAMP)';
+const vigenteEn = (instante: string) => `levantado_en IS NULL AND (hasta IS NULL OR hasta > ${instante})`;
+const BLOQUEO_VIGENTE = vigenteEn('CURRENT_TIMESTAMP');
+// Lo mismo, en el instante en que empieza la sentencia: dentro de la transacción de una operación de bloqueo (spec 176), que
+// espera la traba del cliente, CURRENT_TIMESTAMP es el inicio de la transacción, anterior a esa espera. statement_timestamp() es
+// posterior a la traba: un bloqueo que venció mientras se esperaba ya no cuenta como vigente, y los instantes de las operaciones
+// de un cliente crecen en el orden en que se confirman.
+const BLOQUEO_VIGENTE_TRAS_TRABA = vigenteEn('statement_timestamp()');
 
 // Las columnas de `FilaCliente` para una relación con alias `p`. El estado no se guarda: se calcula con los bloqueos vigentes
 // (plan, Datos). La fecha sale con to_char y no con `::text`, que depende del DateStyle de la sesión.
@@ -108,6 +114,28 @@ export async function exigirPerfil(consultar: Consultar, clienteId: string): Pro
   if (rowCount === 0) throw new NoEncontrado(NO_EXISTE);
 }
 
+// Traba la fila del perfil de `clienteId` hasta el fin de la transacción, para que dos operaciones de bloqueo sobre el mismo
+// cliente se esperen (spec 176, RNF-08.176.1): la segunda ve todo lo que confirmó la primera, así el estado de su evento y el
+// orden de la outbox salen bien. `FOR NO KEY UPDATE` y no `FOR UPDATE`: un alta de dirección o de calificación solo comprueba
+// la clave foránea (`FOR KEY SHARE`) y no espera. Devuelve si el perfil existe; no lanza, para que el 404 siga saliendo de donde
+// sale hoy. Fuera de una transacción no traba nada.
+export async function trabarCliente(consultar: Consultar, clienteId: string): Promise<boolean> {
+  const { rowCount } = await consultar('SELECT 1 FROM clientes WHERE cliente_id = $1 FOR NO KEY UPDATE', [clienteId]);
+  return (rowCount ?? 0) > 0;
+}
+
+// El estado de cuenta de `clienteId` tal como queda después de una operación de bloqueo (spec 176, RNF-10.176.2): BLOQUEADO si
+// le queda algún bloqueo vigente, con la misma condición que `obtenerEstadoCuenta`, y ACTIVO si no. Va después de
+// `trabarCliente`: en READ COMMITTED, cada sentencia ve lo confirmado hasta que empieza, así que ve todas las operaciones de ese
+// cliente confirmadas antes de la traba, y las de la propia transacción (RNF-08.176.1).
+export async function estadoTrasCambio(consultar: Consultar, clienteId: string): Promise<EstadoCuenta['estado']> {
+  const { rows } = await consultar<{ bloqueado: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM bloqueos_cliente WHERE cliente_id = $1 AND ${BLOQUEO_VIGENTE_TRAS_TRABA}) AS bloqueado`,
+    [clienteId],
+  );
+  return rows[0]?.bloqueado ? 'BLOQUEADO' : 'ACTIVO';
+}
+
 // Crea el bloqueo `bloqueoId` de `clienteId` (RF-2.6.1), con `autor` (el sub del operador) como `creado_por`. Sin perfil,
 // `NoEncontrado` (404), antes de mirar la fecha. `hasta` tiene que ser posterior al instante de creación: el mismo
 // clock_timestamp() es `creado_en` y la referencia de la comparación, así que `desde` (= `creadoEn`) nunca queda después de
@@ -150,7 +178,7 @@ export async function obtenerBloqueo(consultar: Consultar, clienteId: string, bl
 
 // Levanta el bloqueo `bloqueoId` de `clienteId` (RF-2.6.3): guarda juntos, en una sola sentencia, el autor (el sub del
 // operador), el instante y el motivo, y no toca nada más ni borra la fila. Solo cambia uno vigente en ese instante, el mismo
-// CURRENT_TIMESTAMP que queda como `levantado_en`. Dos levantamientos a la vez: el segundo espera el bloqueo de la fila y, si
+// statement_timestamp() que queda como `levantado_en`: el inicio de esta sentencia, después de la traba del cliente. Dos levantamientos a la vez: el segundo espera el bloqueo de la fila y, si
 // el primero confirma, vuelve a evaluar la condición sobre la fila nueva y no cambia nada (RNF-08). Si no cambió nada, otra
 // sentencia, con su propia instantánea, dice por qué (RF-2.6.3.1): no existe o es de otro cliente (`NoEncontrado`), ya fue
 // levantado (`BloqueoYaLevantado`) o venció (`BloqueoNoVigente`). En la misma sentencia la lectura vería la instantánea de
@@ -166,8 +194,8 @@ export async function levantarBloqueo(
   const { rows } = await consultar<FilaBloqueo>(
     `WITH levantado AS (
        UPDATE bloqueos_cliente
-       SET levantado_en = CURRENT_TIMESTAMP, levantado_por = $3, motivo_levantamiento = $4
-       WHERE cliente_id = $1 AND bloqueo_id = $2 AND ${BLOQUEO_VIGENTE}
+       SET levantado_en = statement_timestamp(), levantado_por = $3, motivo_levantamiento = $4
+       WHERE cliente_id = $1 AND bloqueo_id = $2 AND ${BLOQUEO_VIGENTE_TRAS_TRABA}
        RETURNING *
      ) SELECT ${COLUMNAS_BLOQUEO} FROM levantado b`,
     [clienteId, bloqueoId, autor, motivo],

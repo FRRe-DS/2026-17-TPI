@@ -43,6 +43,9 @@ export function entornoCompose(): NodeJS.ProcessEnv {
     M2_PUERTO: String(PUERTO_M2),
     M6_REAL_PUERTO: String(PUERTO_M6),
     KEYCLOAK_PUERTO: String(PUERTO_KEYCLOAK),
+    // Los de RabbitMQ (spec 176), propios, como los demás.
+    RABBITMQ_PUERTO: '18674',
+    RABBITMQ_PUERTO_CONSOLA: '18675',
   };
   for (const variable of NO_HEREDADAS) delete entorno[variable];
   for (const variable of TOKEN_DE_SERVICIO) entorno[variable] = delArchivoKeycloak(variable);

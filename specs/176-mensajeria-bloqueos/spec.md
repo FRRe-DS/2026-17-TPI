@@ -1,6 +1,6 @@
 # Spec 176 — Eventos de bloqueo con RabbitMQ
 
-Estado: aprobada
+Estado: implementada
 Issue: #176
 Etapa: TP2
 Responsable: @sandobaitt

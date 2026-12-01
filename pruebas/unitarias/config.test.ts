@@ -61,6 +61,7 @@ describe('cargarConfig: valores (RNF-06.1)', () => {
       otelEndpoint: undefined,
       otelHeaders: undefined,
       otelServicio: 'm2-clientes',
+      mensajeria: { url: undefined, tiempoMs: 2000, esperaMaxS: 60 },
     });
   });
 
@@ -81,6 +82,9 @@ describe('cargarConfig: valores (RNF-06.1)', () => {
       M2_URL_REDIS: 'rediss://redis.interno:6380',
       M2_CACHE_TTL_S: '120',
       M2_TIEMPO_REDIS_MS: '50',
+      M2_RABBITMQ_URL: 'amqps://m2:clave@rabbitmq.interno:5671/m2',
+      M2_TIEMPO_RABBITMQ_MS: '500',
+      M2_RABBITMQ_ESPERA_MAX_S: '120',
     };
     expect(cargada(env)).toEqual({
       urlBd: OBLIGATORIAS.M2_URL_BD,
@@ -105,6 +109,7 @@ describe('cargarConfig: valores (RNF-06.1)', () => {
       otelEndpoint: undefined,
       otelHeaders: undefined,
       otelServicio: 'm2-clientes',
+      mensajeria: { url: 'amqps://m2:clave@rabbitmq.interno:5671/m2', tiempoMs: 500, esperaMaxS: 120 },
     });
   });
 
@@ -565,4 +570,53 @@ describe('cargarConfig: telemetría OTLP (spec 133, RNF-06)', () => {
       expect(JSON.stringify(errores)).not.toContain(endpoint);
     },
   );
+});
+
+// Spec 176 (RNF-06.176.1): la mensajería. Sin URL no se conecta a ningún broker; los tiempos tienen sus rangos.
+describe('cargarConfig: mensajería con RabbitMQ (spec 176)', () => {
+  it.each([
+    ['amqp://m2:clave@rabbitmq:5672', 'amqp://m2:clave@rabbitmq:5672'],
+    ['amqps://rabbitmq.interno', 'amqps://rabbitmq.interno'],
+    ['AMQP://localhost', 'AMQP://localhost'],
+    // Un @ de la contraseña, escapado: amqplib lo decodifica bien.
+    ['amqp://m2:a%40b@rabbitmq', 'amqp://m2:a%40b@rabbitmq'],
+  ])('acepta %s', (valor, esperado) => {
+    expect(cargada({ ...OBLIGATORIAS, M2_RABBITMQ_URL: valor }).mensajeria.url).toBe(esperado);
+  });
+
+  it('una M2_RABBITMQ_URL vacía es como no tenerla', () => {
+    expect(cargada({ ...OBLIGATORIAS, M2_RABBITMQ_URL: '' }).mensajeria.url).toBeUndefined();
+  });
+
+  it.each([
+    ['M2_TIEMPO_RABBITMQ_MS', '100', 'tiempoMs', 100],
+    ['M2_TIEMPO_RABBITMQ_MS', '60000', 'tiempoMs', 60000],
+    ['M2_RABBITMQ_ESPERA_MAX_S', '1', 'esperaMaxS', 1],
+    ['M2_RABBITMQ_ESPERA_MAX_S', '3600', 'esperaMaxS', 3600],
+  ] as const)('%s=%s es válido', (variable, valor, campo, esperado) => {
+    expect(cargada({ ...OBLIGATORIAS, [variable]: valor }).mensajeria[campo]).toBe(esperado);
+  });
+
+  it.each([
+    ['M2_RABBITMQ_URL', 'http://rabbitmq:15672', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'amqp://', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'rabbitmq:5672', 'no es una URL amqp:// o amqps:// válida con host'],
+    // amqplib decodifica usuario y contraseña con unescape(): un escape inválido o un carácter fuera de ASCII no llegaría como se
+    // escribió, y la conexión fallaría siempre sin decir por qué (revisión de #188).
+    ['M2_RABBITMQ_URL', 'amqp://m2:%zz@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'amqp://m2:100%@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'amqp://m%C3%B1:clave@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'amqp://m2:contraseña@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_TIEMPO_RABBITMQ_MS', '99', 'no es un entero entre 100 y 60000'],
+    ['M2_TIEMPO_RABBITMQ_MS', '60001', 'no es un entero entre 100 y 60000'],
+    ['M2_RABBITMQ_ESPERA_MAX_S', '0', 'no es un entero entre 1 y 3600'],
+    ['M2_RABBITMQ_ESPERA_MAX_S', '3601', 'no es un entero entre 1 y 3600'],
+  ])('rechaza %s=%s', (variable, valor, motivo) => {
+    expect(cargarConfig({ ...OBLIGATORIAS, [variable]: valor }).errores).toEqual([{ variable, motivo }]);
+  });
+
+  it('el error de una URL inválida no repite el valor, que puede traer la contraseña (RNF-19)', () => {
+    const { errores } = cargarConfig({ ...OBLIGATORIAS, M2_RABBITMQ_URL: 'http://m2:contrasena-centinela@rabbitmq' });
+    expect(JSON.stringify(errores)).not.toContain('contrasena-centinela');
+  });
 });

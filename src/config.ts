@@ -45,7 +45,13 @@ export type Config = ConfigTokens & {
   otelEndpoint: string | undefined;
   otelHeaders: string | undefined;
   otelServicio: string;
+  // Mensajería de la spec 176 (RNF-06.176.1): la URL del broker, que puede faltar (sin ella los eventos quedan en la outbox), el
+  // tiempo máximo por intento de conexión y confirmación, y el tope de la espera entre reintentos. La URL puede traer la
+  // contraseña: `secretosDeConfig` la tacha del log (RNF-19.176.1).
+  mensajeria: ConfigMensajeria;
 };
+
+export type ConfigMensajeria = { url: string | undefined; tiempoMs: number; esperaMaxS: number };
 
 export type ConfigTokenServicio = { urlTokens: string; cliente: string; secreto: string };
 
@@ -116,6 +122,20 @@ const urlRedis: Regla<string> = {
       return undefined;
     }
     return texto;
+  },
+};
+
+// La URL de RabbitMQ (spec 176): `amqp://` o `amqps://` (con TLS), con host y una dirección válida. Puede llevar la contraseña,
+// así que el error nunca repite el valor (RNF-06.2, RNF-19.176.1).
+const urlAmqp: Regla<string> = {
+  motivo: 'no es una URL amqp:// o amqps:// válida con host',
+  convertir: (texto) => {
+    if (!/^amqps?:\/\//i.test(texto) || !URL.canParse(texto)) return undefined;
+    const url = new URL(texto);
+    // amqplib decodifica el usuario y la contraseña con unescape(): solo llegan como se escribieron si cada % es un escape
+    // %XX de un carácter ASCII. Uno inválido o un carácter fuera de ASCII haría fallar cada conexión sin decir por qué.
+    const escapesAscii = (parte: string) => /^(?:[^%]|%[0-7][0-9A-Fa-f])*$/.test(parte);
+    return url.hostname && escapesAscii(url.username) && escapesAscii(url.password) ? texto : undefined;
   },
 };
 
@@ -245,5 +265,10 @@ export function cargarConfig(env: Entorno): ResultadoConfig<Config> {
     otelEndpoint: lector.opcional<string | undefined>('OTEL_EXPORTER_OTLP_ENDPOINT', undefined, urlHttp),
     otelHeaders: lector.opcional<string | undefined>('OTEL_EXPORTER_OTLP_HEADERS', undefined, cualquierTexto),
     otelServicio: lector.opcional('OTEL_SERVICE_NAME', 'm2-clientes', textoSinEspaciosAlBorde),
+    mensajeria: {
+      url: lector.opcional<string | undefined>('M2_RABBITMQ_URL', undefined, urlAmqp),
+      tiempoMs: lector.opcional('M2_TIEMPO_RABBITMQ_MS', 2000, enteroEntre(100, 60_000)),
+      esperaMaxS: lector.opcional('M2_RABBITMQ_ESPERA_MAX_S', 60, enteroEntre(1, 3600)),
+    },
   });
 }

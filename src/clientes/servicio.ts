@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Identidad } from '../auth/tokens.js';
 import { conIdempotencia, type RespuestaIdempotente } from '../bd/idempotencia.js';
 import type { BaseDeDatos } from '../bd/pool.js';
-import type { Consultar } from '../bd/transaccion.js';
+import { type Consultar, transaccion } from '../bd/transaccion.js';
 import { BloqueoHastaFueraDeRango, SinPermiso, SolicitudInvalida } from '../errores.js';
 import type {
   Bloqueo,
@@ -16,6 +16,8 @@ import type {
   PaginaBloqueos,
 } from './modelo.js';
 import type { CacheEstadoCuenta } from '../cache/estado-cuenta.js';
+import { eventoCreado, eventoLevantado } from '../mensajeria/eventos.js';
+import { guardarEvento } from '../mensajeria/outbox.js';
 import { obtenerMetricasModulo } from '../telemetria.js';
 import * as repositorio from './repositorio.js';
 import { actualizarPerfil, crearPerfil, obtenerPerfil, type PedidoHistorial } from './repositorio.js';
@@ -169,6 +171,9 @@ export async function obtenerEstadoCuenta(
 // 201 (RF-2.6.1.3), y un cliente sin perfil, 422 en vez de 404. Lo decide el repositorio, después del perfil, contra el
 // instante de creación de la base (RF-2.6.1.1). Uno anterior al año 0001, que el contrato admite y PostgreSQL no lee, va como
 // `-infinity`, anterior a cualquier instante. La huella guarda el cuerpo tal como llegó.
+// Spec 176: dentro del alta, primero se traba el perfil (RNF-08.176.1) y al final se guarda el evento `bloqueo.creado` con
+// `correlacionId`, el de la solicitud HTTP (RNF-10.176.1). Todo en la transacción de `conIdempotencia`: un 404 o un 422 deshace
+// también el evento (RNF-10.176.3), y una repetición de la clave vuelve antes del alta, sin evento nuevo (RNF-09.176.1).
 export async function crearBloqueo(
   pool: BaseDeDatos,
   cache: CacheEstadoCuenta,
@@ -176,6 +181,7 @@ export async function crearBloqueo(
   clienteId: string,
   clave: string,
   datos: BloqueoNuevo,
+  correlacionId: string,
 ): Promise<RespuestaIdempotente> {
   try {
     const hasta = datos.hasta === undefined ? undefined : instanteUtc(datos.hasta);
@@ -192,7 +198,9 @@ export async function crearBloqueo(
     };
     let creada = false;
     const respuesta = await conIdempotencia(pool, solicitud, async (consultar) => {
+      await repositorio.trabarCliente(consultar, cliente);
       const bloqueo = await repositorio.crearBloqueo(consultar, cliente, randomUUID(), enUtc, identidad.sub);
+      await guardarEvento(consultar, eventoCreado(bloqueo, cliente, correlacionId));
       creada = true;
       return { estado: 201, ubicacion: `/api/v1/clientes/${cliente}/bloqueos/${bloqueo.bloqueoId}`, cuerpo: bloqueo };
     });
@@ -224,8 +232,11 @@ export async function obtenerBloqueo(pool: BaseDeDatos, clienteId: string, bloqu
 
 // Levanta el bloqueo `bloqueoId` de `clienteId` (RF-2.6.3). Solo llega OPERADOR (el contrato), y su sub queda como autor. 404
 // si no es de ese cliente; 409 si ya fue levantado o venció (RF-2.6.3.1).
-// La copia del estado de cuenta se descarta después de que la sentencia confirmó (autocommit) y antes de responder
-// (RF-2.6.9.1); un 404 o un 409 sale antes y no la toca (RF-2.6.9.2).
+// Spec 176: corre en una transacción que traba el perfil (RNF-08.176.1), levanta el bloqueo, calcula el estado resultante y
+// guarda el evento `bloqueo.levantado` con `correlacionId` (RNF-10.176.2). Un 404 o un 409 lanza dentro y el ROLLBACK no deja
+// evento (RNF-10.176.3).
+// La copia del estado de cuenta se descarta después del COMMIT y antes de responder (RF-2.6.9.1); un 404 o un 409 sale antes
+// y no la toca (RF-2.6.9.2).
 export async function levantarBloqueo(
   pool: BaseDeDatos,
   cache: CacheEstadoCuenta,
@@ -233,9 +244,16 @@ export async function levantarBloqueo(
   clienteId: string,
   bloqueoId: string,
   { motivo }: LevantamientoBloqueo,
+  correlacionId: string,
 ): Promise<Bloqueo> {
   const cliente = normalizarUuid(clienteId);
-  const bloqueo = await repositorio.levantarBloqueo(delPool(pool), cliente, normalizarUuid(bloqueoId), motivo, identidad.sub);
+  const bloqueo = await transaccion(pool, async (consultar) => {
+    await repositorio.trabarCliente(consultar, cliente);
+    const levantado = await repositorio.levantarBloqueo(consultar, cliente, normalizarUuid(bloqueoId), motivo, identidad.sub);
+    const estado = await repositorio.estadoTrasCambio(consultar, cliente);
+    await guardarEvento(consultar, eventoLevantado(levantado, cliente, estado, correlacionId));
+    return levantado;
+  });
   await cache.invalidar(cliente);
   return bloqueo;
 }

@@ -478,3 +478,23 @@ describe('serializarError: lo que el log guarda de un error, ya limpio (RNF-03.3
     });
   });
 });
+
+// Spec 176 (RNF-19.176.1): la URL del broker puede traer la contraseña.
+describe('secretosDeConfig: la URL de RabbitMQ (spec 176)', () => {
+  const URL_RABBITMQ = 'amqp://m2:contrasena-del-broker@rabbitmq:5672';
+
+  it('suma la URL completa y su contraseña, también decodificada', () => {
+    const secretos = secretosDeConfig({ claveTokens: CLAVE, urlBd: URL_BD, mensajeria: { url: 'amqp://m2:p%40ss@rabbitmq', tiempoMs: 2000, esperaMaxS: 60 } });
+    expect(secretos).toEqual(expect.arrayContaining(['amqp://m2:p%40ss@rabbitmq', 'p%40ss', 'p@ss']));
+  });
+
+  it('un log con la URL no muestra la contraseña', () => {
+    const secretos = secretosDeConfig({ claveTokens: CLAVE, urlBd: URL_BD, mensajeria: { url: URL_RABBITMQ, tiempoMs: 2000, esperaMaxS: 60 } });
+    const texto = limpiarSecretos(`no conecta a ${URL_RABBITMQ} ni a amqp://otro:contrasena-del-broker@x`, secretos);
+    expect(texto).not.toContain('contrasena-del-broker');
+  });
+
+  it('sin URL no suma nada', () => {
+    expect(secretosDeConfig({ claveTokens: CLAVE, urlBd: URL_BD, mensajeria: { url: undefined, tiempoMs: 2000, esperaMaxS: 60 } })).toEqual([CLAVE, CONTRASENA]);
+  });
+});

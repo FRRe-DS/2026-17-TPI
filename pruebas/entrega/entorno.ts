@@ -7,5 +7,5 @@ import { crearEntorno } from '../entorno-real/entorno.js';
 export const COMPARTIDO = process.env.ENTREGA_KEYCLOAK === 'compartido';
 
 export const ENTORNO = COMPARTIDO
-  ? crearEntorno({ proyecto: 'm2-entrega-compartido', puertos: { panel: 8083, keycloak: 38180, m2: 38182 }, keycloak: 'compartido' })
-  : crearEntorno({ proyecto: 'm2-entrega', puertos: { panel: 38083, keycloak: 38080, m2: 38082 }, keycloak: 'propio' });
+  ? crearEntorno({ proyecto: 'm2-entrega-compartido', puertos: { panel: 8083, keycloak: 38180, m2: 38182, rabbitmq: 38772 }, keycloak: 'compartido' })
+  : crearEntorno({ proyecto: 'm2-entrega', puertos: { panel: 38083, keycloak: 38080, m2: 38082, rabbitmq: 38672 }, keycloak: 'propio' });

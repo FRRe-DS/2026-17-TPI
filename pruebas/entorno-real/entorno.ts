@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 // Un entorno real del frontend: Keycloak, M2 en modo `jwks`, el M6 simulado precargado y el panel en su imagen, levantados con
 // `docker-compose.front.yml` en un proyecto de compose propio y con puertos propios (spec 120, RNF-07.120.3). Lo usan `front-keycloak`
 // (spec 083) y la entrega, con valores distintos, sin chocar entre sí ni con el proyecto por defecto.
-export type Puertos = { panel: number; keycloak: number; m2: number };
+// `rabbitmq` es el AMQP del broker de la spec 176; su consola va en el puerto siguiente.
+export type Puertos = { panel: number; keycloak: number; m2: number; rabbitmq: number };
 export type OpcionesEntorno = {
   proyecto: string;
   puertos: Puertos;
@@ -36,6 +37,7 @@ export function crearEntorno(opciones: OpcionesEntorno): Entorno {
   const realm = `http://localhost:${puertos.keycloak}/realms/ds-2026-realm`;
   const env = (): NodeJS.ProcessEnv => ({ ...process.env, COMPOSE_PROFILES: 'front,keycloak', PANEL_PUERTO: String(puertos.panel),
     KEYCLOAK_PUERTO: String(puertos.keycloak), M2_PUERTO: String(puertos.m2), M2_MODO_TOKENS: 'jwks', M2_EMISOR_TOKENS: realm,
+    RABBITMQ_PUERTO: String(puertos.rabbitmq), RABBITMQ_PUERTO_CONSOLA: String(puertos.rabbitmq + 1),
     PANEL_URL_BD: 'centinela-base-no-heredar', PANEL_URL_M6_CONTROL: 'centinela-control-no-heredar',
   });
   const describirFalla = (error: unknown) => describirFallaDocker(error, env(), proyecto);

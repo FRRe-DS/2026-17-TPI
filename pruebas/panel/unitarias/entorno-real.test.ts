@@ -5,7 +5,7 @@ import { parse as parseYaml } from 'yaml';
 import * as frontKeycloak from '../../front-keycloak/entorno.js';
 
 // El entorno real parametrizable (spec 120, T1, RNF-07.120.3, RNF-07.120.4, RNF-19.120.1).
-const ENTREGA = crearEntorno({ proyecto: 'm2-entrega', puertos: { panel: 38083, keycloak: 38080, m2: 38082 }, keycloak: 'propio' });
+const ENTREGA = crearEntorno({ proyecto: 'm2-entrega', puertos: { panel: 38083, keycloak: 38080, m2: 38082, rabbitmq: 38672 }, keycloak: 'propio' });
 
 describe('crearEntorno', () => {
   afterEach(() => { delete process.env.M2_SECRETO_SERVICIO_PRUEBA; });
@@ -15,7 +15,8 @@ describe('crearEntorno', () => {
     expect(ENTREGA.realm).toBe('http://localhost:38080/realms/ds-2026-realm');
     const env = ENTREGA.env();
     expect(env).toMatchObject({ COMPOSE_PROFILES: 'front,keycloak', PANEL_PUERTO: '38083', KEYCLOAK_PUERTO: '38080',
-      M2_PUERTO: '38082', M2_MODO_TOKENS: 'jwks', M2_EMISOR_TOKENS: 'http://localhost:38080/realms/ds-2026-realm' });
+      M2_PUERTO: '38082', M2_MODO_TOKENS: 'jwks', M2_EMISOR_TOKENS: 'http://localhost:38080/realms/ds-2026-realm',
+      RABBITMQ_PUERTO: '38672', RABBITMQ_PUERTO_CONSOLA: '38673' });
     // Los centinelas comprueban que el panel de la imagen no hereda la base ni el control del M6 simulado.
     expect(env.PANEL_URL_BD).toMatch(/^centinela-/);
     expect(env.PANEL_URL_M6_CONTROL).toMatch(/^centinela-/);
@@ -51,7 +52,8 @@ describe('crearEntorno', () => {
     expect(frontKeycloak.PROYECTO).toBe('m2-front-keycloak');
     expect(frontKeycloak.ORIGEN).toBe('http://localhost:28083');
     expect(frontKeycloak.REALM).toBe('http://localhost:28080/realms/ds-2026-realm');
-    expect(frontKeycloak.envFront()).toMatchObject({ PANEL_PUERTO: '28083', KEYCLOAK_PUERTO: '28080', M2_PUERTO: '28082' });
+    expect(frontKeycloak.envFront()).toMatchObject({ PANEL_PUERTO: '28083', KEYCLOAK_PUERTO: '28080', M2_PUERTO: '28082',
+      RABBITMQ_PUERTO: '28672', RABBITMQ_PUERTO_CONSOLA: '28673' });
     expect(frontKeycloak.ENTORNO.vidaDelAccesoS).toBe(40);
     expect(typeof frontKeycloak.compose).toBe('function');
     expect(typeof frontKeycloak.docker).toBe('function');
@@ -61,7 +63,7 @@ describe('crearEntorno', () => {
 
 // El override del Keycloak compartido (spec 120, T7, RNF-07.120.5; plan, Integraciones).
 describe('overrideCompartido', () => {
-  const COMPARTIDO = crearEntorno({ proyecto: 'm2-entrega-compartido', puertos: { panel: 8083, keycloak: 38180, m2: 38182 }, keycloak: 'compartido' });
+  const COMPARTIDO = crearEntorno({ proyecto: 'm2-entrega-compartido', puertos: { panel: 8083, keycloak: 38180, m2: 38182, rabbitmq: 38772 }, keycloak: 'compartido' });
   const texto = overrideCompartido(COMPARTIDO);
 
   it('usa la imagen del consorcio con su realm, sin montar nada ni depender de la base de Keycloak', () => {

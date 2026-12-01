@@ -35,7 +35,8 @@ export function secretosDeConfig({
   urlBd,
   tokenServicio,
   otelHeaders,
-}: Pick<Config, 'claveTokens' | 'urlBd'> & Partial<Pick<Config, 'tokenServicio' | 'otelHeaders'>>): string[] {
+  mensajeria,
+}: Pick<Config, 'claveTokens' | 'urlBd'> & Partial<Pick<Config, 'tokenServicio' | 'otelHeaders' | 'mensajeria'>>): string[] {
   const secretos = new Set([claveTokens]);
   // El secreto del cliente con el que M2 pide su token de servicio a Keycloak (spec 125, RNF-19).
   if (tokenServicio !== undefined) secretos.add(tokenServicio.secreto);
@@ -50,6 +51,15 @@ export function secretosDeConfig({
       for (const secreto of [valor, decodificado, decodificado.split(/\s+/).at(-1) ?? '']) {
         if (secreto.length >= 8) secretos.add(secreto);
       }
+    }
+  }
+  // La URL del broker entera y su contraseña, también decodificada (spec 176, RNF-19.176.1): amqplib puede repetirla en un error.
+  if (mensajeria?.url !== undefined && URL.canParse(mensajeria.url)) {
+    secretos.add(mensajeria.url);
+    const { password } = new URL(mensajeria.url);
+    if (password !== '') {
+      secretos.add(password);
+      secretos.add(decodificar(password));
     }
   }
   if (URL.canParse(urlBd)) {

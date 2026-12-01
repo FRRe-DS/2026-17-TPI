@@ -58,6 +58,7 @@ export const crearBloqueo: Manejador = async (request, reply) => {
     clienteIdDe(request),
     clave,
     request.body as BloqueoNuevo,
+    request.id,
   );
   if (respuesta.ubicacion !== null) reply.header('Location', respuesta.ubicacion);
   return reply.code(respuesta.estado).send(respuesta.cuerpo);
@@ -85,4 +86,5 @@ export const levantarBloqueo: Manejador = async (request) =>
     clienteIdDe(request),
     (request.params as { bloqueoId: string }).bloqueoId,
     request.body as LevantamientoBloqueo,
+    request.id,
   );
