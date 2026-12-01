@@ -49,3 +49,21 @@
 - **Cómo se conecta:** con `transaccion()` de `src/bd/transaccion.ts`, la misma de las altas. El repositorio no cambió su lógica de rechazo.
 - **Tests:** `pruebas/integracion/mensajeria.test.ts`, bloque «levantarBloqueo (T3)»: `ACTIVO` con `levantadoEn` igual al de la respuesta y la correlación del pedido; `BLOQUEADO` con otro vigente; `409` por ya levantado y por vencido, y `404` por bloqueo de otro cliente, sin evento. Primero en rojo (3 fallas), después en verde. Siguen en verde `clientes.test.ts`, `clientes-http.test.ts`, `estado-cuenta-invalidacion.test.ts` y las del panel `pantalla-operador.test.ts` y `pantalla-estado-cuenta.test.ts`.
 - **Para mirar con atención:** el levantamiento ahora ocupa una conexión del pool durante cuatro sentencias en vez de una. Son milisegundos, y la traba solo hace esperar a otra operación de bloqueo del mismo cliente.
+
+### T4 — Configuración y secretos de la mensajería · commit `176/T4`
+
+- **Qué cambió:**
+  - `src/config.ts`: `Config.mensajeria` (`ConfigMensajeria`: `url`, `tiempoMs`, `esperaMaxS`), leída en `cargarConfig` de `M2_RABBITMQ_URL` (regla `urlAmqp`), `M2_TIEMPO_RABBITMQ_MS` (2000, de 100 a 60 000) y `M2_RABBITMQ_ESPERA_MAX_S` (60, de 1 a 3600).
+  - `src/logs.ts:secretosDeConfig`: suma la URL del broker entera y su contraseña, tal como está escrita y decodificada.
+  - `ejemplo.env`: las tres variables con su comentario. La URL por defecto apunta al servicio `rabbitmq` del compose, que llega en T9.
+  - `pruebas/ayudas/app.ts`: `CONFIG` suma `mensajeria` sin URL.
+- **Por qué así:**
+  - La URL es opcional, como la de Redis: sin ella M2 no se conecta a ningún broker y los eventos esperan en la base (RNF-06.176.1, RNF-13.176.1).
+  - `urlAmqp` exige host y nunca repite el valor en su error, porque la URL puede traer la contraseña (RNF-19.176.1).
+  - Se tacha también la URL completa. `amqplib` puede citarla en un error, y con la contraseña sola se vería el usuario y el host. Eso no es secreto, pero así la regla es una sola.
+- **Cómo se conecta:** `construirApp` ya pasa `secretosDeConfig(config)` al logger, así que todo log de la app tacha la URL. T5 y T7 leen `config.mensajeria`.
+- **Tests:**
+  - `pruebas/unitarias/config.test.ts`: los valores por defecto y con todas las variables suman `mensajeria`. Bloque «mensajería con RabbitMQ»: `amqp`, `amqps` y mayúsculas, vacía como ausente, los bordes de los rangos, los rechazos (`http://`, sin host, sin esquema, fuera de rango) y que el error no repite la contraseña.
+  - `pruebas/unitarias/secretos.test.ts`: la URL y su contraseña codificada y decodificada, un log que no la muestra y nada sin URL.
+  - `pruebas/unitarias/ejemplo-env.test.ts`: las tres variables en `DEL_SERVICIO`.
+  - Primero en rojo (21 fallas), después en verde. Todo el proyecto `unitarias`: 5430 de 5430.

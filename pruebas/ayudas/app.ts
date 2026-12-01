@@ -29,6 +29,7 @@ export const CONFIG: Config = {
   cacheTtlS: 60,
   tiempoRedisMs: 200,
   tokenServicio: undefined,
+  mensajeria: { url: undefined, tiempoMs: 2000, esperaMaxS: 60 },
 };
 
 // Un contrato armado en la prueba, para los casos que el contrato de prueba no tiene.

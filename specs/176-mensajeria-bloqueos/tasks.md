@@ -32,7 +32,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
 
 ## Publicación
 
-- [ ] **T4. Configuración y secretos de la mensajería.** RNF-06.176.1, RNF-19.176.1
+- [x] **T4. Configuración y secretos de la mensajería.** RNF-06.176.1, RNF-19.176.1
   - Hecho cuando: `cargarConfig` devuelve `mensajeria: { url?, tiempoMs, esperaMaxS }` desde `M2_RABBITMQ_URL`, `M2_TIEMPO_RABBITMQ_MS` (2000 por defecto, de 100 a 60 000) y `M2_RABBITMQ_ESPERA_MAX_S` (60 por defecto, de 1 a 3600).
     - `config.test.ts` comprueba los valores por defecto, que sin `M2_RABBITMQ_URL` `url` queda sin definir, que `http://…` y los valores fuera de rango se rechazan, y que `amqp://` y `amqps://` se aceptan.
     - `secretosDeConfig` suma la contraseña y la URL completa del broker, y `pruebas/unitarias/secretos.test.ts` (el que ya prueba `secretosDeConfig`; el plan lo llama `logs.test.ts`) comprueba que un log con la URL no muestra la contraseña.
