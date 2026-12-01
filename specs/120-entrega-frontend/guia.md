@@ -275,7 +275,7 @@
   - El borrador de la Visión general de esta guía.
 - **Por qué así.**
   - La guía de uso no copia las contraseñas de desarrollo: enlaza la sección de `docs/probar-m2.md` que las explica. Para Azure dice que la contraseña se pide al grupo por un canal privado (RNF-19.120.1).
-  - Tampoco enlaza `docs/guias/173-keycloak-compartido.md`, que todavía no está en `main` (PR #174). Para el Keycloak compartido nombra `npm run front:entrega:compartido` y la condición del puerto 8083.
+  - Para el Keycloak compartido nombra `npm run front:entrega:compartido` y la condición del puerto 8083. Cuando #174 llegó a `main`, después de la validación, la sección 4 pasó a enlazar el apartado de `docs/probar-m2.md` y el ADR 080 que agregó ese fix.
   - Cada texto de la interfaz que cita la guía (botones, títulos y avisos de las fallas) se buscó en `panel/cliente/src/` antes de escribirlo. En la Visión general, el camino del pedido sale de `panel/servidor/auth/`, `proxy.ts` y del contrato (`/api/v1/clientes/{clienteId}/viajes`).
 - **Verificación.** Los enlaces relativos de la guía de uso, del README y de la Visión general apuntan a archivos que existen. Ninguno de los tres archivos tiene un token ni una contraseña. `node scripts/spec-check.mjs` en verde.
 

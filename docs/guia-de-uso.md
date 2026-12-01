@@ -43,7 +43,7 @@ El Keycloak del consorcio (la imagen de M1, Keycloak 23) trae el mismo realm. Su
 npm run front:entrega:compartido
 ```
 
-Cómo levantar M2 contra otros Keycloak: [Probar M2](probar-m2.md), sección 9.
+Cómo apuntar M2 y el panel a una instancia del Keycloak compartido (variables, `KC_HOSTNAME` y el puerto): [Con el Keycloak compartido del consorcio](probar-m2.md#con-el-keycloak-compartido-del-consorcio), en «Probar M2». El acuerdo del consorcio y su porqué están en el [ADR 080](adr/080-keycloak.md).
 
 ## 5. Usuarios de ejemplo de desarrollo
 
