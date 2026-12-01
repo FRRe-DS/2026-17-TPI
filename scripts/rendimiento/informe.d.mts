@@ -1,5 +1,11 @@
 // Tipos de informe.mjs, para las pruebas en TypeScript (spec 189).
 export declare const META_P95_MS: number;
+export declare const USUARIOS_VIRTUALES: number;
+export declare const DURACION_S: number;
+export declare const CORTE_S: number;
+export declare const CLIENTE_SERVICIO: string;
+export declare const SCOPE_SERVICIO: string;
+export declare const COMANDO: string;
 export declare const METRICA_DURACION: string;
 export declare const METRICA_CONSULTAS: string;
 export declare const METRICA_ERRORES: string;
@@ -26,3 +32,21 @@ export declare function leerCorrida(resumen: unknown): Corrida;
 export declare function totalDeErrores(corrida: Corrida): number;
 export declare function veredicto(corridas: { conCache: Corrida; sinCache?: Corrida }): Veredicto;
 export declare function redondear(valor: number): number;
+
+/** Dónde y con qué se midió (RNF-16.189.5). */
+export interface Condiciones {
+  /** ISO 8601. */
+  fecha: string;
+  commit: string;
+  cambiosSinCommitear: boolean;
+  procesador: string;
+  nucleos: number;
+  memoriaBytes: number;
+  sistema: string;
+  node: string;
+  docker: string;
+  k6: string;
+}
+
+export declare function informeMarkdown(datos: { conCache: Corrida; sinCache: Corrida; condiciones: Condiciones; veredicto: Veredicto }): string;
+export declare function ocultar(texto: string, secretos: readonly (string | undefined)[]): string;

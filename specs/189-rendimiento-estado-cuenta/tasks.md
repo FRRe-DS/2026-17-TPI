@@ -6,7 +6,7 @@
 - [x] **T2. Lectura de una corrida y veredicto.** RNF-16.189.4, RNF-16.189.6, RNF-16.189.7
   - Hecho cuando: `scripts/rendimiento/informe.mjs` (con `informe.d.mts`) saca de un resumen de k6 las consultas, las consultas por segundo, p50, p95, p99, el máximo y los errores con un conteo por cada código observado (falla si no suman el total); el veredicto da cumplida con p95 200 y 0 errores, no cumplida con p95 201 o con un error, e ignora la corrida sin caché; las pruebas unitarias están en verde.
 
-- [ ] **T3. Informe en Markdown y filtro de salida.** RNF-16.189.5, RNF-16.189.7, RNF-19.189.1
+- [x] **T3. Informe en Markdown y filtro de salida.** RNF-16.189.5, RNF-16.189.7, RNF-19.189.1
   - Hecho cuando: `informeMarkdown` arma la meta y su origen, la tabla con y sin caché, los errores por código, «Meta cumplida» o «Meta no cumplida», las condiciones y cómo repetirla; el filtro reemplaza el secreto y todo JWT por `[oculto]`; las pruebas muestran que ni el secreto del realm ni un JWT llegan al informe ni a la salida filtrada.
 
 - [ ] **T4. Script de k6.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.4
