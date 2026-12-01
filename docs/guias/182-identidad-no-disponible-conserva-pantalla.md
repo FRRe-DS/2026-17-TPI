@@ -30,9 +30,10 @@ No cambia lo que se ve: sin sesión y con la identidad caída, la pantalla sigue
 
 ## Pruebas
 
-- `pruebas/panel/unitarias/rutas.test.ts`:
+- `pruebas/panel/unitarias/rutas.test.ts`, bloque «modo real con la identidad no disponible (#182)»:
   - Sin sesión y con la identidad no disponible, `resolver` no redirige y conserva la pantalla y su id.
   - `sesionParaRutas` en cada estado, con sesión y sin ella.
+  - En la raíz no redirige con la identidad caída, y al volver la sesión lleva a Inicio.
 - `pruebas/front-keycloak/sesion.test.ts`, prueba nueva contra Keycloak real:
   1. `cliente1` ingresa.
   2. Una pestaña nueva abre `#/preferencias` con `/auth/sesion` interceptado en `503`.
@@ -51,8 +52,8 @@ npm test && npm run lint && npm run build && npm run panel:navegador
 ```
 
 Resultado en esta rama:
-- `rutas.test.ts`: 73 de 73.
+- `rutas.test.ts`: 74 de 74.
 - `front:keycloak`: 8 de 8.
-- `npm test`: 6461 de 6461.
+- `npm test`: 6462 de 6462.
 - `panel:navegador`: 327 de 327.
 - Lint y build, en verde.

@@ -114,24 +114,6 @@ describe('sin sesión todo manda a #/ingresar (RNF-12.9)', () => {
     expect(resolver('#/detalle-tecnico', 'consultando')).toEqual({ ruta: { pantalla: 'detalle-tecnico' } });
     expect(resolver('', 'consultando')).toEqual({ ruta: { pantalla: 'raiz' } });
   });
-
-  // #182: sin sesión y con la identidad caída (`/auth/sesion` da 503) todavía no se sabe si hay sesión. Redirigir a #/ingresar
-  // perdía la pantalla pedida, y «Reintentar» terminaba en Inicio.
-  it('sin sesión y con la identidad no disponible, el modo real tampoco redirige: la pantalla pedida sigue en el hash', () => {
-    expect(sesionParaRutas('no-disponible', undefined)).toBe('consultando');
-    expect(resolver('#/preferencias', sesionParaRutas('no-disponible', undefined))).toEqual({ ruta: { pantalla: 'preferencias' } });
-    expect(resolver(`#/calificar/${ID}`, sesionParaRutas('no-disponible', undefined))).toEqual({ ruta: { pantalla: 'calificar', id: ID } });
-  });
-
-  it('el modo real pasa a resolver la sesión que hay, o «consultando» mientras no se sabe', () => {
-    const cliente = { rol: 'CLIENTE' as const };
-    expect(sesionParaRutas('cargando', undefined)).toBe('consultando');
-    expect(sesionParaRutas('sin-sesion', undefined)).toBeUndefined();
-    expect(sesionParaRutas('activa', cliente)).toBe(cliente);
-    // Con sesión, una caída de la identidad no cambia la ruta: la pantalla sigue y el aviso de reingreso lo dice.
-    expect(sesionParaRutas('no-disponible', cliente)).toBe(cliente);
-    expect(sesionParaRutas('sin-sesion', cliente)).toBe(cliente);
-  });
 });
 
 describe('con sesión', () => {
@@ -158,5 +140,30 @@ describe('con sesión', () => {
 
   it('una ruta inexistente es «no encontrada» y no redirige', () => {
     expect(resolver('#/nada', conRol('CLIENTE'))).toEqual({ ruta: { pantalla: 'no-encontrada' } });
+  });
+});
+
+describe('modo real con la identidad no disponible (#182)', () => {
+  // Sin sesión y con la identidad caída (`/auth/sesion` da 503) todavía no se sabe si hay sesión. Redirigir a #/ingresar
+  // perdía la pantalla pedida, y «Reintentar» terminaba en Inicio.
+  it('sin sesión y con la identidad no disponible, el modo real tampoco redirige: la pantalla pedida sigue en el hash', () => {
+    expect(sesionParaRutas('no-disponible', undefined)).toBe('consultando');
+    expect(resolver('#/preferencias', sesionParaRutas('no-disponible', undefined))).toEqual({ ruta: { pantalla: 'preferencias' } });
+    expect(resolver(`#/calificar/${ID}`, sesionParaRutas('no-disponible', undefined))).toEqual({ ruta: { pantalla: 'calificar', id: ID } });
+  });
+
+  it('el modo real pasa a resolver la sesión que hay, o «consultando» mientras no se sabe', () => {
+    const cliente = { rol: 'CLIENTE' as const };
+    expect(sesionParaRutas('cargando', undefined)).toBe('consultando');
+    expect(sesionParaRutas('sin-sesion', undefined)).toBeUndefined();
+    expect(sesionParaRutas('activa', cliente)).toBe(cliente);
+    // Con sesión, una caída de la identidad no cambia la ruta: la pantalla sigue y el aviso de reingreso lo dice.
+    expect(sesionParaRutas('no-disponible', cliente)).toBe(cliente);
+    expect(sesionParaRutas('sin-sesion', cliente)).toBe(cliente);
+  });
+
+  it('en la raíz, con la identidad caída no redirige, y al volver la sesión lleva a Inicio', () => {
+    expect(resolver('', sesionParaRutas('no-disponible', undefined))).toEqual({ ruta: { pantalla: 'raiz' } });
+    expect(resolver('', sesionParaRutas('activa', { rol: 'CLIENTE' }))).toEqual({ ruta: { pantalla: 'inicio' }, redirigirA: '#/inicio' });
   });
 });
