@@ -21,14 +21,15 @@ Con la suite completa la máquina está cargada y `escuchar` tarda más, así qu
 - Con una espera temporal de 2 s entre `levantarRabbitmq` y `escuchar`, la prueba falla **siempre**, con el mismo «Llegaron 0 de 4 mensajes en 30000 ms».
 - Con el arreglo y la misma espera de 2 s, pasa.
 
-No es un error del despachador: hace lo que pide la spec.
+No es un error del despachador: hace lo que pide la spec. El issue proponía registrar los intentos y cuánto tardaba RabbitMQ en volver; no hizo falta, porque la reproducción con la espera de 2 s confirma el mecanismo sin depender de esos tiempos.
 
 ## Qué cambió
 
 Solo la prueba, en `pruebas/integracion/despachador.test.ts`:
 - `despachador({ …, puerta })`: con `puerta.cerrada`, el publicador falla con `FalloPublicacion('sin-conexion')` sin tocar el broker. Con la puerta abierta, publica con el publicador real.
 - En la prueba del broker que vuelve, la puerta está abierta mientras el broker está detenido. Así, los fallos que se comprueban (`intentos`, `ultimo_fallo`, avisos sin datos sensibles) son los reales.
-- Se cierra justo antes de levantar el broker nuevo y se abre cuando el consumidor ya enlazó su cola. Al abrirla, el publicador real tiene que reconectar por su cuenta, porque su conexión anterior murió con el broker viejo. Eso es lo que la prueba quiere comprobar (RNF-09.176.2).
+- Se cierra justo antes de levantar el broker nuevo y se abre cuando el consumidor ya enlazó su cola. Al abrirla, el publicador real se conecta por primera vez: el despachador se crea con el broker ya detenido, así que todos sus intentos anteriores fallaron. Lo que la prueba comprueba es que, después de esos fallos, el mismo despachador publica solo cuando el broker vuelve (RNF-09.176.2).
+- Una publicación que estaba en curso al cerrar la puerta no llega al broker nuevo: el publicador corta cada intento a los `TIEMPO_MS` (1 s), y levantar RabbitMQ tarda bastante más.
 
 ## Por qué así
 
