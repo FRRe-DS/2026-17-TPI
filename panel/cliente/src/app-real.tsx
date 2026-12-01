@@ -8,7 +8,7 @@ import { crearSesionReal } from './fuentes/sesion-real.js';
 import { usarRuta } from './hooks/usar-ruta.js';
 import { guardia } from './logica/guardia.js';
 import { perfilActual } from './logica/perfil-actual.js';
-import { espaciosDe, permiteRutaReal, type Espacio } from './logica/permisos-reales.js';
+import { espacioDeRuta, espaciosDe, permiteRutaReal, type Espacio } from './logica/permisos-reales.js';
 import { crearUltimoPedido } from './logica/ultimo-pedido.js';
 import { IngresarReal } from './pantallas/ingresar-real.js';
 import { Inicio } from './pantallas/inicio.js';
@@ -23,7 +23,7 @@ import { Operador } from './pantallas/operador.js';
 import { DetalleTecnico } from './pantallas/detalle-tecnico.js';
 import { PuertaPerfil } from './pantallas/puerta-perfil.js';
 import { ContextoSesionEditable, AvisoReingreso } from './componentes/sesion-editable.js';
-import { enlace, inicioDe, sesionParaRutas } from './rutas.js';
+import { enlace, inicioDe, interpretar, sesionParaRutas } from './rutas.js';
 
 const fuente = crearSesionReal();
 const ultimoPedido = crearUltimoPedido();
@@ -39,7 +39,7 @@ const AVISOS: Record<string, string> = { invalido: 'No se pudo completar el ingr
 
 export function AppReal({ m6Simulado = true }: { m6Simulado?: boolean }) {
   const estado = useSyncExternalStore(fuente.suscribir, fuente.actual);
-  const [elegido, elegir] = useState<Espacio>('CLIENTE');
+  const [elegido, elegir] = useState<Espacio>(() => espacioDeRuta(interpretar(window.location.hash).pantalla));
   const espacios = estado.sesion ? espaciosDe(estado.sesion) : [];
   const espacio = espacios.includes(elegido) ? elegido : espacios[0] ?? 'CLIENTE';
   const sesion = estado.sesion && { sub: estado.sesion.sub, rol: espacios.length ? espacio : 'CONDUCTOR' as const };
