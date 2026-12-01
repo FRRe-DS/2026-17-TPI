@@ -57,3 +57,13 @@ it('si una animación finita corre más del tope, falla con su nombre y su eleme
   await conAnimacion('.caja { animation: mover 60s linear 1 forwards; }');
   await expect(asentar(pagina, 500)).rejects.toThrow(/mover.*DIV#caja\.caja|DIV#caja\.caja.*mover/);
 });
+
+// Revisión de #192: una animación que se pausa a mitad de la espera deja de correr y su `finished` no llega. La espera lo nota
+// en la vuelta siguiente y no se queda hasta el tope.
+it('si una animación se pausa a mitad de la espera, deja de esperarla enseguida', async () => {
+  await conAnimacion('.caja { animation: mover 30s linear 1 forwards; }');
+  await pagina.evaluate(() => { setTimeout(() => document.getAnimations()[0]?.pause(), 200); });
+  const inicio = Date.now();
+  await asentar(pagina);
+  expect(Date.now() - inicio).toBeLessThan(1500);
+});

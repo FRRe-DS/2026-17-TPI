@@ -61,8 +61,11 @@ export async function asentar(pagina: Page, topeMs = TOPE_ASENTAR_MS): Promise<v
           return `${nombre} en ${donde}`;
         });
       }
-      // Un cuadro más después de la tanda, para que una transición que arrancó en su `transitionend` ya figure en la vuelta siguiente.
-      await Promise.race([Promise.allSettled(corriendo.map((animacion) => animacion.finished)), new Promise((listo) => setTimeout(listo, restante))]);
+      // Se vuelve a mirar cuando termina la tanda o a los 100 ms, lo que llegue primero: una animación que se pausa a mitad de la
+      // espera deja de correr y su `finished` no llega (revisión de #192). Después, dos cuadros más, para que una transición que
+      // arrancó en su `transitionend` ya figure en la vuelta siguiente.
+      await Promise.race([Promise.allSettled(corriendo.map((animacion) => animacion.finished)),
+        new Promise((listo) => setTimeout(listo, Math.min(restante, 100)))]);
       await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
     }
   }, topeMs);

@@ -25,7 +25,7 @@ La causa más probable sigue siendo la del issue: una animación que quedó paus
 
 - `pruebas/capturas/capturar.ts`: `asentar(pagina, topeMs = TOPE_ASENTAR_MS)`, ahora exportada.
   - Espera solo las animaciones finitas **que corren** (`playState === 'running'`). Las pausadas no avanzan solas y no cambian el cuadro. Una que todavía no arrancó (inicio pendiente) figura como `running` y sí se espera; si nunca arrancara, fallaría al llegar al tope. La captura las fija igual con `animations: 'disabled'`.
-  - Después de cada tanda deja pasar dos cuadros y vuelve a mirar, porque una transición que termina puede disparar otra.
+  - Vuelve a mirar cuando termina la tanda o a los 100 ms, lo que llegue primero: una animación que se pausa a mitad de la espera deja de correr y no se espera más (revisión de #192). Después de cada vuelta deja pasar dos cuadros, porque una transición que termina puede disparar otra.
   - `TOPE_ASENTAR_MS` = 5 s, más de diez veces la animación finita más larga del panel. Si al llegar al tope algo sigue corriendo, falla con el nombre de la animación (o la propiedad de la transición) y su elemento (con el pseudoelemento, si es de un `::before` o `::after`), por ejemplo `mover en DIV#caja.caja`. Antes, el tope de 2 s cortaba la espera y la corrida seguía como si nada.
 - `pruebas/panel/navegador/asentar.test.ts`, nuevo: cinco casos en Chrome real, sobre páginas armadas a mano.
   1. Espera una animación finita que corre.
@@ -33,6 +33,7 @@ La causa más probable sigue siendo la del issue: una animación que quedó paus
   3. No espera una animación pausada.
   4. No espera un indicador infinito.
   5. Falla, nombrando la animación, si una corre más del tope.
+  6. Deja de esperar enseguida una animación que se pausa a mitad de la espera (revisión de #192).
 
   Con el `asentar` anterior fallaban tres: la transición encadenada no se esperaba, la pausada tardaba los 2 s del tope y la larga se cortaba sin error.
 
@@ -51,7 +52,8 @@ npm test && npm run lint && npm run build && npm run panel:navegador
 ```
 
 Resultado en esta rama:
-- `asentar.test.ts`: 5 de 5.
+
+- `asentar.test.ts`: 6 de 6.
 - `panel:capturas`: 2 pruebas, 113 s, «120 capturas, 0 con algún hallazgo de medición», sin colgarse ni fallar (con el tope de 2 s tardaba 112 s).
 - `npm test`: 6459 de 6459.
 - `panel:navegador`: 332 de 332.
