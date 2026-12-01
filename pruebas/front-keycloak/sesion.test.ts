@@ -33,6 +33,11 @@ it('doble rol cambia espacio sin identidad nueva; operador actúa sin perfil pro
       // RNF-15.119.7, RNF-15.83.1).
       await pagina.getByLabel('Espacio', { exact: true }).waitFor();
       await medirEnAnchosYTemas(pagina);
+      // #187: recargar en `#/operador` con los dos roles abre el espacio OPERADOR, no «Acceso no permitido».
+      await pagina.goto(`${ORIGEN}/#/operador`); await pagina.reload();
+      await pagina.getByRole('heading', { name: 'Operador: bloqueos', exact: true }).waitFor();
+      expect(await pagina.getByLabel('Espacio', { exact: true }).inputValue()).toBe('OPERADOR');
+      expect(await pagina.getByRole('heading', { name: 'Acceso no permitido', exact: true }).count()).toBe(0);
     } finally { await doble.close(); }
     const operador = await chrome.newContext();
     try {
