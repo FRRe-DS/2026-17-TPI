@@ -118,6 +118,18 @@ export async function trabarCliente(consultar: Consultar, clienteId: string): Pr
   return (rowCount ?? 0) > 0;
 }
 
+// El estado de cuenta de `clienteId` tal como queda después de una operación de bloqueo (spec 176, RNF-10.176.2): BLOQUEADO si
+// le queda algún bloqueo vigente, con la misma condición que `obtenerEstadoCuenta`, y ACTIVO si no. Va después de
+// `trabarCliente`: en READ COMMITTED, cada sentencia ve lo confirmado hasta que empieza, así que ve todas las operaciones de ese
+// cliente confirmadas antes de la traba, y las de la propia transacción (RNF-08.176.1).
+export async function estadoTrasCambio(consultar: Consultar, clienteId: string): Promise<EstadoCuenta['estado']> {
+  const { rows } = await consultar<{ bloqueado: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM bloqueos_cliente WHERE cliente_id = $1 AND ${BLOQUEO_VIGENTE}) AS bloqueado`,
+    [clienteId],
+  );
+  return rows[0]?.bloqueado ? 'BLOQUEADO' : 'ACTIVO';
+}
+
 // Crea el bloqueo `bloqueoId` de `clienteId` (RF-2.6.1), con `autor` (el sub del operador) como `creado_por`. Sin perfil,
 // `NoEncontrado` (404), antes de mirar la fecha. `hasta` tiene que ser posterior al instante de creación: el mismo
 // clock_timestamp() es `creado_en` y la referencia de la comparación, así que `desde` (= `creadoEn`) nunca queda después de

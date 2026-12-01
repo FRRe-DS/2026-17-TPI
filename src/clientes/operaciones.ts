@@ -86,4 +86,5 @@ export const levantarBloqueo: Manejador = async (request) =>
     clienteIdDe(request),
     (request.params as { bloqueoId: string }).bloqueoId,
     request.body as LevantamientoBloqueo,
+    request.id,
   );

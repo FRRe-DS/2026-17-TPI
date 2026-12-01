@@ -21,7 +21,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
       - un `422` (`hasta` pasado) y un `404` (cliente sin perfil) no dejan filas;
       - la misma `Idempotency-Key` dos veces deja una sola fila.
     - `clientes.test.ts`, `clientes-http.test.ts` y `npm run contrato:test` siguen en verde sin cambios en las respuestas.
-- [ ] **T3. `levantarBloqueo` en transacción, con su estado y su evento.** RNF-10.176.2, RNF-10.176.3, RNF-08.176.1
+- [x] **T3. `levantarBloqueo` en transacción, con su estado y su evento.** RNF-10.176.2, RNF-10.176.3, RNF-08.176.1
   - Hecho cuando: `servicio.levantarBloqueo` recibe `correlacionId` y corre en `transaccion()` con `trabarCliente`, el `UPDATE` de siempre, `repositorio.estadoTrasCambio` y `guardarEvento(eventoLevantado(…))`; la caché se invalida después del `COMMIT`, como hoy, y `operaciones.ts` le pasa `request.id`.
     - `estadoTrasCambio` usa la misma condición `BLOQUEO_VIGENTE` que `obtenerEstadoCuenta`.
     - `mensajeria.test.ts` suma por HTTP:

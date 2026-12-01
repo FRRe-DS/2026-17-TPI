@@ -70,6 +70,14 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
       payload,
     });
 
+  const levantar = (clienteId: string, bloqueoId: string, motivo = 'Regularizó la situación') =>
+    app().inject({
+      method: 'PATCH',
+      url: `/api/v1/clientes/${clienteId}/bloqueos/${bloqueoId}`,
+      headers: { authorization: autorizacion(OPERADOR, ['OPERADOR']) },
+      payload: { motivo },
+    });
+
   const eventosDe = async (clienteId: string) =>
     (await pool.query<FilaEvento>('SELECT * FROM eventos_salientes WHERE cliente_id = $1 ORDER BY secuencia', [clienteId])).rows;
 
@@ -125,6 +133,57 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
       expect(segunda.statusCode).toBe(201);
       expect(segunda.json()).toEqual(primera.json());
       expect(await eventosDe(clienteId)).toHaveLength(1);
+    });
+  });
+
+  describe('levantarBloqueo (T3)', () => {
+    it('levantar el único bloqueo deja un bloqueo.levantado ACTIVO, con el levantadoEn de la respuesta', async () => {
+      const clienteId = await clienteConPerfil();
+      const { bloqueoId } = (await bloquear(clienteId, { motivo: 'Deuda' })).json();
+      const respuesta = await levantar(clienteId, bloqueoId);
+      expect(respuesta.statusCode).toBe(200);
+      const levantado = respuesta.json();
+
+      const eventos = await eventosDe(clienteId);
+      expect(eventos.map((e) => e.tipo_evento)).toEqual(['bloqueo.creado', 'bloqueo.levantado']);
+      const evento = eventos[1];
+      expect(evento).toMatchObject({ bloqueo_id: bloqueoId, correlacion_id: respuesta.headers['x-request-id'], publicado_en: null });
+      expect(evento?.ocurrido_en.toISOString()).toBe(levantado.levantadoEn);
+      expect(evento?.datos).toEqual({ clienteId, bloqueoId, levantadoEn: levantado.levantadoEn, estadoCuenta: 'ACTIVO' });
+    });
+
+    it('con dos bloqueos vigentes, levantar uno deja BLOQUEADO', async () => {
+      const clienteId = await clienteConPerfil();
+      const { bloqueoId } = (await bloquear(clienteId, { motivo: 'Deuda' })).json();
+      expect((await bloquear(clienteId, { motivo: 'Otra deuda' })).statusCode).toBe(201);
+      expect((await levantar(clienteId, bloqueoId)).statusCode).toBe(200);
+      const eventos = await eventosDe(clienteId);
+      expect(eventos.at(-1)).toMatchObject({ tipo_evento: 'bloqueo.levantado', datos: { estadoCuenta: 'BLOQUEADO' } });
+    });
+
+    it('un 409 (ya levantado) no deja un segundo evento', async () => {
+      const clienteId = await clienteConPerfil();
+      const { bloqueoId } = (await bloquear(clienteId, { motivo: 'Deuda' })).json();
+      expect((await levantar(clienteId, bloqueoId)).statusCode).toBe(200);
+      expect((await levantar(clienteId, bloqueoId)).statusCode).toBe(409);
+      expect((await eventosDe(clienteId)).map((e) => e.tipo_evento)).toEqual(['bloqueo.creado', 'bloqueo.levantado']);
+    });
+
+    it('un 409 (vencido) no deja evento', async () => {
+      const clienteId = await clienteConPerfil();
+      const { bloqueoId } = (await bloquear(clienteId, { motivo: 'Deuda', hasta: new Date(Date.now() + 1500).toISOString() })).json();
+      await new Promise((listo) => setTimeout(listo, 1600));
+      expect((await levantar(clienteId, bloqueoId)).statusCode).toBe(409);
+      expect((await eventosDe(clienteId)).map((e) => e.tipo_evento)).toEqual(['bloqueo.creado']);
+    });
+
+    it('un 404 (bloqueo de otro cliente) no deja evento', async () => {
+      const duenio = await clienteConPerfil();
+      const otro = await clienteConPerfil();
+      const { bloqueoId } = (await bloquear(duenio, { motivo: 'Deuda' })).json();
+      expect((await levantar(otro, bloqueoId)).statusCode).toBe(404);
+      expect(await eventosDe(otro)).toEqual([]);
+      expect((await eventosDe(duenio)).map((e) => e.tipo_evento)).toEqual(['bloqueo.creado']);
     });
   });
 });

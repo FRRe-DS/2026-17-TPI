@@ -36,3 +36,16 @@
   - `pruebas/integracion/mensajeria.test.ts` (nuevo), bloque «crearBloqueo (T2)»: la fila de un `201` con sus `datos`, `ocurrido_en` igual a `creadoEn` y la correlación de la respuesta; `hasta` `null`; un `422` y un `404` sin filas; la misma clave dos veces con una sola fila. Primero en rojo (3 fallas), después 5 de 5.
   - `pruebas/integracion/telemetria.test.ts` pasa el `correlacionId` en sus llamadas directas al servicio. Siguen en verde `clientes.test.ts`, `clientes-http.test.ts` y las pruebas HTTP (`pruebas/http`).
 - **Para mirar con atención:** la traba también corre cuando el cliente no existe. No traba nada, y `exigirPerfil` da el `404` en la sentencia siguiente.
+
+### T3 — `levantarBloqueo` en transacción, con su estado y su evento · commit `176/T3`
+
+- **Qué cambió:**
+  - `src/clientes/servicio.ts:levantarBloqueo`: recibe `correlacionId` y corre en `transaccion()`: `trabarCliente`, el `levantarBloqueo` del repositorio, `estadoTrasCambio` y `guardarEvento(eventoLevantado(…))`. La caché se invalida después del `COMMIT`, como antes. `operaciones.ts:levantarBloqueo` le pasa `request.id`.
+  - `src/clientes/repositorio.ts:estadoTrasCambio`: `EXISTS` sobre los bloqueos vigentes del cliente con la misma condición `BLOQUEO_VIGENTE` de `obtenerEstadoCuenta`.
+- **Por qué así:**
+  - Antes era una sola sentencia en autocommit. Para que el evento quede o no quede junto con el levantamiento hace falta una transacción (RNF-10.176.3). Los rechazos del repositorio (`404`, `409`) no son errores de la base: lanzan dentro de la transacción y el `ROLLBACK` deshace la traba y nada más.
+  - El estado se calcula después de la traba. En READ COMMITTED esa sentencia ve todo lo que otra operación del mismo cliente confirmó antes, y el `UPDATE` propio (RNF-08.176.1). Así un levantamiento no anuncia `ACTIVO` si otro operador acaba de crear un bloqueo.
+  - `CURRENT_TIMESTAMP` es el instante de inicio de la transacción. `levantado_en` y la condición de vigencia de `estadoTrasCambio` usan el mismo instante, así que no pueden contradecirse.
+- **Cómo se conecta:** con `transaccion()` de `src/bd/transaccion.ts`, la misma de las altas. El repositorio no cambió su lógica de rechazo.
+- **Tests:** `pruebas/integracion/mensajeria.test.ts`, bloque «levantarBloqueo (T3)»: `ACTIVO` con `levantadoEn` igual al de la respuesta y la correlación del pedido; `BLOQUEADO` con otro vigente; `409` por ya levantado y por vencido, y `404` por bloqueo de otro cliente, sin evento. Primero en rojo (3 fallas), después en verde. Siguen en verde `clientes.test.ts`, `clientes-http.test.ts`, `estado-cuenta-invalidacion.test.ts` y las del panel `pantalla-operador.test.ts` y `pantalla-estado-cuenta.test.ts`.
+- **Para mirar con atención:** el levantamiento ahora ocupa una conexión del pool durante cuatro sentencias en vez de una. Son milisegundos, y la traba solo hace esperar a otra operación de bloqueo del mismo cliente.
