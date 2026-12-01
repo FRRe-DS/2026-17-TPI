@@ -102,3 +102,22 @@ it('renueva con Keycloak real después de vencer access token sin cambiar cookie
     expect((await contexto.cookies(ORIGEN)).find(c => c.name === 'm2_sesion')!.value).toBe(anterior);
   } finally { await contexto.close(); await chrome.close(); }
 });
+
+// #182: con la identidad caída al abrir una dirección, la pantalla pedida no se pierde. «Identidad no disponible» deja el hash
+// como está y, al reintentar con la identidad de vuelta, se ve la pantalla pedida y no Inicio.
+it('si la identidad no está disponible al abrir una dirección, «Reintentar» vuelve a la pantalla pedida', async () => {
+  const chrome = await chromium.launch({ channel: 'chrome', headless: true }); const contexto = await chrome.newContext();
+  try {
+    const pagina = await contexto.newPage(); await ingresar(pagina, 'cliente1'); await completar(pagina);
+    const otra = await contexto.newPage(); otra.setDefaultTimeout(15_000);
+    await otra.route(`${ORIGEN}/auth/sesion`, ruta => ruta.fulfill({ status: 503, contentType: 'application/problem+json',
+      body: JSON.stringify({ type: '/panel/errores/identidad-no-disponible', title: 'Identidad no disponible', status: 503 }) }));
+    await otra.goto(`${ORIGEN}/#/preferencias`);
+    await otra.getByRole('heading', { name: 'Identidad no disponible', exact: true }).waitFor();
+    expect(new URL(otra.url()).hash).toBe('#/preferencias');
+    await otra.unroute(`${ORIGEN}/auth/sesion`);
+    await otra.getByRole('button', { name: 'Reintentar', exact: true }).click();
+    await otra.getByRole('heading', { name: 'Preferencias', exact: true }).waitFor();
+    expect(new URL(otra.url()).hash).toBe('#/preferencias');
+  } finally { await contexto.close(); await chrome.close(); }
+});

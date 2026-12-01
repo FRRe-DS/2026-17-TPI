@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enlace, inicioDe, interpretar, PANTALLAS, resolver, TITULOS } from '../../../panel/cliente/src/rutas.js';
+import { enlace, inicioDe, interpretar, PANTALLAS, resolver, sesionParaRutas, TITULOS } from '../../../panel/cliente/src/rutas.js';
 
 const ID = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
 
@@ -113,6 +113,24 @@ describe('sin sesión todo manda a #/ingresar (RNF-12.9)', () => {
     expect(resolver('#/perfil', 'consultando')).toEqual({ ruta: { pantalla: 'perfil' } });
     expect(resolver('#/detalle-tecnico', 'consultando')).toEqual({ ruta: { pantalla: 'detalle-tecnico' } });
     expect(resolver('', 'consultando')).toEqual({ ruta: { pantalla: 'raiz' } });
+  });
+
+  // #182: sin sesión y con la identidad caída (`/auth/sesion` da 503) todavía no se sabe si hay sesión. Redirigir a #/ingresar
+  // perdía la pantalla pedida, y «Reintentar» terminaba en Inicio.
+  it('sin sesión y con la identidad no disponible, el modo real tampoco redirige: la pantalla pedida sigue en el hash', () => {
+    expect(sesionParaRutas('no-disponible', undefined)).toBe('consultando');
+    expect(resolver('#/preferencias', sesionParaRutas('no-disponible', undefined))).toEqual({ ruta: { pantalla: 'preferencias' } });
+    expect(resolver(`#/calificar/${ID}`, sesionParaRutas('no-disponible', undefined))).toEqual({ ruta: { pantalla: 'calificar', id: ID } });
+  });
+
+  it('el modo real pasa a resolver la sesión que hay, o «consultando» mientras no se sabe', () => {
+    const cliente = { rol: 'CLIENTE' as const };
+    expect(sesionParaRutas('cargando', undefined)).toBe('consultando');
+    expect(sesionParaRutas('sin-sesion', undefined)).toBeUndefined();
+    expect(sesionParaRutas('activa', cliente)).toBe(cliente);
+    // Con sesión, una caída de la identidad no cambia la ruta: la pantalla sigue y el aviso de reingreso lo dice.
+    expect(sesionParaRutas('no-disponible', cliente)).toBe(cliente);
+    expect(sesionParaRutas('sin-sesion', cliente)).toBe(cliente);
   });
 });
 
