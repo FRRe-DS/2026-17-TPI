@@ -63,6 +63,8 @@ export function crearDespachador({
   let detenido: Promise<void> | undefined;
 
   const consultar: Consultar = (sql, parametros) => bd.consultar(sql, parametros);
+  let poolCerrado: Promise<void> | undefined;
+  const cerrarPool = () => (poolCerrado ??= bd.end());
   const cantidadPendiente = () => contarPendientes(consultar).catch(() => undefined);
 
   function programar(ms: number) {
@@ -125,7 +127,11 @@ export function crearDespachador({
     async iniciar() {
       const cantidad = await cantidadPendiente();
       if (publicador === undefined) {
-        log.warn({ pendientes: cantidad }, 'Sin M2_RABBITMQ_URL: los eventos de bloqueo quedan pendientes en la base');
+        // Sin broker es una configuración válida, como sin Redis: un aviso si hay eventos esperando, y si no, una línea de info.
+        // El pool propio ya no se usa: se cierra para no dejar una sesión abierta en la base.
+        const nivel = cantidad === 0 ? 'info' : 'warn';
+        log[nivel]({ pendientes: cantidad }, 'Sin M2_RABBITMQ_URL: los eventos de bloqueo quedan pendientes en la base');
+        await cerrarPool();
         return;
       }
       if (cantidad === undefined || cantidad > 0) log.warn({ pendientes: cantidad }, 'Hay eventos de bloqueo sin publicar');
@@ -139,7 +145,7 @@ export function crearDespachador({
         // Corta en el momento la publicación en curso: el ciclo ya no espera al broker, solo su COMMIT (RNF-13.176.2).
         await publicador?.cerrar();
         await cicloEnCurso;
-        await bd.end();
+        await cerrarPool();
       })();
       return detenido;
     },

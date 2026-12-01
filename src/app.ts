@@ -4,7 +4,7 @@ import type { Writable } from 'node:stream';
 import { crearTokenServicio } from './auth/token-servicio.js';
 import { registrarPermisos } from './auth/permisos.js';
 import { crearVerificador, type Verificador } from './auth/tokens.js';
-import type { BaseDeDatos } from './bd/pool.js';
+import { type BaseDeDatos, crearPool } from './bd/pool.js';
 import type { Config } from './config.js';
 import type { Contrato } from './contrato/cargar.js';
 import { prepararRutas405, registrarOperaciones, type Manejadores } from './contrato/operaciones.js';
@@ -15,6 +15,8 @@ import { Deteniendose, NoEncontrado } from './errores.js';
 import { type CacheEstadoCuenta, crearCacheEstadoCuenta } from './cache/estado-cuenta.js';
 import { crearRedis, type Redis } from './cache/redis.js';
 import { crearM6, type M6 } from './historial/m6.js';
+import { crearDespachador, type Despachador } from './mensajeria/despachador.js';
+import { crearPublicador } from './mensajeria/rabbitmq.js';
 import { CAMPO_ID_CORRELACION, opcionesLogger, registrarSolicitud, secretosDeConfig } from './logs.js';
 
 // `pool` es la base de datos que usan los manejadores (`request.server.pool`): la app no la crea ni la cierra, eso lo hace el
@@ -43,6 +45,9 @@ declare module 'fastify' {
     redis: Redis;
     // La copia del estado de cuenta en Redis (spec 107): `obtenerEstadoCuenta` la lee y la guarda.
     cacheEstado: CacheEstadoCuenta;
+    // El despachador de los eventos de bloqueo (spec 176). Lo crea la app; `arrancar` lo inicia después de escuchar, y
+    // `app.close()` lo detiene.
+    despachador: Despachador;
   }
 }
 
@@ -124,6 +129,25 @@ export function construirApp({ config, pool, contrato, manejadores, flujoLog }: 
   app.decorate('cacheEstado', crearCacheEstadoCuenta(redis, { ttlS: config.cacheTtlS }));
   app.addHook('onClose', async () => {
     await redis.cerrar();
+  });
+  // Los eventos de bloqueo (spec 176): el publicador, solo con `M2_RABBITMQ_URL` (RNF-06.176.1), y el despachador con su propio
+  // pool de una conexión, que no le quita ninguna a los pedidos HTTP mientras espera al broker (RNF-13.176.1). El pool no se
+  // conecta hasta que el despachador lo usa. Al cerrarse la app, el despachador se detiene sin esperar al broker (RNF-13.176.2);
+  // `onClose` corre antes de que el arranque cierre el pool de los pedidos.
+  const { url: urlRabbitmq, tiempoMs, esperaMaxS } = config.mensajeria;
+  const despachador = crearDespachador({
+    bd: crearPool({ urlBd: config.urlBd, tiempoBdMs: config.tiempoBdMs, maximo: 1 }, (error, mensaje) => app.log.error({ err: error }, mensaje)),
+    publicador: urlRabbitmq === undefined ? undefined : crearPublicador({ url: urlRabbitmq, tiempoMs }),
+    log: {
+      info: (datos, mensaje) => app.log.info(datos, mensaje),
+      warn: (datos, mensaje) => app.log.warn(datos, mensaje),
+      error: (datos, mensaje) => app.log.error(datos, mensaje),
+    },
+    esperaMaxS,
+  });
+  app.decorate('despachador', despachador);
+  app.addHook('onClose', async () => {
+    await despachador.detener();
   });
   app.setValidatorCompiler(crearCompilador(contrato));
   app.setErrorHandler(responderProblema);

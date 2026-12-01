@@ -129,3 +129,32 @@
   - `pruebas/unitarias/mensajeria/despachador.test.ts`: `esperaTrasFallo` da 1, 2, 4, 8, llega al tope y se queda ahí. Primero en rojo (sin el módulo).
   - `pruebas/integracion/despachador.test.ts` (nuevo, broker real): orden y marca, sin volver a publicar; 60 eventos en dos lotes; sin publicador, un solo aviso y nada más; aviso de pendientes al iniciar y ninguno sin pendientes; broker detenido, con el lote cortado, el código fijo, avisos sin cliente ni contraseña, y todos en orden al volver; `detener()` con el broker mudo y `tiempoMs` 30 000 en menos de 1 s, sin fallo, y otro despachador lo publica; `detener()` dos veces. Se escribió antes que el código, pero la primera corrida fue con el código ya escrito: 8 de 8.
 - **Para mirar con atención:** el ciclo mantiene una transacción abierta mientras espera al broker, como mucho `tiempoMs` por evento. Es en la conexión propia, pero cuenta como una sesión más de la base.
+
+### T7 — Despachador en la app y en el arranque · commit `176/T7`
+
+- **Qué cambió:**
+  - `src/app.ts:construirApp`:
+    - crea el publicador si hay `M2_RABBITMQ_URL`, el pool propio de una conexión (`crearPool` con `maximo: 1`) y el despachador, con el logger de la app;
+    - lo decora como `app.despachador`;
+    - lo detiene en un `onClose`.
+  - `src/arranque.ts`:
+    - `arrancar` llama a `app.despachador.iniciar()` después de `listen`, sin esperarlo;
+    - `detenerEnOrden` lo detiene apenas empieza la parada. El `onClose` de `app.close()` vuelve a pedirlo, y es la misma parada. Las dos van antes de `pool.end()`.
+  - `src/mensajeria/despachador.ts:iniciar`:
+    - sin publicador y sin pendientes, la línea es de nivel `info`; con pendientes, `warn`;
+    - en ese caso cierra su pool enseguida, porque ya no lo va a usar.
+- **Por qué así:**
+  - Crear el despachador en la app y no en el arranque deja que las pruebas lo usen con `crearApp` y que `app.close()` lo detenga siempre. El pool no se conecta hasta la primera consulta, así que una app que no lo inicia no abre nada.
+  - Ni el arranque ni ningún pedido espera al broker (RNF-13.176.1). La parada no espera la confirmación en curso (RNF-13.176.2). `/health` no cambió (RNF-14.176.2).
+  - **Ajuste sobre el plan, para que lo revise el grupo:** sin `M2_RABBITMQ_URL` y sin pendientes, el aviso de arranque sale como `info`. Es una configuración válida, como sin Redis, y las pruebas de parada exigen cero líneas `warn` en un arranque normal. Con eventos pendientes es `warn`, como pide RNF-14.176.1. La línea dice siempre `M2_RABBITMQ_URL`, que es el aviso de la spec (Casos límite).
+  - Sin broker, el pool propio se cierra después de contar. Así no deja una sesión abierta en la base, que las pruebas de parada cuentan.
+- **Cómo se conecta:** con `prepararParada` y `detenerEnOrden` (RNF-04.5) y con el logger de la app, que tacha la URL del broker (T4).
+- **Tests:**
+  - `pruebas/integracion/mensajeria.test.ts`, bloque «con el despachador en la app (T7)», con RabbitMQ real:
+    - bloqueo y levantamiento por HTTP llegan en orden con la correlación de cada pedido, y quedan marcados;
+    - con el broker detenido, `201`, `200` y `/health` `200`, y al volver salen los pendientes;
+    - sin URL, el bloqueo funciona, queda pendiente y el log nombra `M2_RABBITMQ_URL`;
+    - con el broker mudo y el pool de los pedidos en una conexión, un `POST` responde en menos de 500 ms mientras el despachador espera.
+  - `pruebas/integracion/parada.test.ts`: con un evento pendiente, el broker mudo y `M2_TIEMPO_RABBITMQ_MS` en 30 000, la parada sale con 0 en menos de 1 s y el evento queda pendiente sin fallo.
+  - Siguen en verde `arranque.test.ts`, `salud.test.ts` y `despachador.test.ts` (148 en los cinco archivos) y todo el proyecto `unitarias` (5435).
+  - Las pruebas nuevas se escribieron antes del cableado, pero no se corrieron en rojo por separado. Sin `app.despachador` fallaban por construcción.

@@ -120,6 +120,9 @@ export async function arrancar(
       (detencion ??= detenerEnOrden(app, pool, salir, corteMs));
     // Sin esperarla: con un Keycloak colgado tardaría más de lo que admite la parada (RNF-04.5), y el servicio ya puede atender.
     void precargarClaves(app);
+    // Los eventos de bloqueo pendientes (spec 176), sin esperar al broker ni a la cuenta de pendientes: el servicio ya atiende
+    // (RNF-13.176.1). `iniciar` no rechaza.
+    void app.despachador.iniciar();
     // Si la parada llegó con listen en curso, el servicio ya escucha: la atiende detener(), como si hubiera llegado un
     // instante después.
     if (parada?.aborted) void detener();
@@ -153,6 +156,9 @@ async function precargarClaves(app: Servicio['app']): Promise<void> {
 async function detenerEnOrden(app: Servicio['app'], pool: PoolBd, salir: Salir, corteMs: number): Promise<void> {
   app.deteniendose = true;
   app.log.info(DETENIENDO);
+  // Deja de publicar eventos de inmediato, sin esperar la confirmación en curso (spec 176, RNF-13.176.2). `app.close()` lo
+  // vuelve a pedir en su onClose, y es la misma parada.
+  void app.despachador.detener();
   let cortadas = 0;
   try {
     if (!(await terminaAntesDe(app.close().then(() => pool.end()), corteMs))) cortadas = cortarSolicitudes(app);

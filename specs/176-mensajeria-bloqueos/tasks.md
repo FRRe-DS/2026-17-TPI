@@ -63,7 +63,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
 
 ## Integración y verificación
 
-- [ ] **T7. Despachador en la app y en el arranque.** RNF-13.176.1, RNF-13.176.2, RNF-14.176.1, RNF-14.176.2, RNF-10.176.5, RNF-06.176.1
+- [x] **T7. Despachador en la app y en el arranque.** RNF-13.176.1, RNF-13.176.2, RNF-14.176.1, RNF-14.176.2, RNF-10.176.5, RNF-06.176.1
   - Hecho cuando: `app.ts` crea el publicador (si hay URL), el pool de una conexión del despachador y el despachador, y los decora en la app; `arranque.ts` llama a `despachador.iniciar()` después de `listen`, y `detenerEnOrden` llama a `despachador.detener()` antes de `pool.end()`.
     - `mensajeria.test.ts` pasa a levantar RabbitMQ en `beforeAll` y suma:
       - un bloqueo y su levantamiento por HTTP llegan a la cola de prueba como `bloqueo.creado` y `bloqueo.levantado`, en ese orden, con el `correlacionId` del pedido, y las filas quedan con `publicado_en`;

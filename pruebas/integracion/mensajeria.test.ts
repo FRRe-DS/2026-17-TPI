@@ -1,11 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Config } from '../../src/config.js';
 import { migrar } from '../../src/bd/migraciones.js';
 import { crearPool, type PoolBd } from '../../src/bd/pool.js';
 import { crearBloqueo, crearCliente, levantarBloqueo, obtenerEstadoCuenta } from '../../src/clientes/operaciones.js';
 import { cargarContrato } from '../../src/contrato/cargar.js';
+import { verificarSalud } from '../../src/salud.js';
 import { crearApp } from '../ayudas/app.js';
 import { type BaseDePrueba, crearBaseDePrueba } from '../ayudas/bd.js';
+import { capturarLogs } from '../ayudas/logs.js';
+import { brokerMudo, escuchar, levantarRabbitmq, type RabbitmqDePrueba } from '../ayudas/rabbitmq-real.js';
+import { puertoLibre } from '../ayudas/redis-real.js';
 import { armarToken } from '../ayudas/tokens.js';
 
 // Spec 176: los eventos de bloqueo que M2 guarda en su outbox (`eventos_salientes`) y publica en RabbitMQ. Por HTTP, con la
@@ -184,6 +189,114 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
       expect((await levantar(otro, bloqueoId)).statusCode).toBe(404);
       expect(await eventosDe(otro)).toEqual([]);
       expect((await eventosDe(duenio)).map((e) => e.tipo_evento)).toEqual(['bloqueo.creado']);
+    });
+  });
+
+  // T7: la app crea el despachador y lo detiene al cerrarse; acá se lo inicia a mano, como lo hace `arrancar` después de listen.
+  describe('con el despachador en la app (T7)', () => {
+    let puerto: number;
+    let broker: RabbitmqDePrueba;
+    const ARRANQUE_MS = 180_000;
+
+    beforeAll(async () => {
+      puerto = await puertoLibre();
+      broker = await levantarRabbitmq(puerto);
+    }, ARRANQUE_MS);
+
+    afterAll(async () => {
+      await broker?.contenedor.stop();
+    });
+
+    async function appConMensajeria(mensajeria: Partial<Config['mensajeria']>, opciones: { pool?: PoolBd } = {}) {
+      const logs = capturarLogs();
+      const config = { urlBd: base.urlBd, mensajeria: { url: broker.url, tiempoMs: 1000, esperaMaxS: 1, ...mensajeria } };
+      const instancia = crearApp(
+        { crearCliente, crearBloqueo, levantarBloqueo, obtenerEstadoCuenta, verificarSalud },
+        { contrato, pool: opciones.pool ?? pool, config, flujoLog: logs.flujo },
+      );
+      await instancia.ready();
+      await instancia.despachador.iniciar();
+      const pedir = (metodo: 'POST' | 'PATCH', url: string, payload: object) =>
+        instancia.inject({
+          method: metodo,
+          url,
+          headers: { authorization: autorizacion(OPERADOR, ['OPERADOR']), 'idempotency-key': randomUUID() },
+          payload,
+        });
+      return { instancia, logs, pedir };
+    }
+
+    it('un bloqueo y su levantamiento llegan a la cola en orden, con la correlación de cada pedido', async () => {
+      const consumidor = await escuchar(broker.url);
+      try {
+        const clienteId = await clienteConPerfil();
+        const { pedir } = await appConMensajeria({});
+        const alta = await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Motivo privado: Juan Pérez' });
+        expect(alta.statusCode).toBe(201);
+        const levantamiento = await pedir('PATCH', `/api/v1/clientes/${clienteId}/bloqueos/${alta.json().bloqueoId}`, { motivo: 'Pagó' });
+        expect(levantamiento.statusCode).toBe(200);
+
+        // La base es la de todo el archivo: el despachador también publica los pendientes de las pruebas anteriores.
+        const deEste = () => consumidor.recibidos.filter((r) => (r.cuerpo.datos as { clienteId: string }).clienteId === clienteId);
+        await expect.poll(() => deEste().length, { timeout: 10_000 }).toBe(2);
+        const recibidos = deEste();
+        expect(recibidos.map((r) => r.routingKey)).toEqual(['bloqueo.creado', 'bloqueo.levantado']);
+        expect(recibidos[0]?.cuerpo.correlacionId).toBe(alta.headers['x-request-id']);
+        expect(recibidos[1]?.cuerpo.correlacionId).toBe(levantamiento.headers['x-request-id']);
+        expect(recibidos[1]?.cuerpo.datos).toMatchObject({ estadoCuenta: 'ACTIVO' });
+        await expect.poll(async () => (await eventosDe(clienteId)).every((e) => e.publicado_en !== null), { timeout: 5000 }).toBe(true);
+      } finally {
+        await consumidor.cerrar();
+      }
+    });
+
+    it('con el broker detenido, bloquear y levantar responden como siempre, /health también, y al volver salen los pendientes', async () => {
+      const clienteId = await clienteConPerfil();
+      const { instancia, pedir } = await appConMensajeria({});
+      await broker.contenedor.stop();
+      try {
+        const alta = await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Deuda' });
+        expect(alta.statusCode).toBe(201);
+        expect((await pedir('PATCH', `/api/v1/clientes/${clienteId}/bloqueos/${alta.json().bloqueoId}`, { motivo: 'Pagó' })).statusCode).toBe(200);
+        expect((await instancia.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
+        expect((await eventosDe(clienteId)).map((e) => e.publicado_en)).toEqual([null, null]);
+      } finally {
+        broker = await levantarRabbitmq(puerto);
+      }
+      const consumidor = await escuchar(broker.url);
+      try {
+        await expect.poll(async () => (await eventosDe(clienteId)).every((e) => e.publicado_en !== null), { timeout: 20_000 }).toBe(true);
+      } finally {
+        await consumidor.cerrar();
+      }
+    }, ARRANQUE_MS);
+
+    it('sin M2_RABBITMQ_URL los bloqueos funcionan, quedan pendientes y el arranque lo dice en el log', async () => {
+      const clienteId = await clienteConPerfil();
+      const { pedir, logs } = await appConMensajeria({ url: undefined });
+      expect((await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Deuda' })).statusCode).toBe(201);
+      expect(logs.lineas().some((linea) => String(linea.msg).includes('M2_RABBITMQ_URL'))).toBe(true);
+      await new Promise((listo) => setTimeout(listo, 300));
+      expect((await eventosDe(clienteId))[0]?.publicado_en).toBeNull();
+    });
+
+    it('con un broker mudo, un POST de bloqueo responde enseguida, también con el pool de los pedidos en una conexión', async () => {
+      const mudo = await brokerMudo();
+      const unaConexion = crearPool({ urlBd: base.urlBd, tiempoBdMs: TIEMPO_BD_MS, maximo: 1 });
+      try {
+        const clienteId = await clienteConPerfil();
+        const { pedir } = await appConMensajeria({ url: mudo.url, tiempoMs: 30_000 }, { pool: unaConexion });
+        // El primero deja un evento pendiente; el despachador lo toma y queda esperando al broker mudo.
+        expect((await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Deuda' })).statusCode).toBe(201);
+        await new Promise((listo) => setTimeout(listo, 1500));
+        const inicio = performance.now();
+        const segundo = await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Otra' });
+        expect(segundo.statusCode).toBe(201);
+        expect(performance.now() - inicio).toBeLessThan(500);
+      } finally {
+        await unaConexion.end();
+        await mudo.cerrar();
+      }
     });
   });
 });
