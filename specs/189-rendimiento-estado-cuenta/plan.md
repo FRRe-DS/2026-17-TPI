@@ -35,15 +35,17 @@ Ninguna tabla ni migración nueva. La carga va a la base del proyecto de medici�
 ### Orquestador (`scripts/rendimiento-estado-cuenta.mjs`)
 ```
 proyecto = m2-rendimiento
-puertos  = M2 18082, Keycloak 18080, control del M6 simulado 13007 (cada uno se puede cambiar por variable de entorno)
+puertos  = M2 18092, Keycloak 18090, control del M6 simulado 13017, RabbitMQ 18676 y 18677 (cada uno se puede cambiar por
+           variable de entorno RENDIMIENTO_PUERTO_*)
 compose  = docker compose -p proyecto --env-file ejemplo-keycloak.env -f docker-compose.yml -f pruebas/rendimiento/compose.yml
 
 levantado = falso
 comprobar Docker                                                 -> si no, error de preparación, sin limpiar nada
-si `compose ps -a -q` devuelve algo                              -> error de preparación, sin limpiar nada: «ya hay un proyecto
+si `compose ps -a -q`, los volúmenes del proyecto o el contenedor
+de k6 devuelven algo                                             -> error de preparación, sin limpiar nada: «ya hay un proyecto
                                                                     m2-rendimiento (otra medición o restos); si no hay otra
                                                                     corriendo: docker compose -p m2-rendimiento down -v»
-comprobar que los tres puertos estén libres                      -> si no, error de preparación, sin limpiar nada
+comprobar que los cinco puertos estén libres                     -> si no, error de preparación, sin limpiar nada
 al recibir SIGINT o SIGTERM: limpiar y salir con 130
 try:
   dir = mkdtemp; escribir carga.sql y clientes.json (datos.mjs)
@@ -61,6 +63,7 @@ finally (y limpiar):
   si levantado: compose down -v --remove-orphans
   borrar dir si existe
 ```
+- Los puertos no coinciden con los del desarrollo ni con los de las pruebas `keycloak` (18080, 18083, 13007) y `distribuida` (18081, 18082), y suman los de RabbitMQ, que el compose publica desde la spec 176. *Corregido en la implementación: los primeros números del plan chocaban con esas pruebas y dejaban RabbitMQ en 5672 y 15672.*
 - El nombre del proyecto es fijo para que una corrida cortada se pueda limpiar a mano con un comando conocido. Para que eso no ponga en riesgo otra medición en curso, el comando solo borra el proyecto si lo levantó él (`levantado`): las comprobaciones que fallan antes de `compose up` (otro proyecto `m2-rendimiento` presente, puertos ocupados) terminan sin tocar nada. *Agregado por la revisión de #190.*
 - `correr k6` = `docker run --rm --network m2-rendimiento_default -v <dir>:/datos -v pruebas/rendimiento:/scripts:ro -e K6_SECRETO_SERVICIO grafana/k6:2.4.0 run --quiet /scripts/estado-cuenta.js`. El secreto pasa por el entorno del proceso hijo (solo el nombre en la línea de comando), leído de `keycloak/ds-2026-realm-realm.json` (cliente `grupo-13`).
 - Condiciones del informe: `os.cpus()` (modelo y cantidad), `os.totalmem()`, `os.type()` y `os.release()`, `process.version`, `docker version --format '{{.Server.Version}}'`, `k6 version` de la imagen fijada, `git rev-parse --short HEAD` y si hay cambios sin commitear, y la fecha.
@@ -86,7 +89,7 @@ handleSummary(): escribe /datos/resumen.json
 ```
 leerCorrida(resumen) -> { consultas, porSegundo, p50, p95, p99, max, errores: { codigo: cantidad } }
   errores = solo los códigos con cantidad > 0; si su suma no da el total de `errores`, la lectura falla (resumen incompleto)
-veredicto(conCache) -> cumple si p95 <= 200 y errores totales == 0   (la corrida sin caché nunca entra)
+veredicto({ conCache, sinCache }) -> cumple si p95 <= 200 y errores totales == 0   (la corrida sin caché nunca entra)
 informeMarkdown(conCache, sinCache, condiciones, veredicto) -> texto con: meta y de dónde sale (2 s de M5, informe DevOps del
   Grupo 13), tabla de resultados con y sin caché, errores por código, «Meta cumplida» o «Meta no cumplida», condiciones y
   cómo repetirla
