@@ -81,13 +81,17 @@ export function clasificarError(error: unknown): Conflicto | SolicitudInvalida |
   return undefined;
 }
 
+export type OpcionesPool = Pick<Config, 'urlBd' | 'tiempoBdMs'> & { maximo?: number | undefined };
+
 // El pool de conexiones de la base de este módulo. Todo acceso a la base de esta spec y de las siguientes pasa por
 // `consultar()`, no por `query()`, que no corta a tiempo ni traduce los errores.
 export class PoolBd extends Pool {
   // El tope de cada sentencia, que también usa `transaccion()` (src/bd/transaccion.ts).
   readonly tiempoBdMs: number;
 
-  constructor({ urlBd, tiempoBdMs }: Pick<Config, 'urlBd' | 'tiempoBdMs'>, registrar: RegistrarError = () => {}) {
+  // `maximo` es la cantidad de conexiones; sin él, `CONEXIONES_MAXIMAS`. El despachador de eventos de la spec 176 usa un pool
+  // propio de una, para no ocuparle a los pedidos HTTP una conexión mientras espera al broker (RNF-13.176.1).
+  constructor({ urlBd, tiempoBdMs, maximo }: OpcionesPool, registrar: RegistrarError = () => {}) {
     // Sin connectionTimeoutMillis, pg espera para siempre una conexión a una base colgada; sin query_timeout, una consulta
     // cortada por `consultar()` seguiría ocupando su conexión hasta que la base termine, y el pool se quedaría sin ellas.
     // statement_timeout es el corte de la base: la base no lee el cierre de una conexión descartada hasta terminar la
@@ -95,7 +99,7 @@ export class PoolBd extends Pool {
     // sesión de la base. Llega `MARGEN_CORTE_BASE_MS` después del de M2, para que el que responde sea siempre el de M2.
     super({
       connectionString: urlBd,
-      max: CONEXIONES_MAXIMAS,
+      max: maximo ?? CONEXIONES_MAXIMAS,
       connectionTimeoutMillis: tiempoBdMs,
       query_timeout: tiempoBdMs,
       statement_timeout: tiempoBdMs + MARGEN_CORTE_BASE_MS,
@@ -127,6 +131,6 @@ export class PoolBd extends Pool {
 export type BaseDeDatos = Pick<PoolBd, 'consultar' | 'tiempoBdMs'> & { connect(): Promise<PoolClient> };
 
 // El pool de la configuración. No se conecta hasta la primera consulta, y hay que cerrarlo con `end()` al detenerse.
-export function crearPool(config: Pick<Config, 'urlBd' | 'tiempoBdMs'>, registrar?: RegistrarError): PoolBd {
+export function crearPool(config: OpcionesPool, registrar?: RegistrarError): PoolBd {
   return new PoolBd(config, registrar);
 }

@@ -97,3 +97,35 @@
 - **Para mirar con atención:**
   - `sin-confirmacion` (un `nack`) no tiene prueba: RabbitMQ solo lo manda ante un error interno, y provocarlo no es práctico.
   - El exchange se declara en cada conexión nueva. Si un consumidor lo declaró antes con otros parámetros, la declaración falla y la publicación sale como `sin-conexion`.
+
+### T6 — Despachador · commit `176/T6`
+
+- **Qué cambió:**
+  - `src/bd/pool.ts`: `OpcionesPool` con `maximo` opcional. `PoolBd` y `crearPool` lo usan como `max`; sin él, siguen las 10.
+  - `src/mensajeria/outbox.ts`: `pendientes` (por `secuencia`, con el índice parcial), `marcarPublicado` (`publicado_en` y un intento más), `marcarFallo` (un intento más y el código) y `contarPendientes`.
+  - `src/mensajeria/despachador.ts`:
+    - `crearDespachador({ bd, publicador, log, esperaMaxS, intervaloMs })` devuelve `iniciar()` y `detener()`.
+    - `esperaTrasFallo(fallos, maxS)` es pura.
+    - `CANDADO_M2_EVENTOS` es el identificador del candado de transacción.
+- **Cómo funciona un ciclo (`ciclo`):**
+  1. Abre una transacción en el pool propio y prueba `pg_try_advisory_xact_lock`. Si otra instancia lo tiene, el resultado es `ocupado` (RNF-08.176.2).
+  2. Lee hasta 50 pendientes y publica uno por uno. Marca cada confirmado.
+  3. Ante el primer fallo, marca ese evento y corta el lote (RNF-10.176.6).
+  4. Al apagarse, sale con `detenido` sin marcar nada.
+- **Qué pasa después de cada ciclo (`correr`):**
+  - `hay-mas`: otro ciclo enseguida.
+  - `al-dia` u `ocupado`: otro ciclo a `intervaloMs` (1 s).
+  - Un fallo, del broker o de la base: suma uno a `fallos`, escribe un aviso con `pendientes`, `motivo` y `reintentoEnS`, y espera `esperaTrasFallo`.
+- **Por qué así:**
+  - El pool propio de una conexión evita que una transacción abierta mientras se espera al broker le quite una conexión a los pedidos HTTP (RNF-13.176.1). Lo cierra `detener()`.
+  - La marca va en la misma transacción que leyó el lote. Si la base no llega a confirmarla, el evento vuelve a salir con el mismo `eventoId` (RNF-10.176.8, «al menos una vez»).
+  - `detener()` cierra primero el publicador, que corta la publicación en curso, después espera el ciclo, que solo tiene que confirmar, y por último cierra el pool. No depende de `tiempoMs` (RNF-13.176.2).
+  - **Diferencia con el plan:** la nota del plan dice que al apagarse «la transacción se deshace», pero su pseudocódigo devuelve `detenido` desde dentro de la transacción, que entonces confirma. Se siguió el pseudocódigo: confirma las marcas de los eventos ya confirmados por el broker en ese lote, así salen menos repetidos en el próximo arranque. El evento en curso queda pendiente igual, que es lo que pide la spec.
+  - Los temporizadores llevan `unref()`: el despachador no mantiene vivo el proceso por su cuenta.
+  - El motivo de un fallo de la base es `base-no-disponible`, también un código fijo.
+- **Cómo se conecta:** con `transaccion()` de `src/bd/transaccion.ts`, que da el tope de tiempo a cada sentencia, y con el publicador de T5. T7 lo crea en la app y lo arranca y detiene en `arranque.ts`.
+- **Tests:**
+  - `pruebas/unitarias/bd.test.ts`: `maximo` 1 da `max` 1 y sin él sigue en 10. Primero en rojo.
+  - `pruebas/unitarias/mensajeria/despachador.test.ts`: `esperaTrasFallo` da 1, 2, 4, 8, llega al tope y se queda ahí. Primero en rojo (sin el módulo).
+  - `pruebas/integracion/despachador.test.ts` (nuevo, broker real): orden y marca, sin volver a publicar; 60 eventos en dos lotes; sin publicador, un solo aviso y nada más; aviso de pendientes al iniciar y ninguno sin pendientes; broker detenido, con el lote cortado, el código fijo, avisos sin cliente ni contraseña, y todos en orden al volver; `detener()` con el broker mudo y `tiempoMs` 30 000 en menos de 1 s, sin fallo, y otro despachador lo publica; `detener()` dos veces. Se escribió antes que el código, pero la primera corrida fue con el código ya escrito: 8 de 8.
+- **Para mirar con atención:** el ciclo mantiene una transacción abierta mientras espera al broker, como mucho `tiempoMs` por evento. Es en la conexión propia, pero cuenta como una sesión más de la base.

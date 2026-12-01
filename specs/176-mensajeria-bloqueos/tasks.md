@@ -48,7 +48,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
       - contra un `net.Server` que acepta y no responde, `publicar` rechaza con `tiempo-agotado` en `tiempoMs` más 500 ms;
       - contra ese mismo servidor, `cerrar()` en medio de un `publicar` lo rechaza con `canal-cerrado` en menos de 500 ms;
       - ningún error ni log incluye la contraseña de la URL.
-- [ ] **T6. Despachador.** RNF-10.176.4, RNF-10.176.6, RNF-10.176.8, RNF-09.176.2, RNF-08.176.2, RNF-13.176.1, RNF-13.176.2, RNF-14.176.1
+- [x] **T6. Despachador.** RNF-10.176.4, RNF-10.176.6, RNF-10.176.8, RNF-09.176.2, RNF-08.176.2, RNF-13.176.1, RNF-13.176.2, RNF-14.176.1
   - Hecho cuando: `outbox.ts` suma `pendientes`, `marcarPublicado`, `marcarFallo` y `contarPendientes`, y `src/mensajeria/despachador.ts` exporta `crearDespachador` y `esperaTrasFallo` con el ciclo del plan (Lógica), incluidos `pg_try_advisory_xact_lock`, el corte del lote en el primer fallo y `detener()` sin esperar la confirmación en curso.
     - `PoolBd` y `crearPool` aceptan `maximo`; sin él siguen en 10, y `pruebas/unitarias/bd.test.ts` lo comprueba.
     - `pruebas/unitarias/mensajeria/despachador.test.ts` comprueba que `esperaTrasFallo` da 1, 2, 4, 8 s, llega al tope y se queda ahí.

@@ -168,6 +168,12 @@ describe('crearPool (RNF-14.2)', () => {
     });
   });
 
+  // Spec 176 (RNF-13.176.1): el despachador de eventos usa un pool propio de una conexión.
+  it('acepta un máximo de conexiones; sin él, siguen las 10', () => {
+    expect(crear({ ...CONFIG_BD, maximo: 1 }).options).toMatchObject({ max: 1 });
+    expect(crear({ ...CONFIG_BD, maximo: undefined }).options).toMatchObject({ max: 10 });
+  });
+
   // El corte de la base llega después del de M2: el que responde es el de M2, y el de la base termina la sentencia que
   // quedó corriendo.
   it('le pide a la base que corte cada sentencia medio segundo después del tiempo de base', () => {
