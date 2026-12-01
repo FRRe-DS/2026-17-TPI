@@ -25,16 +25,16 @@ El objetivo es fijar la parte de esa meta que le toca a M2, medirla contra el M2
 ## Requisitos funcionales
 
 ## Requisitos no funcionales
-- RNF-16.189.1: EL SISTEMA responde `obtenerEstadoCuenta`, consultada con un token de SERVICIO, con un percentil 95 de 200 ms o menos y sin errores, con 50 usuarios virtuales que consultan sin pausa durante 60 s, en local, con la configuración de `ejemplo-keycloak.env` (tokens de Keycloak y caché de Redis activa).
+- RNF-16.189.1: EL SISTEMA responde `obtenerEstadoCuenta`, consultada con un token de SERVICIO, con un percentil 95 de 200 ms o menos y sin errores, con 50 usuarios virtuales que consultan sin pausa durante 60 s, en local, con la configuración de `ejemplo-keycloak.env` (tokens de Keycloak y caché de Redis activa) y sin límites de CPU ni memoria en los contenedores.
 - RNF-16.189.2: CUANDO se corre la medición, EL SISTEMA consulta 1000 clientes con perfil, un 20 % de ellos con un bloqueo vigente, elegidos al azar en cada consulta, sin precargar la caché.
 - RNF-16.189.3: CUANDO se corre la medición, EL SISTEMA pide un token de SERVICIO a Keycloak con el cliente `grupo-13` (el M5 del consorcio) y el scope `clientes.estado:read` una sola vez, antes del período medido, y lo usa en todas las consultas.
 - RNF-16.189.4: EL SISTEMA cuenta como error toda respuesta distinta de `200` y toda consulta sin respuesta, y corta cada consulta a los 10 s.
 - RNF-16.189.5: CUANDO termina la medición, EL SISTEMA escribe un informe con la cantidad de consultas, las consultas por segundo, los percentiles 50, 95 y 99 y el máximo de la latencia, los errores por código, si se cumple la meta, la fecha, el commit, la máquina (procesador, memoria y sistema), y las versiones de Node, Docker y la herramienta de carga.
 - RNF-16.189.6: CUANDO termina la medición con caché, EL SISTEMA repite la misma carga sin Redis y agrega al informe sus percentiles, solo para comparar, sin exigirles la meta.
 - RNF-16.189.7: SI el percentil 95 supera 200 ms o hay errores, ENTONCES EL SISTEMA marca la meta como no cumplida en el informe y termina con un código de salida distinto de 0.
-- RNF-16.189.8: EL SISTEMA corre la medición con un solo comando, sin crear ni editar archivos a mano, en un proyecto de compose y con puertos propios, y al terminar, también si falla, borra ese proyecto con sus volúmenes, sin tocar el entorno de desarrollo de quien la corre.
+- RNF-16.189.8: EL SISTEMA corre la medición con un solo comando, sin crear ni editar archivos a mano, en un proyecto de compose y con puertos propios, y al terminar, también si falla o se interrumpe, borra ese proyecto con sus volúmenes, sin tocar el entorno de desarrollo de quien la corre.
 - RNF-19.189.1: EL SISTEMA no escribe en el informe ni en la salida del comando el token, el secreto del cliente `grupo-13` ni ninguna contraseña.
-- RNF-20.189.1: EL SISTEMA guarda en `docs/` el informe de referencia de la medición, con la meta, de dónde sale, el resultado y cómo repetirla, y `docs/probar-m2.md` explica cómo correrla.
+- RNF-20.189.1: EL SISTEMA guarda en `docs/rendimiento-estado-cuenta.md` el informe de referencia de la medición, con la meta, de dónde sale, el resultado y cómo repetirla, y junto a él el resumen completo de la herramienta de carga en `docs/rendimiento-estado-cuenta.json`; `docs/probar-m2.md` explica cómo correrla.
 
 ## Contrato y dependencias
 - Operaciones del contrato que cubre: `GET /api/v1/clientes/{clienteId}/estado-cuenta` (`obtenerEstadoCuenta`), sin cambios.
@@ -44,6 +44,8 @@ El objetivo es fijar la parte de esa meta que le toca a M2, medirla contra el M2
 - **Primera consulta de cada cliente:** no está en la caché y va a la base. Entra en la medición, porque no se precarga nada.
 - **Vencimiento de la caché durante la corrida:** con el tiempo de vida por defecto (60 s), algunas copias pueden vencer. Las consultas que vuelven a la base entran en la medición.
 - **Clientes bloqueados:** responden `200` con `BLOQUEADO`. No son errores.
+- **Primera verificación de token:** M2 baja las claves públicas de Keycloak con la primera consulta. Entra en la medición, como le pasa a M5 después de cada reinicio de M2.
+- **Logs de M2:** M2 escribe una línea de log por pedido. Entra en la medición: es la configuración normal y no se apaga para medir.
 - **Máquina lenta u ocupada:** el resultado depende de la máquina. El informe la registra, y una corrida que no cumple se repite con la máquina sin otra carga antes de sacar conclusiones.
 - **Puertos ocupados o un entorno de desarrollo levantado:** la medición usa su propio proyecto de compose y sus propios puertos, así que no los pisa.
 - **El token vence durante la corrida:** el de Keycloak dura más que la medición. Si vence igual, las respuestas `401` cuentan como errores y la meta no se cumple.
@@ -57,8 +59,8 @@ El objetivo es fijar la parte de esa meta que le toca a M2, medirla contra el M2
 - Cambiar el contrato o el comportamiento de `obtenerEstadoCuenta`.
 
 ## Criterios de finalización
-- Un solo comando levanta el entorno, carga los clientes, mide con y sin caché, escribe el informe y borra el entorno.
-- El informe de referencia está en `docs/`, con el resultado de una corrida contra la meta de RNF-16.189.1 y sus condiciones.
+- Un solo comando levanta el entorno, carga los clientes, mide con y sin caché, escribe el informe y borra el entorno, en 10 minutos o menos en una máquina que ya tiene las imágenes descargadas.
+- El informe de referencia está en `docs/rendimiento-estado-cuenta.md`, con el resultado de una corrida contra la meta de RNF-16.189.1 y sus condiciones (máquina y versión de la herramienta de carga incluidas), y el resumen completo en `docs/rendimiento-estado-cuenta.json`.
 - Si la meta no se cumple, hay un issue abierto con lo que muestra el informe.
 - `docs/probar-m2.md` explica cómo correr la medición.
 - `npm test`, lint, build, `npm run contrato:test` y spec-check en verde.
@@ -70,6 +72,10 @@ El objetivo es fijar la parte de esa meta que le toca a M2, medirla contra el M2
 - **Medición a mano, con informe en el repositorio:** no es una puerta de CI, por lo que varían los runners compartidos. Decidido por @sandobaitt el 2026-12-01.
 - **Si no se cumple, se registra y se abre un issue:** RNF-16 pide definir y medir; la mejora va aparte, para que la spec no crezca sin límite. Decidido por @sandobaitt el 2026-12-01.
 - **Token de Keycloak, como M5:** con `ejemplo-keycloak.env` y el cliente `grupo-13`, que es el M5 del consorcio y ya tiene el scope `clientes.estado:read` en el realm. Mide la verificación RS256 que hace M2 con M5 real; se descarta el token de desarrollo HS256, que la deja afuera. Decidido por @sandobaitt el 2026-12-01.
+- **Herramienta de carga en contenedor:** k6 en una imagen Docker con versión fija, como la usó el equipo DevOps de M5. No suma dependencias npm al proyecto y la versión queda en el informe. Aceptado por @sandobaitt el 2026-12-01.
+- **Cero errores:** la meta no admite ningún error, ni siquiera un porcentaje chico. Con 50 usuarios en local, un error es una falla de M2 que hay que mirar. Aceptado por @sandobaitt el 2026-12-01.
+- **Contenedores sin límites de CPU ni memoria:** se mide M2 como lo levanta `docker compose`, sin topes; la máquina queda registrada en el informe para comparar corridas. Aceptado por @sandobaitt el 2026-12-01.
+- **La meta de 200 ms es un supuesto de M2:** el consorcio fijó solo los 2 s de solicitud a oferta. Si fija otra cifra para M2, se cambia por `sdd-change`. Aceptado por @sandobaitt el 2026-12-01.
 - **Datos cargados en la base de M2:** con M2 aceptando solo tokens de Keycloak, crear 1000 perfiles por la API exigiría 1000 usuarios en Keycloak. Los clientes se cargan en la base propia de M2 antes de medir, fuera del período medido (RNF-05 lo permite: es la base del módulo). Aceptado por @sandobaitt el 2026-12-01.
 
 ## Dudas abiertas
