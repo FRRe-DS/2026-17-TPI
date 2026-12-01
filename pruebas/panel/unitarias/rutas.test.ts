@@ -105,6 +105,15 @@ describe('sin sesión todo manda a #/ingresar (RNF-12.9)', () => {
   it('#/ingresar sin sesión se queda donde está', () => {
     expect(resolver('#/ingresar', undefined)).toEqual({ ruta: { pantalla: 'ingresar' } });
   });
+
+  // Hallazgo del recorrido de entrega (spec 120, T2): en el modo real, al recargar o abrir una dirección en una pestaña nueva, la
+  // sesión todavía se está consultando. Redirigir a #/ingresar en ese momento perdía la pantalla, y la sesión terminaba en Inicio
+  // (rompía RNF-12.155.1: Detalle técnico se abre por su dirección).
+  it('mientras se consulta la sesión no redirige: la pantalla pedida sigue en el hash', () => {
+    expect(resolver('#/perfil', 'consultando')).toEqual({ ruta: { pantalla: 'perfil' } });
+    expect(resolver('#/detalle-tecnico', 'consultando')).toEqual({ ruta: { pantalla: 'detalle-tecnico' } });
+    expect(resolver('', 'consultando')).toEqual({ ruta: { pantalla: 'raiz' } });
+  });
 });
 
 describe('con sesión', () => {

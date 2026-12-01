@@ -3,24 +3,26 @@ import { expect } from 'vitest';
 import { ORIGEN } from './entorno.js';
 import { USUARIOS_DE_EJEMPLO, USUARIO_DOBLE } from '../ayudas/realm.js';
 import { ANCHOS, controlesChicos, desbordeHorizontal, violacionesAxe } from '../panel/ayudas/navegador.js';
-export async function ingresar(pagina: Page, nombre: string) {
+// Inicia sesión por Keycloak con un usuario de ejemplo y comprueba que la sesión queda solo en la cookie `m2_sesion`. `origen` es
+// el del panel del entorno (spec 120, T1); sin él, el de `front-keycloak`.
+export async function ingresar(pagina: Page, nombre: string, origen = ORIGEN) {
   const usuario = [USUARIO_DOBLE, ...USUARIOS_DE_EJEMPLO].find(u => u.usuario === nombre)!;
   pagina.setDefaultTimeout(15_000);
-  await pagina.goto(ORIGEN);
+  await pagina.goto(origen);
   await pagina.getByRole('button', { name: 'Iniciar sesión con Keycloak' }).waitFor();
-  const [respuesta] = await Promise.all([pagina.waitForResponse(r => r.url() === `${ORIGEN}/auth/iniciar`),
+  const [respuesta] = await Promise.all([pagina.waitForResponse(r => r.url() === `${origen}/auth/iniciar`),
     pagina.getByRole('button', { name: 'Iniciar sesión con Keycloak' }).click()]);
   expect(respuesta.status()).toBe(303); expect(respuesta.request().method()).toBe('POST');
   await pagina.locator('#username').fill(usuario.usuario);
   await pagina.locator('#password').fill(usuario.contrasena);
   await pagina.locator('#kc-login').click();
-  await pagina.waitForURL(url => url.origin === ORIGEN && !url.pathname.startsWith('/auth/'));
+  await pagina.waitForURL(url => url.origin === origen && !url.pathname.startsWith('/auth/'));
   expect(new URL(pagina.url()).searchParams.has('code')).toBe(false);
   await pagina.getByRole('button', { name: 'Cerrar sesión', exact: true }).waitFor();
   const sesion = await pagina.evaluate(async () => (await fetch('/auth/sesion')).json());
   expect(sesion.sub).toBe(usuario.id); expect(JSON.stringify(sesion)).not.toMatch(/token|refresh/i);
   expect(await pagina.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
-  const cookie = (await pagina.context().cookies(ORIGEN)).find(c => c.name === 'm2_sesion');
+  const cookie = (await pagina.context().cookies(origen)).find(c => c.name === 'm2_sesion');
   expect(cookie?.httpOnly).toBe(true); expect(cookie?.value).toHaveLength(43);
   return sesion as { sub: string; roles: string[]; scopes: string[] };
 }

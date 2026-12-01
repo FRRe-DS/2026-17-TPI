@@ -11,6 +11,21 @@ export async function puertoLibre(): Promise<number> {
   return port;
 }
 
+// Elige un puerto con `puertoLibre()` y se lo pasa a `usar`, que lo pone a escuchar. Entre que `puertoLibre()` lo suelta y `usar`
+// lo abre, otro proceso puede tomarlo (las pruebas corren en paralelo): ante `EADDRINUSE` prueba con otro puerto, hasta `intentos`
+// veces (#185). Cualquier otro error sale enseguida. Es para servidores que necesitan saber su puerto antes de escuchar; si no lo
+// necesitan, conviene escuchar en el puerto 0 (`escuchar` en `socket.ts`).
+export async function conPuertoLibre<T>(usar: (puerto: number) => Promise<T>, intentos = 5): Promise<T> {
+  for (let intento = 1; ; intento += 1) {
+    const puerto = await puertoLibre();
+    try {
+      return await usar(puerto);
+    } catch (error) {
+      if (intento >= intentos || (error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
+    }
+  }
+}
+
 // Si algo acepta conexiones en el puerto, en 127.0.0.1.
 export function escucha(puerto: number): Promise<boolean> {
   return new Promise((resolver) => {

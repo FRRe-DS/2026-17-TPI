@@ -15,7 +15,7 @@ import { construirAppM6 } from '../../../panel/m6-simulado/app-m6.js';
 import { crearEstadoM6 } from '../../../panel/m6-simulado/estado.js';
 import { crearPuertoApi } from '../../../panel/m6-simulado/puerto-api.js';
 import { CONFIG } from '../../ayudas/app.js';
-import { puertoLibre } from '../../ayudas/arranque.js';
+import { conPuertoLibre } from '../../ayudas/arranque.js';
 import { crearBaseDePrueba } from '../../ayudas/bd.js';
 import { descartarLogs } from '../../ayudas/logs.js';
 import { crearProxy, type ProxyDeBase } from '../../ayudas/proxy.js';
@@ -124,18 +124,28 @@ export async function levantarPanelConM2(opciones: { directorioCliente?: string;
   const mentira = crearDockerDeMentira(proxy);
   const baseDemo = proxy === undefined ? undefined : crearBaseDemo(base.urlBd);
 
+  // Los dos puertos del M6 simulado y el del panel se eligen antes de escuchar (la API del M6 se vuelve a abrir en el mismo puerto
+  // tras el modo caído, y el panel valida su Host con el puerto configurado). `conPuertoLibre` prueba con otro si se ocupó (#185).
   const estadoM6 = crearEstadoM6();
-  const puertoApiM6 = await puertoLibre();
-  const puertoControlM6 = await puertoLibre();
-  const configM6 = { ...CONFIG_M6, puerto: puertoApiM6, puertoControl: puertoControlM6, retardoLentoMs: RETARDO_LENTO_MS };
-  const apiM6 = crearPuertoApi({
-    puerto: puertoApiM6,
-    escucha: '127.0.0.1',
-    construir: () => construirAppM6({ config: configM6, estado: estadoM6, flujoLog: descartarLogs }),
+  const configM6 = { ...CONFIG_M6, puerto: 0, puertoControl: 0, retardoLentoMs: RETARDO_LENTO_MS };
+  const apiM6 = await conPuertoLibre(async (puertoApi) => {
+    configM6.puerto = puertoApi;
+    const api = crearPuertoApi({
+      puerto: puertoApi,
+      escucha: '127.0.0.1',
+      construir: () => construirAppM6({ config: configM6, estado: estadoM6, flujoLog: descartarLogs }),
+    });
+    await api.abrir();
+    return api;
   });
-  await apiM6.abrir();
-  const controlM6 = construirAppControl({ config: configM6, estado: estadoM6, api: apiM6, flujoLog: descartarLogs });
-  await controlM6.listen({ port: puertoControlM6, host: '127.0.0.1' });
+  const puertoApiM6 = configM6.puerto;
+  const controlM6 = await conPuertoLibre(async (puertoControl) => {
+    configM6.puertoControl = puertoControl;
+    const control = construirAppControl({ config: configM6, estado: estadoM6, api: apiM6, flujoLog: descartarLogs });
+    await escucharOCerrar(control, puertoControl);
+    return control;
+  });
+  const puertoControlM6 = configM6.puertoControl;
 
   const configM2: Config = {
     ...CONFIG,
@@ -157,14 +167,16 @@ export async function levantarPanelConM2(opciones: { directorioCliente?: string;
   const puertoM2 = await escuchar(m2);
 
   // El panel solo acepta su propio Host, con el puerto configurado: escucha en el mismo que tiene en la configuración.
-  const puerto = await puertoLibre();
-  const panel = crearAppPanel({
-    // La vista de demostración (spec 072) cuenta en la base de M2; Docker queda apagado: ninguna prueba toca los contenedores.
-    config: { puerto, urlM2: `http://127.0.0.1:${puertoM2}`, urlM6Control: `http://127.0.0.1:${puertoControlM6}`, urlBd: base.urlBd, docker: false },
-    directorioCliente: opciones.directorioCliente,
-    demo: baseDemo === undefined ? undefined : { base: baseDemo, docker: mentira.control },
+  const { panel, puerto } = await conPuertoLibre(async (puerto) => {
+    const panel = crearAppPanel({
+      // La vista de demostración (spec 072) cuenta en la base de M2; Docker queda apagado: ninguna prueba toca los contenedores.
+      config: { puerto, urlM2: `http://127.0.0.1:${puertoM2}`, urlM6Control: `http://127.0.0.1:${puertoControlM6}`, urlBd: base.urlBd, docker: false },
+      directorioCliente: opciones.directorioCliente,
+      demo: baseDemo === undefined ? undefined : { base: baseDemo, docker: mentira.control },
+    });
+    await escucharOCerrar(panel, puerto);
+    return { panel, puerto };
   });
-  await panel.listen({ port: puerto, host: '127.0.0.1' });
   const origen = `http://127.0.0.1:${puerto}`;
 
   // El `fetch` del navegador en la página del panel: los caminos relativos van al panel, y lo que no es consulta lleva `Origin`.
@@ -214,4 +226,15 @@ export async function levantarPanelConM2(opciones: { directorioCliente?: string;
       await base.borrar();
     },
   };
+}
+
+// Una app de Fastify que no pudo escuchar no se vuelve a usar: se cierra y el error sigue (con `EADDRINUSE`, `conPuertoLibre` arma
+// otra en otro puerto).
+async function escucharOCerrar(app: { listen: (opciones: { port: number; host: string }) => Promise<unknown>; close: () => Promise<unknown> }, puerto: number) {
+  try {
+    await app.listen({ port: puerto, host: '127.0.0.1' });
+  } catch (error) {
+    await app.close();
+    throw error;
+  }
 }
