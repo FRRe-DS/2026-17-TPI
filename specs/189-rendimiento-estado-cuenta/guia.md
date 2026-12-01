@@ -1,6 +1,6 @@
 # Guía — Spec 189 Meta de rendimiento de obtenerEstadoCuenta en el recorrido crítico
 
-## Visión general (se escribe al validar, 30-60 líneas)
+## Visión general
 
 **Qué se construyó.** Un comando, `npm run rendimiento:estado-cuenta`, que mide cuánto tarda M2 en decirle a M5 si un cliente puede operar (`obtenerEstadoCuenta`) y lo compara con la parte de M2 en la meta del consorcio: p95 de 200 ms o menos, sin errores, con 50 usuarios virtuales sin pausa durante 60 s (RNF-16). No cambia el servicio: levanta un M2 aparte, lo mide con k6, deja un informe en `docs/` y lo borra.
 
