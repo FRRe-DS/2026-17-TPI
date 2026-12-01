@@ -92,9 +92,12 @@ export const inicioDe = (rol: Rol): Pantalla => INICIO[rol];
 
 export type Resolucion = { ruta: Ruta; redirigirA?: string };
 
-// Lo que muestra el panel para un hash y una sesión. Con `redirigirA`, quien llama cambia el hash a ese valor.
-export function resolver(hash: string, sesion: { rol: Rol } | undefined): Resolucion {
+// Lo que muestra el panel para un hash y una sesión. Con `redirigirA`, quien llama cambia el hash a ese valor. Mientras el modo real
+// todavía consulta la sesión (`'consultando'`), no redirige: así una recarga o una dirección abierta en otra pestaña conserva la
+// pantalla pedida (spec 120, hallazgo de T2).
+export function resolver(hash: string, sesion: { rol: Rol } | undefined | 'consultando'): Resolucion {
   const ruta = interpretar(hash);
+  if (sesion === 'consultando') return { ruta };
   if (sesion === undefined) {
     return ruta.pantalla === 'ingresar' ? { ruta } : { ruta: { pantalla: 'ingresar' }, redirigirA: enlace('ingresar') };
   }

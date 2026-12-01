@@ -43,7 +43,8 @@ export function AppReal({ m6Simulado = true }: { m6Simulado?: boolean }) {
   const espacios = estado.sesion ? espaciosDe(estado.sesion) : [];
   const espacio = espacios.includes(elegido) ? elegido : espacios[0] ?? 'CLIENTE';
   const sesion = estado.sesion && { sub: estado.sesion.sub, rol: espacios.length ? espacio : 'CONDUCTOR' as const };
-  const { ruta } = usarRuta(sesion);
+  // Mientras se consulta la sesión no se redirige a «Ingresar»: la recarga conserva la pantalla (spec 120, hallazgo de T2).
+  const { ruta } = usarRuta(estado.estado === 'cargando' ? 'consultando' : sesion);
   useEffect(() => { if (sesion && ruta.pantalla === 'ingresar') window.location.hash = enlace(inicioDe(espacio)); }, [sesion?.sub, espacio, ruta.pantalla]);
   const ultimo = useSyncExternalStore(ultimoPedido.suscribir, ultimoPedido.actual);
   useEffect(() => { void fuente.actualizar(); const temporizador = setInterval(() => void fuente.actualizar(), 60_000); return () => clearInterval(temporizador); }, []);

@@ -76,8 +76,8 @@ const archivosDe = (proyecto: Proyecto) => globSync(proyecto.test.include, { cwd
 const todasLasPruebas = globSync('pruebas/**/*.test.ts', { cwd: raizEnDisco }).map(conBarras);
 
 describe('vitest.config.ts: unitarias, integracion, navegador, distribuida y keycloak (RNF-07.1, RNF-07.5, RNF-07.7, RNF-07.13)', () => {
-  it('declara los seis proyectos, en ese orden', () => {
-    expect(proyectos.map((proyecto) => proyecto.test.name)).toEqual(['unitarias', 'integracion', 'navegador', 'distribuida', 'keycloak', 'front-keycloak']);
+  it('declara los ocho proyectos, en ese orden', () => {
+    expect(proyectos.map((proyecto) => proyecto.test.name)).toEqual(['unitarias', 'integracion', 'navegador', 'distribuida', 'keycloak', 'front-keycloak', 'entrega', 'capturas']);
   });
 
   // Sin Docker se corre `vitest run --project unitarias`: por eso solo integracion levanta la base.
@@ -110,6 +110,25 @@ describe('vitest.config.ts: unitarias, integracion, navegador, distribuida y key
     expect(front?.test.include).toEqual(['pruebas/front-keycloak/**/*.test.ts']);
     expect(front?.test.globalSetup).toEqual(['pruebas/front-keycloak/global.ts']);
   });
+  // El recorrido de entrega (spec 120, RNF-07.120.1 a 3): su propio entorno `m2-entrega`, fuera de `npm test` como front-keycloak.
+  it('front:entrega compila y ejecuta el recorrido con su entorno aislado, sin mezclarlo con npm test', () => {
+    expect(paquete.scripts?.['front:entrega']).toBe('npm run panel:build && vitest run --project entrega');
+    const entrega = proyectos.find(proyecto => proyecto.test.name === 'entrega');
+    expect(entrega?.test.include).toEqual(['pruebas/entrega/**/*.test.ts']);
+    expect(entrega?.test.globalSetup).toEqual(['pruebas/entrega/global.ts']);
+  });
+  // El mismo recorrido contra el Keycloak del consorcio (spec 120, RNF-07.120.5): la variable sale de un archivo, para Windows también.
+  it('front:entrega:compartido corre el mismo proyecto con ENTREGA_KEYCLOAK=compartido desde pruebas/entrega/compartido.env', () => {
+    expect(paquete.scripts?.['front:entrega:compartido']).toBe('npm run panel:build && node --env-file=pruebas/entrega/compartido.env node_modules/vitest/vitest.mjs run --project entrega');
+    expect(readFileSync(new URL('pruebas/entrega/compartido.env', raiz), 'utf8')).toMatch(/^ENTREGA_KEYCLOAK=compartido$/m);
+  });
+  // Las capturas y la medición (spec 120, RNF-15.120.1): su propio entorno `m2-capturas`, fuera de `npm test`.
+  it('panel:capturas compila y captura con su entorno aislado, sin mezclarlo con npm test', () => {
+    expect(paquete.scripts?.['panel:capturas']).toBe('npm run panel:build && vitest run --project capturas');
+    const capturas = proyectos.find(proyecto => proyecto.test.name === 'capturas');
+    expect(capturas?.test.include).toEqual(['pruebas/capturas/**/*.test.ts']);
+    expect(capturas?.test.globalSetup).toEqual(['pruebas/ayudas/global.ts', 'pruebas/capturas/global.ts']);
+  });
 
   it('hay pruebas en unitarias y en integracion', () => {
     for (const proyecto of proyectos.filter((candidato) => !['navegador', 'distribuida', 'keycloak'].includes(String(candidato.test.name)))) {
@@ -136,20 +155,24 @@ describe('vitest.config.ts: unitarias, integracion, navegador, distribuida y key
     expect(repetidas).toEqual([]);
   });
 
-  it('las de integracion/ son de integracion, las de panel/navegador/ de navegador, las de distribuida/ de distribuida, las de keycloak/ de keycloak, y las demás, de unitarias', () => {
-    const [unitarias, integracion, navegador, distribuida, keycloak, frontKeycloak] = proyectos;
+  it('las de integracion/ son de integracion, las de panel/navegador/ de navegador, las de distribuida/ de distribuida, las de keycloak/ de keycloak, las de entrega/ de entrega, las de capturas/ de capturas, y las demás, de unitarias', () => {
+    const [unitarias, integracion, navegador, distribuida, keycloak, frontKeycloak, entrega, capturas] = proyectos;
     const deUnitarias = new Set(unitarias ? archivosDe(unitarias) : []);
     const deIntegracion = new Set(integracion ? archivosDe(integracion) : []);
     const deNavegador = new Set(navegador ? archivosDe(navegador) : []);
     const deDistribuida = new Set(distribuida ? archivosDe(distribuida) : []);
     const deKeycloak = new Set(keycloak ? archivosDe(keycloak) : []);
     const deFrontKeycloak = new Set(frontKeycloak ? archivosDe(frontKeycloak) : []);
+    const deEntrega = new Set(entrega ? archivosDe(entrega) : []);
+    const deCapturas = new Set(capturas ? archivosDe(capturas) : []);
     const alReves = todasLasPruebas.filter((archivo) => {
       if (/^pruebas\/(panel\/)?integracion\//.test(archivo)) return !deIntegracion.has(archivo);
       if (archivo.startsWith('pruebas/panel/navegador/')) return !deNavegador.has(archivo);
       if (archivo.startsWith('pruebas/distribuida/')) return !deDistribuida.has(archivo);
       if (archivo.startsWith('pruebas/keycloak/')) return !deKeycloak.has(archivo);
       if (archivo.startsWith('pruebas/front-keycloak/')) return !deFrontKeycloak.has(archivo);
+      if (archivo.startsWith('pruebas/entrega/')) return !deEntrega.has(archivo);
+      if (archivo.startsWith('pruebas/capturas/')) return !deCapturas.has(archivo);
       return !deUnitarias.has(archivo);
     });
     expect(alReves).toEqual([]);

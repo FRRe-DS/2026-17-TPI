@@ -56,6 +56,15 @@ export default defineConfig({
       },
       { test: { name: 'front-keycloak', include: ['pruebas/front-keycloak/**/*.test.ts'], globalSetup: ['pruebas/front-keycloak/global.ts'],
         fileParallelism: false, testTimeout: 120_000, hookTimeout: 600_000 } },
+      // `entrega` (spec 120) recorre el frontend de punta a punta con Keycloak real, en su propio entorno (`m2-entrega`, o
+      // `m2-entrega-compartido` con `ENTREGA_KEYCLOAK=compartido`). Fuera de `npm test`: `npm run front:entrega`.
+      { test: { name: 'entrega', include: ['pruebas/entrega/**/*.test.ts'], globalSetup: ['pruebas/entrega/global.ts'],
+        fileParallelism: false, testTimeout: 300_000, hookTimeout: 600_000 } },
+      // `capturas` (spec 120) saca y mide cada pantalla en 4 anchos y 2 temas: la app en modo real, en su propio entorno
+      // (`m2-capturas`), y la evaluación en modo de desarrollo, con la base de Testcontainers de `navegador`. Fuera de `npm test`:
+      // `npm run panel:capturas`.
+      { test: { name: 'capturas', include: ['pruebas/capturas/**/*.test.ts'], globalSetup: ['pruebas/ayudas/global.ts', 'pruebas/capturas/global.ts'],
+        fileParallelism: false, testTimeout: 900_000, hookTimeout: 600_000 } },
     ],
   },
 });
