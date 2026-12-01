@@ -5,7 +5,7 @@ import { crearPool, type PoolBd } from '../../src/bd/pool.js';
 import { crearDespachador, type Despachador, type LogDespachador } from '../../src/mensajeria/despachador.js';
 import { eventoCreado, type EventoNuevo } from '../../src/mensajeria/eventos.js';
 import { guardarEvento } from '../../src/mensajeria/outbox.js';
-import { crearPublicador, type Publicador } from '../../src/mensajeria/rabbitmq.js';
+import { crearPublicador, FalloPublicacion, type Publicador } from '../../src/mensajeria/rabbitmq.js';
 import { type BaseDePrueba, crearBaseDePrueba } from '../ayudas/bd.js';
 import { brokerMudo, CONTRASENA_RABBITMQ, escuchar, levantarRabbitmq, type RabbitmqDePrueba } from '../ayudas/rabbitmq-real.js';
 import { puertoLibre } from '../ayudas/redis-real.js';
@@ -68,11 +68,16 @@ describe('crearDespachador (spec 176, T6)', () => {
     await base.borrar();
   });
 
-  // Un despachador con su pool propio de una conexión, como lo arma la app.
-  function despachador(opciones: { url?: string; tiempoMs?: number; esperaMaxS?: number } = {}) {
+  // Un despachador con su pool propio de una conexión, como lo arma la app. Con `puerta`, mientras está cerrada el publicador
+  // falla con `sin-conexion` sin tocar el broker; abierta, publica de verdad (#193).
+  function despachador(opciones: { url?: string; tiempoMs?: number; esperaMaxS?: number; puerta?: { cerrada: boolean } } = {}) {
     const { log, avisos } = logDePrueba();
     const url = 'url' in opciones ? opciones.url : broker.url;
-    const publicador = url === undefined ? undefined : crearPublicador({ url, tiempoMs: opciones.tiempoMs ?? TIEMPO_MS });
+    const real = url === undefined ? undefined : crearPublicador({ url, tiempoMs: opciones.tiempoMs ?? TIEMPO_MS });
+    const { puerta } = opciones;
+    const publicador: Publicador | undefined = real && puerta
+      ? { publicar: (sobre) => (puerta.cerrada ? Promise.reject(new FalloPublicacion('sin-conexion')) : real.publicar(sobre)), cerrar: () => real.cerrar() }
+      : real;
     const creado = crearDespachador({
       bd: crearPool({ urlBd: base.urlBd, tiempoBdMs: TIEMPO_BD_MS, maximo: 1 }),
       publicador,
@@ -162,7 +167,8 @@ describe('crearDespachador (spec 176, T6)', () => {
   it('con el broker detenido, quedan pendientes con su fallo; al volver, salen todos en orden con el mismo eventoId', async () => {
     const eventos = await guardar(4, 2);
     await broker.contenedor.stop();
-    const { despachador: d, avisos } = despachador({ esperaMaxS: 1 });
+    const puerta = { cerrada: false };
+    const { despachador: d, avisos } = despachador({ esperaMaxS: 1, puerta });
     await d.iniciar();
     await hasta(async () => ((await filas())[0]?.intentos ?? 0) > 0);
     const [primera, ...resto] = await filas();
@@ -179,8 +185,13 @@ describe('crearDespachador (spec 176, T6)', () => {
       expect(JSON.stringify(fallo)).not.toMatch(new RegExp(`${eventos[0]!.clienteId}|${CONTRASENA_RABBITMQ}`));
     }
 
+    // El broker que vuelve es uno nuevo, sin colas, y el exchange descarta lo que llega sin una cola enlazada (RNF-10.176.7,
+    // spec 176). Si el despachador publicara antes de que el consumidor enlace la suya, los eventos se perderían y la prueba
+    // fallaría sin un error del despachador (#193): la puerta lo frena hasta entonces, y al abrirla el publicador real reconecta.
+    puerta.cerrada = true;
     broker = await levantarRabbitmq(puerto);
     const consumidor = await escuchar(broker.url);
+    puerta.cerrada = false;
     try {
       const recibidos = await consumidor.esperar(4, 30_000);
       expect(recibidos.map((r) => r.cuerpo.eventoId)).toEqual(eventos.map((e) => e.eventoId));
