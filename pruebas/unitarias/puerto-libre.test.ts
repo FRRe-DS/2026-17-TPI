@@ -17,7 +17,10 @@ describe('conPuertoLibre', () => {
     const resultado = await conPuertoLibre(async (puerto) => {
       const servidor = net.createServer();
       servidores.push(servidor);
-      await new Promise<void>((listo) => servidor.listen(puerto, '127.0.0.1', listo));
+      await new Promise<void>((listo, fallar) => {
+        servidor.once('error', fallar);
+        servidor.listen(puerto, '127.0.0.1', listo);
+      });
       return (servidor.address() as AddressInfo).port;
     });
     expect(resultado).toBeGreaterThan(0);
