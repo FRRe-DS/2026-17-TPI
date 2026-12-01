@@ -32,16 +32,44 @@ export const nombreDeArchivo = (pantalla: string, ancho: number, tema: Tema) => 
 
 const esHallazgo = (e: Entrada) => e.desborde > 0 || e.controlesChicos.length > 0 || e.axeGraves.length > 0 || e.axeContraste.length > 0;
 
+// Lo más que se espera a que terminen las animaciones de la pantalla. La finita más larga del panel dura
+// unos 400 ms (`trazar` en `aviso.module.css`; los giros de 650 y 700 ms son infinitos y no se esperan): pasar de 5 s es un error.
+export const TOPE_ASENTAR_MS = 5000;
+
 // Dos cuadros para que el navegador vuelva a dibujar, y que terminen las transiciones (como `medirEnAnchosYTemas`): al cambiar de
-// tema, un botón que anima `color` pasa unos milisegundos con un contraste intermedio que axe mediría.
-async function asentar(pagina: Page): Promise<void> {
-  await pagina.evaluate(async () => {
+// tema, un botón que anima `color` pasa unos milisegundos con un contraste intermedio que axe mediría. Se esperan solo las finitas
+// que corren: un indicador de carga gira sin fin (`estado-pantalla`, `boton-accion`), y una pausada no avanza sola,
+// así que su `finished` no llega nunca (#183); la captura las fija igual con `animations: 'disabled'`. Se vuelve a mirar después de
+// cada tanda, porque una transición que termina puede disparar otra. Si alguna sigue corriendo pasado el tope, falla con su nombre
+// y su elemento, en vez de cortar la espera sin avisar.
+export async function asentar(pagina: Page, topeMs = TOPE_ASENTAR_MS): Promise<void> {
+  const trabadas = await pagina.evaluate(async (tope) => {
     await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
-    // Solo las que terminan: un indicador de carga gira sin fin (`estado-pantalla`, `boton-accion`) y su `finished` no llega nunca.
-    // Una animación pausada o cancelada tampoco termina: se espera como mucho 2 s.
-    const finitas = document.getAnimations().filter((animacion) => Number.isFinite(animacion.effect?.getComputedTiming().endTime ?? Infinity));
-    await Promise.race([Promise.allSettled(finitas.map((animacion) => animacion.finished)), new Promise((listo) => setTimeout(listo, 2000))]);
-  });
+    const limite = performance.now() + tope;
+    for (;;) {
+      const corriendo = document.getAnimations().filter((animacion) => animacion.playState === 'running'
+        && Number.isFinite(animacion.effect?.getComputedTiming().endTime ?? Infinity));
+      if (corriendo.length === 0) return [];
+      const restante = limite - performance.now();
+      if (restante <= 0) {
+        return corriendo.map((animacion) => {
+          const elemento = (animacion.effect as KeyframeEffect | null)?.target;
+          const nombre = animacion instanceof CSSAnimation ? animacion.animationName
+            : animacion instanceof CSSTransition ? `transición de ${animacion.transitionProperty}` : animacion.id || 'sin nombre';
+          const pseudo = (animacion.effect as KeyframeEffect | null)?.pseudoElement ?? '';
+          const donde = elemento ? `${elemento.tagName}${elemento.id ? `#${elemento.id}` : ''}${[...elemento.classList].map((c) => `.${c}`).join('')}${pseudo}` : 'sin elemento';
+          return `${nombre} en ${donde}`;
+        });
+      }
+      // Se vuelve a mirar cuando termina la tanda o a los 100 ms, lo que llegue primero: una animación que se pausa a mitad de la
+      // espera deja de correr y su `finished` no llega (revisión de #192). Después, dos cuadros más, para que una transición que
+      // arrancó en su `transitionend` ya figure en la vuelta siguiente.
+      await Promise.race([Promise.allSettled(corriendo.map((animacion) => animacion.finished)),
+        new Promise((listo) => setTimeout(listo, Math.min(restante, 100)))]);
+      await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
+    }
+  }, topeMs);
+  if (trabadas.length > 0) throw new Error(`Animaciones finitas que siguen corriendo después de ${topeMs} ms (#183): ${trabadas.join('; ')}`);
 }
 
 async function leerRevision(): Promise<Entrada[]> {
