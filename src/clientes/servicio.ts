@@ -16,6 +16,8 @@ import type {
   PaginaBloqueos,
 } from './modelo.js';
 import type { CacheEstadoCuenta } from '../cache/estado-cuenta.js';
+import { eventoCreado } from '../mensajeria/eventos.js';
+import { guardarEvento } from '../mensajeria/outbox.js';
 import { obtenerMetricasModulo } from '../telemetria.js';
 import * as repositorio from './repositorio.js';
 import { actualizarPerfil, crearPerfil, obtenerPerfil, type PedidoHistorial } from './repositorio.js';
@@ -169,6 +171,9 @@ export async function obtenerEstadoCuenta(
 // 201 (RF-2.6.1.3), y un cliente sin perfil, 422 en vez de 404. Lo decide el repositorio, después del perfil, contra el
 // instante de creación de la base (RF-2.6.1.1). Uno anterior al año 0001, que el contrato admite y PostgreSQL no lee, va como
 // `-infinity`, anterior a cualquier instante. La huella guarda el cuerpo tal como llegó.
+// Spec 176: dentro del alta, primero se traba el perfil (RNF-08.176.1) y al final se guarda el evento `bloqueo.creado` con
+// `correlacionId`, el de la solicitud HTTP (RNF-10.176.1). Todo en la transacción de `conIdempotencia`: un 404 o un 422 deshace
+// también el evento (RNF-10.176.3), y una repetición de la clave vuelve antes del alta, sin evento nuevo (RNF-09.176.1).
 export async function crearBloqueo(
   pool: BaseDeDatos,
   cache: CacheEstadoCuenta,
@@ -176,6 +181,7 @@ export async function crearBloqueo(
   clienteId: string,
   clave: string,
   datos: BloqueoNuevo,
+  correlacionId: string,
 ): Promise<RespuestaIdempotente> {
   try {
     const hasta = datos.hasta === undefined ? undefined : instanteUtc(datos.hasta);
@@ -192,7 +198,9 @@ export async function crearBloqueo(
     };
     let creada = false;
     const respuesta = await conIdempotencia(pool, solicitud, async (consultar) => {
+      await repositorio.trabarCliente(consultar, cliente);
       const bloqueo = await repositorio.crearBloqueo(consultar, cliente, randomUUID(), enUtc, identidad.sub);
+      await guardarEvento(consultar, eventoCreado(bloqueo, cliente, correlacionId));
       creada = true;
       return { estado: 201, ubicacion: `/api/v1/clientes/${cliente}/bloqueos/${bloqueo.bloqueoId}`, cuerpo: bloqueo };
     });

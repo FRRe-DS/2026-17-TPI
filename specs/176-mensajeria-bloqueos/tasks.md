@@ -11,7 +11,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
     - `migraciones.test.ts` sigue en verde en los dos sentidos y suma que un segundo `INSERT` con el mismo `bloqueo_id` y `tipo_evento` falla con `23505` y que un `tipo_evento` fuera de los dos falla con `23514`.
     - `src/mensajeria/eventos.ts` exporta `TIPOS`, `eventoCreado`, `eventoLevantado` y `sobreDe`, sin parámetros para el motivo ni el operador.
     - `pruebas/unitarias/mensajeria/eventos.test.ts` comprueba el sobre (`eventoId`, `tipoEvento`, `versionEvento: 1`, `ocurridoEn` en ISO 8601 UTC, `correlacionId`, `datos`) y los `datos` de los dos tipos, con `hasta` `null` y con fecha, y que no aparecen `motivo`, `creadoPor` ni `levantadoPor` aunque el bloqueo los traiga.
-- [ ] **T2. Traba del cliente y evento en `crearBloqueo`.** RNF-10.176.1, RNF-10.176.3, RNF-09.176.1, RNF-08.176.1
+- [x] **T2. Traba del cliente y evento en `crearBloqueo`.** RNF-10.176.1, RNF-10.176.3, RNF-09.176.1, RNF-08.176.1
   - Hecho cuando: `repositorio.trabarCliente` hace el `SELECT … FOR NO KEY UPDATE` del plan y no lanza si el cliente no existe.
     - `src/mensajeria/outbox.ts` exporta `guardarEvento`.
     - `servicio.crearBloqueo` recibe `correlacionId` y, dentro de `alta`, traba el cliente, crea el bloqueo y guarda `eventoCreado`; `operaciones.ts` le pasa `request.id`.

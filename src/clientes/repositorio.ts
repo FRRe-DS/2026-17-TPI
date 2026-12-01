@@ -108,6 +108,16 @@ export async function exigirPerfil(consultar: Consultar, clienteId: string): Pro
   if (rowCount === 0) throw new NoEncontrado(NO_EXISTE);
 }
 
+// Traba la fila del perfil de `clienteId` hasta el fin de la transacción, para que dos operaciones de bloqueo sobre el mismo
+// cliente se esperen (spec 176, RNF-08.176.1): la segunda ve todo lo que confirmó la primera, así el estado de su evento y el
+// orden de la outbox salen bien. `FOR NO KEY UPDATE` y no `FOR UPDATE`: un alta de dirección o de calificación solo comprueba
+// la clave foránea (`FOR KEY SHARE`) y no espera. Devuelve si el perfil existe; no lanza, para que el 404 siga saliendo de donde
+// sale hoy. Fuera de una transacción no traba nada.
+export async function trabarCliente(consultar: Consultar, clienteId: string): Promise<boolean> {
+  const { rowCount } = await consultar('SELECT 1 FROM clientes WHERE cliente_id = $1 FOR NO KEY UPDATE', [clienteId]);
+  return (rowCount ?? 0) > 0;
+}
+
 // Crea el bloqueo `bloqueoId` de `clienteId` (RF-2.6.1), con `autor` (el sub del operador) como `creado_por`. Sin perfil,
 // `NoEncontrado` (404), antes de mirar la fecha. `hasta` tiene que ser posterior al instante de creación: el mismo
 // clock_timestamp() es `creado_en` y la referencia de la comparación, así que `desde` (= `creadoEn`) nunca queda después de

@@ -29,12 +29,12 @@ afterAll(async () => { await pool?.end(); await base?.borrar(); });
 
 it('cuenta una sola creación bajo concurrencia y repetición; el 422 cuenta rechazo', async () => {
   const clave = randomUUID();
-  const crear = () => crearBloqueo(pool, cache, operador, cliente, clave, { motivo: 'Prueba' });
+  const crear = () => crearBloqueo(pool, cache, operador, cliente, clave, { motivo: 'Prueba' }, 'telemetria');
   const respuestas = await Promise.all([crear(), crear()]);
   expect(respuestas[0]).toEqual(respuestas[1]);
   await crear();
   expect(contadores.bloqueosCreados.add.mock.calls).toEqual([[1, { resultado: 'creado' }]]);
-  await expect(crearBloqueo(pool, cache, operador, cliente, clave, { motivo: 'Otro' })).rejects.toMatchObject({ codigo: 422 });
+  await expect(crearBloqueo(pool, cache, operador, cliente, clave, { motivo: 'Otro' }, 'telemetria')).rejects.toMatchObject({ codigo: 422 });
   expect(contadores.bloqueosCreados.add).toHaveBeenLastCalledWith(1, { resultado: 'rechazado' });
 });
 it('calificaciones concurrentes e idempotentes cuentan una sola creación', async () => {
@@ -51,11 +51,11 @@ it('calificaciones concurrentes e idempotentes cuentan una sola creación', asyn
   expect(contadores.calificacionesRegistradas.add).toHaveBeenLastCalledWith(1, { resultado: 'rechazada' });
 });
 it('bloqueos cuentan 404 de negocio, pero no errores de infraestructura', async () => {
-  await expect(crearBloqueo(pool, cache, operador, randomUUID(), randomUUID(), { motivo: 'Prueba' }))
+  await expect(crearBloqueo(pool, cache, operador, randomUUID(), randomUUID(), { motivo: 'Prueba' }, 'telemetria'))
     .rejects.toMatchObject({ codigo: 404 });
   expect(contadores.bloqueosCreados.add).toHaveBeenCalledWith(1, { resultado: 'rechazado' });
   const caida: CacheEstadoCuenta = { ...cache, invalidar: async () => { throw new Error('Infraestructura'); } };
-  await expect(crearBloqueo(pool, caida, operador, cliente, randomUUID(), { motivo: 'Prueba' }))
+  await expect(crearBloqueo(pool, caida, operador, cliente, randomUUID(), { motivo: 'Prueba' }, 'telemetria'))
     .rejects.toThrow('Infraestructura');
   expect(contadores.bloqueosCreados.add).toHaveBeenCalledTimes(1);
 });

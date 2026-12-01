@@ -58,6 +58,7 @@ export const crearBloqueo: Manejador = async (request, reply) => {
     clienteIdDe(request),
     clave,
     request.body as BloqueoNuevo,
+    request.id,
   );
   if (respuesta.ubicacion !== null) reply.header('Location', respuesta.ubicacion);
   return reply.code(respuesta.estado).send(respuesta.cuerpo);
