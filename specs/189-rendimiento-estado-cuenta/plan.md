@@ -38,10 +38,16 @@ proyecto = m2-rendimiento
 puertos  = M2 18082, Keycloak 18080, control del M6 simulado 13007 (cada uno se puede cambiar por variable de entorno)
 compose  = docker compose -p proyecto --env-file ejemplo-keycloak.env -f docker-compose.yml -f pruebas/rendimiento/compose.yml
 
+levantado = falso
+comprobar Docker                                                 -> si no, error de preparación, sin limpiar nada
+si `compose ps -a -q` devuelve algo                              -> error de preparación, sin limpiar nada: «ya hay un proyecto
+                                                                    m2-rendimiento (otra medición o restos); si no hay otra
+                                                                    corriendo: docker compose -p m2-rendimiento down -v»
+comprobar que los tres puertos estén libres                      -> si no, error de preparación, sin limpiar nada
 al recibir SIGINT o SIGTERM: limpiar y salir con 130
 try:
-  comprobar Docker y que los tres puertos estén libres          -> si no, error de preparación
   dir = mkdtemp; escribir carga.sql y clientes.json (datos.mjs)
+  levantado = verdadero
   compose up -d --build --wait                                   -> si falla, error de preparación («M2 no quedó sano»)
   compose exec -T bd psql < carga.sql                            -> si falla, error de preparación
   con   = correr k6 (M2 con Redis)                               -> salida distinta de 0: error de preparación con el motivo de k6
@@ -51,9 +57,11 @@ try:
   imprimir el resumen corto y salir con 0 si la meta se cumple y 1 si no
 catch error de preparación:
   imprimir qué faltó (sin informe) y salir con 2
-finally:
-  compose down -v --remove-orphans; borrar dir
+finally (y limpiar):
+  si levantado: compose down -v --remove-orphans
+  borrar dir si existe
 ```
+- El nombre del proyecto es fijo para que una corrida cortada se pueda limpiar a mano con un comando conocido. Para que eso no ponga en riesgo otra medición en curso, el comando solo borra el proyecto si lo levantó él (`levantado`): las comprobaciones que fallan antes de `compose up` (otro proyecto `m2-rendimiento` presente, puertos ocupados) terminan sin tocar nada. *Agregado por la revisión de #190.*
 - `correr k6` = `docker run --rm --network m2-rendimiento_default -v <dir>:/datos -v pruebas/rendimiento:/scripts:ro -e K6_SECRETO_SERVICIO grafana/k6:2.4.0 run --quiet /scripts/estado-cuenta.js`. El secreto pasa por el entorno del proceso hijo (solo el nombre en la línea de comando), leído de `keycloak/ds-2026-realm-realm.json` (cliente `grupo-13`).
 - Condiciones del informe: `os.cpus()` (modelo y cantidad), `os.totalmem()`, `os.type()` y `os.release()`, `process.version`, `docker version --format '{{.Server.Version}}'`, `k6 version` de la imagen fijada, `git rev-parse --short HEAD` y si hay cambios sin commitear, y la fecha.
 - La salida de compose y de k6 se filtra antes de mostrarse: cualquier línea que contenga el secreto o un token (`eyJ…`) se reemplaza por `[oculto]` (RNF-19.189.1).
@@ -62,8 +70,8 @@ finally:
 ```
 opciones: escenario constant-vus, 50 VUs, 60 s; summaryTrendStats med, p(95), p(99), max
 umbrales que siempre pasan, solo para que el resumen traiga las submétricas:
-  http_req_duration{consulta:estado-cuenta}, http_reqs{consulta:estado-cuenta}, errores, errores{codigo:N} para N en
-  0, 400, 401, 403, 404, 408, 429, 500, 502, 503, 504
+  http_req_duration{consulta:estado-cuenta}, http_reqs{consulta:estado-cuenta}, errores, y errores{codigo:N} para cada N
+  en 0 y de 100 a 599 (generados en las opciones: así todo código observado tiene su conteo propio)
 setup():   POST al endpoint de tokens (keycloak:8080, red de compose) con client_credentials, grupo-13 y scope clientes.estado:read
            si no es 200 con access_token -> exec.test.abort con el código HTTP (sin el cuerpo)
 default(): id = clientes[al azar]; GET m2:<puerto>/api/v1/clientes/{id}/estado-cuenta con Bearer, timeout 10s,
@@ -76,8 +84,8 @@ handleSummary(): escribe /datos/resumen.json
 
 ### Veredicto e informe (`scripts/rendimiento/informe.mjs`)
 ```
-leerCorrida(resumen) -> { consultas, porSegundo, p50, p95, p99, max, errores: { codigo: cantidad }, otros }
-  otros = errores totales - suma de los códigos listados (un código no previsto no se pierde)
+leerCorrida(resumen) -> { consultas, porSegundo, p50, p95, p99, max, errores: { codigo: cantidad } }
+  errores = solo los códigos con cantidad > 0; si su suma no da el total de `errores`, la lectura falla (resumen incompleto)
 veredicto(conCache) -> cumple si p95 <= 200 y errores totales == 0   (la corrida sin caché nunca entra)
 informeMarkdown(conCache, sinCache, condiciones, veredicto) -> texto con: meta y de dónde sale (2 s de M5, informe DevOps del
   Grupo 13), tabla de resultados con y sin caché, errores por código, «Meta cumplida» o «Meta no cumplida», condiciones y
@@ -103,7 +111,7 @@ informeMarkdown(conCache, sinCache, condiciones, veredicto) -> texto con: meta y
 - **Sin prueba automática del comando completo.** Necesita Keycloak y dura minutos; la tarea de corrida de referencia lo comprueba de punta a punta. Lo que tiene lógica (datos, veredicto, informe, ocultamiento) va en pruebas unitarias.
 
 ## Pruebas
-- Unitarias: `datos.mjs` genera 1000 `clienteId` únicos, 200 bloqueados y un SQL con teléfonos válidos para la restricción de la base; `informe.mjs` calcula el veredicto en los bordes (p95 200 cumple, 201 no; un error no cumple; la corrida sin caché no cuenta), agrupa errores por código con `otros`, y el Markdown no contiene secreto ni JWT; el filtro de salida oculta el secreto y los tokens.
+- Unitarias: `datos.mjs` genera 1000 `clienteId` únicos, 200 bloqueados y un SQL con teléfonos válidos para la restricción de la base; `informe.mjs` calcula el veredicto en los bordes (p95 200 cumple, 201 no; un error no cumple; la corrida sin caché no cuenta), conserva cada código por separado (también varios no habituales, como 418 y 507) y rechaza un resumen cuyos códigos no suman el total, y el Markdown no contiene secreto ni JWT; el filtro de salida oculta el secreto y los tokens.
 - Consistencia (texto): la imagen de k6 tiene versión exacta; el script de k6 usa 50 VUs, 60 s y timeout de 10 s; el proyecto es `m2-rendimiento` con puertos distintos de los de desarrollo.
 - De punta a punta: la corrida de referencia (T9). Además, `npm test`, lint, build, `npm run contrato:test` y spec-check en verde; nada de esto cambia el servicio.
 
@@ -118,7 +126,7 @@ informeMarkdown(conCache, sinCache, condiciones, veredicto) -> texto con: meta y
 | RNF-16.189.5 | Veredicto e informe; condiciones del orquestador |
 | RNF-16.189.6 | Override con `RENDIMIENTO_URL_REDIS`; segunda corrida sin veredicto |
 | RNF-16.189.7 | Veredicto; código de salida 1 |
-| RNF-16.189.8 | Orquestador: proyecto y puertos propios, `down -v` en `finally` y en señales |
+| RNF-16.189.8 | Orquestador: proyecto y puertos propios, `down -v` en `finally` y en señales, solo si lo levantó |
 | RNF-19.189.1 | Secreto por entorno, filtro de salida, informe sin token; pruebas unitarias |
 | RNF-20.189.1 | Informe de referencia, `docs/probar-m2.md`, `guia.md` |
 | RNF-07 | Pruebas unitarias y de consistencia |
