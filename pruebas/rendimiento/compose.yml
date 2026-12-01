@@ -1,0 +1,15 @@
+# Override de docker-compose.yml para la medición del estado de cuenta (spec 189, RNF-16.189.6, RNF-16.189.8). Lo usa
+# scripts/rendimiento-estado-cuenta.mjs, siempre con el proyecto `m2-rendimiento`, ejemplo-keycloak.env y puertos propios:
+#   docker compose -p m2-rendimiento --env-file ejemplo-keycloak.env -f docker-compose.yml -f pruebas/rendimiento/compose.yml ...
+# Sin límites de CPU ni memoria: se mide M2 como lo levanta compose (decisión de la spec).
+services:
+  m2:
+    # Otra etiqueta: el `--build` de la medición no pisa la m2-clientes:0.1.0 del entorno de desarrollo.
+    image: m2-clientes:rendimiento
+    environment:
+      # Sin la variable, la caché de siempre. Vacía, M2 arranca sin Redis (src/config.ts toma el vacío como ausente): así se mide la
+      # corrida sin caché, solo para comparar.
+      M2_URL_REDIS: ${RENDIMIENTO_URL_REDIS-redis://redis:6379}
+
+  m6:
+    image: m2-m6-simulado:rendimiento

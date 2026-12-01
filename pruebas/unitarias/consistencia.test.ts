@@ -971,3 +971,37 @@ describe('medición del estado de cuenta: k6 (RNF-16.189.1, RNF-16.189.4, RNF-16
     expect(script).not.toMatch(/setup_data/);
   });
 });
+
+// Spec 189: el override de compose de la medición (RNF-16.189.6, RNF-16.189.8). `docker compose config` con y sin
+// RENDIMIENTO_URL_REDIS se comprobó a mano (guia.md, T5); acá se fija el texto.
+describe('medición del estado de cuenta: override de compose (RNF-16.189.6, RNF-16.189.8)', () => {
+  type Servicio = { image?: string; environment?: Record<string, string>; deploy?: unknown; cpus?: unknown; mem_limit?: unknown };
+  const override = parseYaml(readFileSync(new URL('pruebas/rendimiento/compose.yml', raiz), 'utf8')) as { services: Record<string, Servicio> };
+  const base = parseYaml(readFileSync(new URL('docker-compose.yml', raiz), 'utf8')) as { services: Record<string, Servicio> };
+  const ejemplo = readFileSync(new URL('ejemplo.env', raiz), 'utf8');
+
+  it('m2 y m6 se construyen con la etiqueta rendimiento, sin pisar las del entorno de desarrollo', () => {
+    expect(override.services.m2.image).toBe('m2-clientes:rendimiento');
+    expect(override.services.m6.image).toBe('m2-m6-simulado:rendimiento');
+    for (const nombre of ['m2', 'm6']) {
+      const [repositorio] = (base.services[nombre].image ?? '').split(':');
+      expect(override.services[nombre].image?.split(':')[0]).toBe(repositorio);
+      expect(base.services[nombre].image).not.toBe(override.services[nombre].image);
+    }
+  });
+
+  it('M2_URL_REDIS es la de ejemplo.env sin RENDIMIENTO_URL_REDIS, y vacía si la variable está vacía', () => {
+    const porDefecto = /^M2_URL_REDIS=\$\{M2_URL_REDIS:-([^}]+)\}$/m.exec(ejemplo)?.[1];
+    expect(porDefecto).toBeDefined();
+    // `-` y no `:-`: con `:-`, la variable vacía volvería a Redis y no habría corrida sin caché.
+    expect(override.services.m2.environment?.M2_URL_REDIS).toBe(`\${RENDIMIENTO_URL_REDIS-${porDefecto}}`);
+  });
+
+  it('no pone límites de CPU ni memoria', () => {
+    for (const servicio of Object.values(override.services)) {
+      expect(servicio.deploy).toBeUndefined();
+      expect(servicio.cpus).toBeUndefined();
+      expect(servicio.mem_limit).toBeUndefined();
+    }
+  });
+});

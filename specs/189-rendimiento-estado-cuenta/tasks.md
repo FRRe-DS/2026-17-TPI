@@ -12,7 +12,7 @@
 - [x] **T4. Script de k6.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.4
   - Hecho cuando: `pruebas/rendimiento/estado-cuenta.js` pide el token de `grupo-13` en `setup()` y aborta con el código HTTP si no lo recibe, consulta un cliente al azar con 50 VUs durante 60 s sin pausa y timeout de 10 s, cuenta los errores por código y escribe `/datos/resumen.json`; corrido a mano con `grafana/k6:2.4.0` contra un proyecto `m2-rendimiento` levantado a mano deja un resumen que `informe.mjs` lee; la prueba de consistencia fija la imagen y esos parámetros.
 
-- [ ] **T5. Override de compose para la medición.** RNF-16.189.6, RNF-16.189.8
+- [x] **T5. Override de compose para la medición.** RNF-16.189.6, RNF-16.189.8
   - Hecho cuando: `pruebas/rendimiento/compose.yml` da a `m2` y `m6` imágenes con etiqueta `rendimiento` y deja apagar Redis con `RENDIMIENTO_URL_REDIS=""`; `docker compose config` con el override muestra `M2_URL_REDIS` con Redis por defecto y vacío con la variable; las imágenes `0.1.0` no cambian tras un `--build` del proyecto `m2-rendimiento`.
 
 - [ ] **T6. Orquestador: corrida completa.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.6, RNF-16.189.7, RNF-16.189.8
