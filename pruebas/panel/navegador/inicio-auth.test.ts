@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { expect, it } from 'vitest';
 import { construirApp } from '../../../panel/servidor/app.js';
 import { cargarConfigPanel } from '../../../panel/servidor/config.js';
-import { puertoLibre } from '../../ayudas/arranque.js';
+import { conPuertoLibre } from '../../ayudas/arranque.js';
 import { descartarLogs } from '../../ayudas/logs.js';
 
 // T4: navegación y CSP reales en Chrome, con destino de identidad mínimo.
@@ -17,19 +17,30 @@ it('Chrome envía POST propio, sigue el 303 y llega al destino permitido sin vio
     return reply.type('text/html; charset=utf-8').send('<!doctype html><html lang="es"><title>Identidad de prueba</title><h1>Identidad de prueba</h1></html>');
   });
   const origenIdentidad = await identidad.listen({ host: '127.0.0.1', port: 0 });
-  const puerto = await puertoLibre();
-  const origen = `http://127.0.0.1:${puerto}`;
-  const { config } = cargarConfigPanel({ PANEL_MODO_AUTH: 'oidc', PANEL_PUERTO: String(puerto),
-    PANEL_ORIGEN_PUBLICO: origen, PANEL_OIDC_EMISOR: `${origenIdentidad}/realms/movilidad`,
-    PANEL_OIDC_URL_INTERNA: `${origenIdentidad}/realms/movilidad` });
-  if (!config || config.modoAuth !== 'oidc') { await identidad.close(); throw new Error('Configuración OIDC de prueba inválida'); }
-  const app = construirApp({ config, flujoLog: descartarLogs });
-  app.get('/prueba-acceso', (_request, reply) => reply.type('text/html; charset=utf-8').send(
-    '<!doctype html><html lang="es"><title>Acceso de prueba</title><form method="post" action="/auth/iniciar"><button>Iniciar sesión</button></form></html>',
-  ));
+  // El panel valida su Host con el puerto configurado: se elige antes de escuchar, y con otro si se ocupó entre medio (#185).
+  const { app, origen } = await conPuertoLibre(async (puerto) => {
+    const origen = `http://127.0.0.1:${puerto}`;
+    const { config } = cargarConfigPanel({ PANEL_MODO_AUTH: 'oidc', PANEL_PUERTO: String(puerto),
+      PANEL_ORIGEN_PUBLICO: origen, PANEL_OIDC_EMISOR: `${origenIdentidad}/realms/movilidad`,
+      PANEL_OIDC_URL_INTERNA: `${origenIdentidad}/realms/movilidad` });
+    if (!config || config.modoAuth !== 'oidc') throw new Error('Configuración OIDC de prueba inválida');
+    const app = construirApp({ config, flujoLog: descartarLogs });
+    app.get('/prueba-acceso', (_request, reply) => reply.type('text/html; charset=utf-8').send(
+      '<!doctype html><html lang="es"><title>Acceso de prueba</title><form method="post" action="/auth/iniciar"><button>Iniciar sesión</button></form></html>',
+    ));
+    try {
+      await app.listen({ host: '127.0.0.1', port: puerto });
+    } catch (error) {
+      await app.close();
+      throw error;
+    }
+    return { app, origen };
+  }).catch(async (error: unknown) => {
+    await identidad.close();
+    throw error;
+  });
   let chrome: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
-    await app.listen({ host: '127.0.0.1', port: puerto });
     chrome = await chromium.launch({ channel: 'chrome', headless: true, timeout: 5000 });
     const page = await chrome.newPage();
     page.setDefaultTimeout(5000);
