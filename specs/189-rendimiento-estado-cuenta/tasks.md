@@ -1,6 +1,6 @@
 # Tareas 189 — Meta de rendimiento de obtenerEstadoCuenta en el recorrido crítico
 
-- [ ] **T1. Datos de la medición.** RNF-16.189.2, RNF-07
+- [x] **T1. Datos de la medición.** RNF-16.189.2, RNF-07
   - Hecho cuando: `scripts/rendimiento/datos.mjs` genera 1000 `clienteId` únicos, 200 de ellos con un bloqueo vigente, y un SQL de una sola transacción cuyos teléfonos cumplen la restricción de `clientes`; `pruebas/unitarias/rendimiento-datos.test.ts` lo comprueba en verde.
 
 - [ ] **T2. Lectura de una corrida y veredicto.** RNF-16.189.4, RNF-16.189.6, RNF-16.189.7
