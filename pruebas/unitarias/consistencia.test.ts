@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { IMAGEN_POSTGRES } from '../ayudas/global.js';
+import { IMAGEN_RABBITMQ } from '../ayudas/rabbitmq-real.js';
 import { IMAGEN_REDIS } from '../ayudas/redis-real.js';
 import configuracionDeVitest from '../../vitest.config.js';
 import { ARCHIVO_ULTIMO, ARCHIVO_ULTIMO_KEYCLOAK, OrdenDeArchivos } from '../distribuida/ayudas/orden.js';
@@ -285,6 +286,7 @@ type ServicioCompose = {
   profiles?: string[];
   environment?: Record<string, string>;
   image?: string;
+  hostname?: string;
   env_file?: string | string[];
   init?: boolean;
   ports?: string[];
@@ -299,11 +301,12 @@ describe('docker-compose.yml (RNF-04.1, RNF-04.3, RNF-04.4)', () => {
   const m2 = compose.services?.['m2'];
   const bd = compose.services?.['bd'];
 
-  it('declara m2, bd y redis (spec 107), los del panel (specs 071 y 072) solo bajo el perfil panel, los del M6 real (spec 081) solo bajo m6-real y los de Keycloak (spec 080) bajo el suyo y bajo m6-real (spec 125)', () => {
-    expect(Object.keys(compose.services ?? {}).sort()).toEqual(['bd', 'bd-puente', 'keycloak', 'keycloak-bd', 'm2', 'm6', 'm6-real', 'm6-real-bd', 'panel', 'redis']);
+  it('declara m2, bd, redis (spec 107) y rabbitmq (spec 176), los del panel (specs 071 y 072) solo bajo el perfil panel, los del M6 real (spec 081) solo bajo m6-real y los de Keycloak (spec 080) bajo el suyo y bajo m6-real (spec 125)', () => {
+    expect(Object.keys(compose.services ?? {}).sort()).toEqual(['bd', 'bd-puente', 'keycloak', 'keycloak-bd', 'm2', 'm6', 'm6-real', 'm6-real-bd', 'panel', 'rabbitmq', 'redis']);
     expect(m2?.profiles).toBeUndefined();
     expect(bd?.profiles).toBeUndefined();
     expect(compose.services?.['redis']?.profiles).toBeUndefined();
+    expect(compose.services?.['rabbitmq']?.profiles).toBeUndefined();
     for (const nombre of ['panel', 'bd-puente']) expect(compose.services?.[nombre]?.profiles, nombre).toEqual(['panel']);
     // Spec 125: el M6 simulado también con Keycloak, para que M2 tenga a quién presentarle su token de Keycloak.
     expect(compose.services?.['m6']?.profiles).toEqual(['panel', 'keycloak']);
@@ -348,7 +351,7 @@ describe('docker-compose.yml (RNF-04.1, RNF-04.3, RNF-04.4)', () => {
   it('la base no publica ningún puerto y guarda sus datos en el volumen datos-bd; el de Keycloak es otro (spec 080)', () => {
     expect(bd?.ports).toBeUndefined();
     expect(bd?.volumes).toEqual(['datos-bd:/var/lib/postgresql']);
-    expect(Object.keys(compose.volumes ?? {})).toEqual(['datos-bd', 'datos-m6-real-bd', 'datos-keycloak-bd']);
+    expect(Object.keys(compose.volumes ?? {})).toEqual(['datos-bd', 'datos-m6-real-bd', 'datos-keycloak-bd', 'datos-rabbitmq']);
   });
 
   // La imagen de m2 no trae curl ni wget; el chequeo lo hace Node, con un GET (wget --spider manda HEAD y da 405).
@@ -482,6 +485,54 @@ describe('docker-compose.yml: Redis para la caché (spec 107, RNF-06, RNF-11)', 
   it('m2 usa Redis por la red de compose', () => {
     const texto = readFileSync(new URL('ejemplo.env', raiz), 'utf8');
     expect(texto).toContain('M2_URL_REDIS=${M2_URL_REDIS:-redis://redis:6379}');
+  });
+});
+
+describe('docker-compose.yml: RabbitMQ para los eventos de bloqueo (spec 176, RNF-04.176.1, RNF-06.176.1)', () => {
+  const compose = parseYaml(readFileSync(new URL('docker-compose.yml', raiz), 'utf8')) as Compose;
+  const rabbitmq = compose.services?.['rabbitmq'];
+  const ejemplo = readFileSync(new URL('ejemplo.env', raiz), 'utf8').replaceAll('\r\n', '\n');
+
+  it('la imagen tiene versión exacta y es la misma que levantan las pruebas de integración', () => {
+    expect(rabbitmq?.image).toBe(IMAGEN_RABBITMQ);
+    expect(rabbitmq?.image).toMatch(/^rabbitmq:\d+\.\d+\.\d+-management-alpine$/);
+  });
+
+  // El nodo guarda sus datos bajo su nombre de host: uno fijo, para que el volumen sirva después de recrear el contenedor.
+  it('tiene nombre de host fijo y guarda sus datos en el volumen datos-rabbitmq', () => {
+    expect(rabbitmq?.hostname).toBe('rabbitmq');
+    expect(rabbitmq?.volumes).toEqual(['datos-rabbitmq:/var/lib/rabbitmq']);
+  });
+
+  // AMQP para quien prueba desde la máquina y la consola de administración: solo en 127.0.0.1.
+  it('publica AMQP y la consola solo en 127.0.0.1', () => {
+    expect(rabbitmq?.ports).toEqual(['127.0.0.1:5672:5672', '127.0.0.1:15672:15672']);
+  });
+
+  it('tiene un chequeo de salud con rabbitmq-diagnostics -q ping', () => {
+    expect(rabbitmq?.healthcheck?.test).toEqual(['CMD', 'rabbitmq-diagnostics', '-q', 'ping']);
+  });
+
+  // Como Keycloak: no lee ejemplo.env, y las credenciales salen de variables de compose con un valor de desarrollo (RNF-06.176.1).
+  it('las credenciales salen de variables de compose, sin ejemplo.env', () => {
+    expect(rabbitmq?.env_file).toBeUndefined();
+    expect(rabbitmq?.environment).toEqual({
+      RABBITMQ_DEFAULT_USER: '${RABBITMQ_USUARIO:-m2}',
+      RABBITMQ_DEFAULT_PASS: '${RABBITMQ_CLAVE:-m2-contrasena-de-desarrollo}',
+    });
+  });
+
+  // M2 publica con la URL de ejemplo.env: el usuario y la contraseña por defecto tienen que ser los del servicio.
+  it('M2_RABBITMQ_URL de ejemplo.env apunta a rabbitmq:5672 con las credenciales por defecto del servicio', () => {
+    const url = new RegExp('^M2_RABBITMQ_URL=\\$\\{M2_RABBITMQ_URL:-([^}]*)\\}$', 'm').exec(ejemplo)?.[1];
+    const usuario = /:-([^}]*)\}/.exec(rabbitmq?.environment?.['RABBITMQ_DEFAULT_USER'] ?? '')?.[1];
+    const clave = /:-([^}]*)\}/.exec(rabbitmq?.environment?.['RABBITMQ_DEFAULT_PASS'] ?? '')?.[1];
+    expect(url).toBe(`amqp://${usuario}:${clave}@rabbitmq:5672`);
+  });
+
+  // M2 arranca y responde aunque el broker no esté: los eventos esperan en la base (RNF-13.176.1).
+  it('m2 no depende de rabbitmq', () => {
+    expect(Object.keys(compose.services?.['m2']?.depends_on ?? {})).not.toContain('rabbitmq');
   });
 });
 
@@ -654,8 +705,8 @@ describe('docker-compose.yml: puente a la base y variables nuevas del panel (spe
   const panel = compose.services?.['panel'];
   const sinPerfil = Object.entries(compose.services ?? {}).filter(([, servicio]) => servicio?.profiles === undefined);
 
-  it('sin el perfil solo están m2, bd y redis, y no se publica ningún puerto de la base', () => {
-    expect(sinPerfil.map(([nombre]) => nombre).sort()).toEqual(['bd', 'm2', 'redis']);
+  it('sin el perfil solo están m2, bd, redis y rabbitmq, y no se publica ningún puerto de la base', () => {
+    expect(sinPerfil.map(([nombre]) => nombre).sort()).toEqual(['bd', 'm2', 'rabbitmq', 'redis']);
     expect(compose.services?.['bd']?.ports).toBeUndefined();
     expect(compose.services?.['m2']?.ports).toEqual(['${M2_PUERTO:-8082}:${M2_PUERTO:-8082}']);
   });

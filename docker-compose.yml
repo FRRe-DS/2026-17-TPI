@@ -1,4 +1,5 @@
-# El servicio M2 y su base de datos (RNF-04.1, RNF-04.3, RNF-04.4). Desde un clon limpio, sin crear ni editar archivos:
+# El servicio M2, su base de datos, su caché y el broker de sus eventos (RNF-04.1, RNF-04.3, RNF-04.4, spec 176). Desde un clon
+# limpio, sin crear ni editar archivos:
 #   docker compose up -d --build --wait
 # Con el perfil `panel` suma el panel, el M6 simulado (spec 071) y el puente a la base (spec 072); sin él, no se crean:
 #   docker compose --profile panel up -d --build --wait
@@ -74,6 +75,29 @@ services:
       interval: 2s
       timeout: 2s
       retries: 20
+
+  # El broker de los eventos de bloqueo (spec 176, RNF-04.176.1). M2 publica en el exchange `m2.events` con M2_RABBITMQ_URL de
+  # ejemplo.env, pero no depende de este servicio: arranca igual sin él y los eventos esperan en la base (RNF-13.176.1). Como
+  # Keycloak, no lee ejemplo.env; las credenciales salen de variables de compose con un valor de desarrollo (RNF-06.176.1), el
+  # mismo que la URL de ejemplo.env: se cambian juntos. AMQP y la consola (http://localhost:15672) solo en 127.0.0.1.
+  # El nodo guarda sus datos bajo su nombre de host: uno fijo, para que el volumen sirva al recrear el contenedor.
+  rabbitmq:
+    image: rabbitmq:4.4.1-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USUARIO:-m2}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_CLAVE:-m2-contrasena-de-desarrollo}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - datos-rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
 
   # El panel y el M6 simulado (spec 071, RNF-04.6). Solo con `--profile panel`. Los dos publican su puerto únicamente en
   # 127.0.0.1: el panel firma tokens de desarrollo y el canal de control cambia el comportamiento del M6; ninguno es para exponerlo.
@@ -287,3 +311,4 @@ volumes:
   datos-bd:
   datos-m6-real-bd:
   datos-keycloak-bd:
+  datos-rabbitmq:

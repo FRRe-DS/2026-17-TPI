@@ -78,7 +78,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
     - el cuerpo de los mensajes no tiene el motivo ni el `sub` del operador, y el log de la corrida no tiene la contraseña del broker.
     - Si alguna falla, el arreglo va en esta tarea y la guía lo anota.
     - `mensajeria.test.ts`, `rabbitmq.test.ts` y `despachador.test.ts` corren en el proyecto `integracion` de `npm test`.
-- [ ] **T9. Compose, catálogo y cierre.** RNF-04.176.1, RNF-03.176.1, RNF-06.176.1
+- [x] **T9. Compose, catálogo y cierre.** RNF-04.176.1, RNF-03.176.1, RNF-06.176.1
   - Hecho cuando: `docker-compose.yml` tiene el servicio `rabbitmq` con `IMAGEN_RABBITMQ`, los puertos `127.0.0.1:5672` y `127.0.0.1:15672`, credenciales por variables, `healthcheck` con `rabbitmq-diagnostics -q ping` y su volumen; `m2` recibe `M2_RABBITMQ_URL` y no depende de `rabbitmq`.
     - `consistencia.test.ts` suma `rabbitmq` a la lista de servicios y comprueba que su imagen es `IMAGEN_RABBITMQ`.
     - Con `docker compose up -d --build --wait`, un bloqueo hecho con curl aparece en una cola enlazada a mano desde `http://localhost:15672`.

@@ -507,6 +507,48 @@ docker compose start redis
 
 Las pruebas: `pruebas/unitarias/redis-cliente.test.ts` y `cache-estado-cuenta.test.ts` (reglas, con Redis falsos), `pruebas/http/estado-cuenta-cache.test.ts` (permisos antes de la copia), y en `pruebas/integracion/`, `estado-cuenta-invalidacion.test.ts`, `estado-cuenta-redis-caido.test.ts` y `estado-cuenta-cache.test.ts` (este último con Redis y PostgreSQL reales en contenedor). El detalle, tarea por tarea, en `specs/107-redis-estado-cuenta/guia.md`.
 
+## 11. Eventos de bloqueo en RabbitMQ (spec 176)
+
+Cada vez que un operador registra o levanta un bloqueo, M2 publica un evento en el exchange `m2.events` de RabbitMQ (RNF-10). Qué trae cada evento y cómo suscribirse está en el [catálogo de eventos](catalogo-eventos.md).
+
+**Cómo sale.** El evento se guarda en la tabla `eventos_salientes` en la misma transacción que el bloqueo, y un despachador dentro de M2 lo publica unos instantes después. Si RabbitMQ no está, el bloqueo responde igual (`201` o `200`) y el evento espera en la base hasta que el broker vuelva. `/health` no mira a RabbitMQ.
+
+**Verlo.** `docker compose up -d --build --wait` levanta también el servicio `rabbitmq`, con su consola en <http://localhost:15672> (usuario `m2`, contraseña `m2-contrasena-de-desarrollo`, de desarrollo).
+
+1. En la consola, **Queues and Streams** → agregar la cola `prueba-bloqueos` (tipo `Classic`, durable, como viene por defecto: RabbitMQ 4 no acepta colas no durables compartidas).
+2. Crear un cliente con perfil y bloquearlo con un token de OPERADOR:
+
+   ```bash
+   uuid() { node -e 'console.log(crypto.randomUUID())'; }
+   CLIENTE=$(uuid)
+   TOKEN=$(docker compose exec -T m2 node dist/herramientas/token.js --sub $CLIENTE --roles CLIENTE)
+   OPERADOR=$(docker compose exec -T m2 node dist/herramientas/token.js --sub 0be00000-0000-4000-8000-000000000001 --roles OPERADOR)
+   curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuid)" -H 'Content-Type: application/json' \
+     -d '{"nombre":"Ana","apellido":"Gomez","telefono":"+5493624987654","fechaNacimiento":"1990-05-17"}' http://localhost:8082/api/v1/clientes
+   bloquear() {
+     curl -s -X POST -H "Authorization: Bearer $OPERADOR" -H "Idempotency-Key: $(uuid)" -H 'Content-Type: application/json' \
+       -d '{"motivo":"Prueba de eventos"}' http://localhost:8082/api/v1/clientes/$CLIENTE/bloqueos
+   }
+   bloquear
+   ```
+
+3. **Exchanges** → `m2.events` (aparece con el primer evento) → **Bindings**: enlazar `prueba-bloqueos` con la routing key `#`.
+4. `bloquear` otra vez y, en la cola, **Get messages**: llega un `bloqueo.creado` con el `clienteId`, el `bloqueoId`, `hasta` y `estadoCuenta`, sin el motivo. Su `correlacionId` es el `X-Request-Id` de la respuesta. Lo que llega a un exchange sin colas enlazadas se pierde: el primer bloqueo no aparece en la cola.
+
+Sin RabbitMQ, todo sigue respondiendo:
+
+```bash
+docker compose stop rabbitmq
+bloquear                                                # responde 201; /health sigue en 200. El evento queda pendiente:
+docker compose exec bd psql -U m2 -d m2 -c "SELECT tipo_evento, publicado_en, intentos, ultimo_fallo FROM eventos_salientes ORDER BY secuencia DESC LIMIT 3"
+docker compose logs m2 | grep "No se pudo publicar"     # un aviso por reintento, sin datos del cliente
+docker compose start rabbitmq                           # en menos de un minuto, el pendiente sale y llega a la cola
+```
+
+**Configuración.** `M2_RABBITMQ_URL` (opcional: sin ella no se publica nada y los eventos quedan en la base), `M2_TIEMPO_RABBITMQ_MS` (2000 ms por intento) y `M2_RABBITMQ_ESPERA_MAX_S` (tope de 60 s entre reintentos). En `ejemplo.env`.
+
+Las pruebas: `pruebas/unitarias/mensajeria/`, y en `pruebas/integracion/`, `rabbitmq.test.ts` (el publicador), `despachador.test.ts` y `mensajeria.test.ts` (de punta a punta por HTTP, con concurrencia y dos instancias), con PostgreSQL y RabbitMQ reales en contenedor. El detalle, tarea por tarea, en `specs/176-mensajeria-bloqueos/guia.md`.
+
 ## Frontend con Keycloak (spec 083)
 
 Requiere Docker Compose 2.24.4 o posterior. El override elimina la herencia de variables del panel de evaluación; no basta con sumar un mapa environment. Las claves de M2 y las bases permanecen en sus propios servicios. No se publica PostgreSQL ni el canal de control de M6 en este modo.

@@ -175,3 +175,32 @@
   - La prueba de privacidad cierra la primera app antes de abrir la de la contraseña equivocada. Si no, el despachador con la contraseña buena publica el evento primero y no hay fallo que registrar. Fue el único ajuste: la primera corrida de esa prueba falló por eso, no por el código.
   - La base es la misma para todo el archivo, así que cada prueba filtra los mensajes de sus clientes: el despachador también publica lo que dejaron las anteriores.
   - `mensajeria.test.ts`, `rabbitmq.test.ts` y `despachador.test.ts` están en `pruebas/integracion/`, dentro del proyecto `integracion` de `npm test`. Cada uno levanta su RabbitMQ en `beforeAll`.
+
+### T9 — Compose, catálogo y cierre · commit `176/T9`
+
+- **Qué cambió:**
+  - `docker-compose.yml` suma el servicio `rabbitmq`, sin perfil, y el volumen `datos-rabbitmq`:
+    - imagen `rabbitmq:4.4.1-management-alpine`, la misma `IMAGEN_RABBITMQ` de las pruebas;
+    - `hostname: rabbitmq`, porque el nodo guarda sus datos bajo su nombre de host y, sin uno fijo, el volumen no serviría al recrear el contenedor;
+    - AMQP (`5672`) y la consola (`15672`) publicados solo en `127.0.0.1`;
+    - `RABBITMQ_DEFAULT_USER` y `RABBITMQ_DEFAULT_PASS` desde `${RABBITMQ_USUARIO:-m2}` y `${RABBITMQ_CLAVE:-m2-contrasena-de-desarrollo}`;
+    - `healthcheck` con `rabbitmq-diagnostics -q ping`.
+  - `m2` no depende de `rabbitmq` y recibe `M2_RABBITMQ_URL` por `ejemplo.env` (T4).
+  - `docs/catalogo-eventos.md` (nuevo): el exchange, las routing keys, las propiedades de los mensajes, el sobre, los `datos` de cada tipo con un ejemplo JSON, lo que no genera evento y cómo suscribirse. Arranca con el aviso de que los eventos no reemplazan a `obtenerEstadoCuenta` para autorizar.
+  - `docs/probar-m2.md`, sección 11 «Eventos de bloqueo en RabbitMQ»: ver los eventos en una cola enlazada desde la consola, y qué pasa con el broker detenido.
+- **Por qué así:**
+  - El servicio no lee `ejemplo.env`, como Keycloak: el archivo tiene variables de M2 que no le corresponden, y la prueba del secreto de servicio exige que solo `bd`, `m6` y `panel`, además de `m2`, lo carguen. La contraseña por defecto se repite en la URL de `ejemplo.env`, y una prueba comprueba que coinciden.
+  - Sin perfil: el broker es parte del entorno normal de M2. Como `m2` no depende de él, `docker compose up` con el broker caído sigue levantando M2 (RNF-13.176.1).
+- **Cómo se conecta:** con `M2_RABBITMQ_URL` de T4 y el despachador de T6 y T7.
+- **Tests:**
+  - `pruebas/unitarias/consistencia.test.ts`:
+    - `rabbitmq` en la lista de servicios y entre los que no tienen perfil, y `datos-rabbitmq` entre los volúmenes;
+    - un bloque nuevo: imagen igual a `IMAGEN_RABBITMQ`, nombre de host y volumen, puertos solo en `127.0.0.1`, el `healthcheck`, credenciales por variables y sin `ejemplo.env`, que la URL de `ejemplo.env` use las credenciales por defecto del servicio, y que `m2` no dependa de `rabbitmq`.
+    - Se corrieron en rojo antes de tocar el compose: fallaron 9.
+  - `npm test` completo en verde (194 archivos, 6430 pruebas), y también lint, build, `npm run contrato:test` (181 comprobaciones, 3660 casos generados) y `spec-check`. `git diff origin/main --stat` no toca `contrato/`.
+  - A mano, con `docker compose up -d --build --wait` (los cuatro servicios sanos) y siguiendo la sección 11 de `probar-m2.md`, con la API de la consola en vez de los clics:
+    - un bloqueo y su levantamiento hechos con curl llegaron a `prueba-bloqueos`, con `app_id` `M2`, `message_id` igual al `eventoId`, `delivery_mode` 2 y `correlacionId` igual al `X-Request-Id` de cada respuesta. El levantamiento dijo `BLOQUEADO` porque al cliente le quedaba otro bloqueo vigente;
+    - con `docker compose stop rabbitmq`, el bloqueo respondió `201`, `/health` `200`, la fila quedó pendiente con `sin-conexion` y el log mostró los avisos con esperas de 1, 2 y 4 s. Con `docker compose start rabbitmq`, el evento salió en unos 9 s y llegó a la cola, que siguió enlazada gracias al volumen.
+- **Para mirar con atención:**
+  - RabbitMQ 4 no acepta colas no durables compartidas (`transient_nonexcl_queues` está deprecado). Una cola creada desde la consola es durable por defecto. La guía y el catálogo lo avisan.
+  - La consola tarda unos segundos en actualizar la cantidad de mensajes de una cola: un `0` justo después de publicar no quiere decir que no llegó.
