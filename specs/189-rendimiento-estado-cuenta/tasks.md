@@ -24,5 +24,5 @@
 - [x] **T8. Documentación.** RNF-20.189.1, RNF-20
   - Hecho cuando: `docs/probar-m2.md` tiene la sección «Medir el estado de cuenta (RNF-16)» con el comando, lo que hace, cuánto tarda, los códigos de salida y cómo cambiar los puertos; `guia.md` tiene la visión general; el README suma el comando.
 
-- [ ] **T9. Corrida de referencia.** RNF-16.189.1, RNF-16.189.5, RNF-20.189.1
+- [x] **T9. Corrida de referencia.** RNF-16.189.1, RNF-16.189.5, RNF-20.189.1
   - Hecho cuando: con el árbol sin cambios y la máquina sin otra carga, el comando termina en 10 minutos o menos y deja `docs/rendimiento-estado-cuenta.md` y `.json` commiteados con el commit medido; si la meta no se cumple, hay un issue abierto (con el OK del integrador) que enlaza el informe; `npm test`, lint, build, `npm run contrato:test` y spec-check en verde.

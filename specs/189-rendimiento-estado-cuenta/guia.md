@@ -99,3 +99,11 @@
 - Cómo se conecta: el informe (`docs/rendimiento-estado-cuenta.md`, T9) termina remitiendo a `docs/probar-m2.md`; el README enlaza al informe, que existe desde T9.
 - Tests: no aplica (documentación); `npm test` y spec-check en verde.
 - Para mirar con atención: los tiempos («4-5 minutos») salen de las corridas de T6 y T7 en una sola máquina (260 s); si cambia mucho, se ajusta acá.
+
+### T9 — Corrida de referencia · commit `189/T9`
+- Qué cambió: `docs/rendimiento-estado-cuenta.md` y `docs/rendimiento-estado-cuenta.json`, escritos por `npm run rendimiento:estado-cuenta` con el árbol sin cambios sobre el commit `8d826ec` (el de T8), el 2026-12-01.
+- Resultado: **meta cumplida**. Con caché: 295 849 consultas (4890 por segundo), p50 9,1 ms, p95 16,2 ms, p99 21,5 ms, máximo 133,5 ms, sin errores. Sin caché, para comparar: p95 25,3 ms, p99 31,2 ms, 2679 consultas por segundo, sin errores. El comando tardó 185 s (con las imágenes ya construidas) y salió con 0. M2 queda muy por debajo de los 200 ms, así que no hace falta abrir un issue.
+- Por qué así: RNF-16.189.1 (la meta medida), RNF-16.189.5 (el informe con sus condiciones) y RNF-20.189.1 (la referencia junto al código).
+- Cómo se conecta: el README y `docs/probar-m2.md` (sección 12) enlazan el informe; la próxima corrida lo reescribe.
+- Tests: `npm test` (199 archivos, 6507 pruebas), `npm run lint`, `npm run build`, `npm run contrato:test` (3596 casos) y `node scripts/spec-check.mjs`, en verde. El informe y el JSON no contienen el secreto de `grupo-13` ni nada con forma de JWT.
+- Para mirar con atención: la máquina no estaba del todo quieta: había un cliente de escritorio remoto (`horizon-client`) usando un núcleo de los 12 y Spotify abierto. Con este margen no cambia el veredicto; para una referencia más limpia, se repite el comando con esos programas cerrados. El JSON pesa unos 270 KB porque trae una submétrica de errores por cada código vigilado (501 por corrida), todas en 0. Los números cambian de corrida a corrida: en T6, en la misma máquina, el p95 con caché fue 16,3 ms.
