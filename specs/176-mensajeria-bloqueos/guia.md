@@ -67,3 +67,33 @@
   - `pruebas/unitarias/secretos.test.ts`: la URL y su contraseña codificada y decodificada, un log que no la muestra y nada sin URL.
   - `pruebas/unitarias/ejemplo-env.test.ts`: las tres variables en `DEL_SERVICIO`.
   - Primero en rojo (21 fallas), después en verde. Todo el proyecto `unitarias`: 5430 de 5430.
+
+### T5 — Publicador de RabbitMQ y su ayuda de prueba · commit `176/T5`
+
+- **API de `amqplib` 2.4.0 (confirmada con Context7 y con `node_modules/amqplib/index.d.ts`):**
+  - `connect(url, socketOptions)` sin `recovery` devuelve un `ChannelModel` común, sin reconexión automática. La recuperación de la 2.x es opcional (`recovery`), y no se usa: el despachador ya reintenta con su propia espera.
+  - `createConfirmChannel()`; `publish(exchange, routingKey, contenido, opciones, callback)`, donde el callback recibe el `ack` (sin error) o el `nack` (con error).
+  - `assertExchange(nombre, 'topic', { durable: true })`.
+  - Hay que escuchar `error` en la conexión y en el canal: sin oyente, el proceso se cae.
+  - `socketOptions` se copia tal cual a `net.connect`/`tls.connect`. Así pasan `timeout`, que corta un saludo que no termina, y `signal`, que destruye el socket al abortarlo, también a medio conectar. No es una opción documentada de amqplib: sale de leer `lib/connect.js` y de las opciones de `net.Socket`.
+  - No necesita `@types/amqplib`: la 2.x trae sus tipos.
+- **Qué cambió:**
+  - `package.json`: `amqplib` `2.4.0` exacto, como fija el plan (publicada el 2026-11-16; ya hay 2.4.3, pero el plan pide la que tiene al menos dos semanas). Sin dependencias propias.
+  - `src/mensajeria/rabbitmq.ts:crearPublicador`: la conexión se abre en el primer `publicar`. Abre un canal de confirmación, declara `m2.events` y publica con `persistent`, `contentType`, `messageId` y `appId`. Resuelve con el `ack`. Un plazo de `tiempoMs` cubre conectar, publicar y confirmar; al vencer, destruye la conexión. `cerrar()` aborta la conexión y rechaza lo que esté en curso. Los errores son `FalloPublicacion` con un `codigo` fijo.
+  - `pruebas/ayudas/rabbitmq-real.ts`: `IMAGEN_RABBITMQ` (`rabbitmq:4.4.1-management-alpine`, fijada con `docker pull`: es la misma imagen que `4-management-alpine` hoy), `levantarRabbitmq(puerto)`, `rabbitmqctl`, `escuchar(url)` (cola exclusiva enlazada con `#`) y `brokerMudo()`.
+- **Por qué así:**
+  - Abortar el socket en lugar de `close()`: con un broker mudo, `close()` espera un `CloseOk` que no llega. Abortar destruye el socket en el momento (RNF-13.176.2).
+  - Cada conexión tiene su `AbortController`. El aviso de `close` de una conexión vieja no descarta la nueva.
+  - Los códigos fijos reemplazan el mensaje de amqplib, que puede traer la URL con la contraseña (RNF-19.176.1).
+- **Cómo se conecta:** T6 lo usa desde el despachador; T7 lo crea en `construirApp` si hay `M2_RABBITMQ_URL`.
+- **Tests:** `pruebas/integracion/rabbitmq.test.ts` (nuevo), con RabbitMQ en un contenedor de Testcontainers:
+  - el exchange aparece recién con el primer `publicar`, topic y durable, sin colas;
+  - la routing key, `deliveryMode` 2, `contentType`, `messageId` y `appId`, y el cuerpo igual al sobre;
+  - con el contenedor detenido rechaza `sin-conexion` sin la contraseña y, con otro contenedor en el mismo puerto, el siguiente `publicar` reconecta solo;
+  - después de `cerrar()`, `canal-cerrado`;
+  - contra el broker mudo, `tiempo-agotado` entre `tiempoMs` y `tiempoMs` + 500 ms;
+  - `cerrar()` en medio de un `publicar` lo rechaza con `canal-cerrado` en menos de 500 ms.
+  - Primero en rojo (sin el módulo), después 6 de 6, dos veces.
+- **Para mirar con atención:**
+  - `sin-confirmacion` (un `nack`) no tiene prueba: RabbitMQ solo lo manda ante un error interno, y provocarlo no es práctico.
+  - El exchange se declara en cada conexión nueva. Si un consumidor lo declaró antes con otros parámetros, la declaración falla y la publicación sale como `sin-conexion`.

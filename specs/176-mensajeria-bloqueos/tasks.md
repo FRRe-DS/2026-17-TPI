@@ -37,7 +37,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
     - `config.test.ts` comprueba los valores por defecto, que sin `M2_RABBITMQ_URL` `url` queda sin definir, que `http://…` y los valores fuera de rango se rechazan, y que `amqp://` y `amqps://` se aceptan.
     - `secretosDeConfig` suma la contraseña y la URL completa del broker, y `pruebas/unitarias/secretos.test.ts` (el que ya prueba `secretosDeConfig`; el plan lo llama `logs.test.ts`) comprueba que un log con la URL no muestra la contraseña.
     - `ejemplo.env` suma las tres variables con su comentario, y `ejemplo-env.test.ts` las agrega a `DEL_SERVICIO`.
-- [ ] **T5. Publicador de RabbitMQ y su ayuda de prueba.** RNF-10.176.4, RNF-10.176.7, RNF-13.176.2, RNF-19.176.1
+- [x] **T5. Publicador de RabbitMQ y su ayuda de prueba.** RNF-10.176.4, RNF-10.176.7, RNF-13.176.2, RNF-19.176.1
   - Hecho cuando: la API de `amqplib` 2.4.0 se confirmó con Context7 y se anotó en la guía; `package.json` tiene `amqplib` `2.4.0` exacto y el lockfile actualizado.
     - `src/mensajeria/rabbitmq.ts` exporta `crearPublicador({ url, tiempoMs })` como dice el plan (Estructura), y sus errores salen con uno de los códigos fijos del plan, sin el mensaje de `amqplib`.
     - `pruebas/ayudas/rabbitmq-real.ts` exporta `IMAGEN_RABBITMQ` (versión exacta, fijada con `docker pull`), `levantarRabbitmq()` y `escuchar(url)`.
