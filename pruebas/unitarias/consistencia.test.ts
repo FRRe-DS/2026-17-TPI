@@ -10,6 +10,16 @@ import { entornoCompose as entornoKeycloak } from '../keycloak/ayudas/entorno.js
 import { IMAGEN_REDIS } from '../ayudas/redis-real.js';
 import configuracionDeVitest from '../../vitest.config.js';
 import { ARCHIVO_ULTIMO, ARCHIVO_ULTIMO_KEYCLOAK, OrdenDeArchivos } from '../distribuida/ayudas/orden.js';
+import {
+  CLIENTE_SERVICIO,
+  CORTE_S,
+  DURACION_S,
+  IMAGEN_K6,
+  METRICA_CONSULTAS,
+  METRICA_DURACION,
+  SCOPE_SERVICIO,
+  USUARIOS_VIRTUALES,
+} from '../../scripts/rendimiento/informe.mjs';
 
 // Una versión exacta es X.Y.Z, con prelanzamiento o build opcionales. Todo lo demás es un rango o una etiqueta:
 // ^1.2.3, ~1.2.3, *, latest, >=1, 1.x, 1.2.3 - 2.0.0, 1.0.0 || 2.0.0, next.
@@ -913,5 +923,51 @@ describe('scripts/contrato-test.mjs y job contract-test (RNF-04.1, RNF-07)', () 
     expect(funcionPedirToken).toBeDefined();
     expect(funcionPedirToken).toMatch(/timeout:\s*TIEMPO_MAXIMO_TOKEN_S\s*\*\s*1000/);
     expect(ci.jobs?.['contract-test']?.['timeout-minutes']).toBeGreaterThan(0);
+  });
+});
+
+// Spec 189: el script de k6 corre dentro de k6 y no puede importar scripts/rendimiento/informe.mjs; repite sus valores, y esta prueba
+// comprueba que coincidan con los que dice el informe (RNF-16.189.1, RNF-16.189.3, RNF-16.189.4).
+describe('medición del estado de cuenta: k6 (RNF-16.189.1, RNF-16.189.4, RNF-16.189.5)', () => {
+  const script = readFileSync(new URL('pruebas/rendimiento/estado-cuenta.js', raiz), 'utf8');
+  const constante = (nombre: string) => new RegExp(`const ${nombre} = '?([^';]+)'?;`).exec(script)?.[1];
+
+  it('la imagen de k6 tiene versión exacta', () => {
+    expect(IMAGEN_K6).toMatch(/^grafana\/k6:/);
+    expect(imagenExacta(IMAGEN_K6)).toBe(true);
+  });
+
+  it('50 usuarios virtuales durante 60 s, con el ejecutor de usuarios constantes y sin pausa', () => {
+    expect(USUARIOS_VIRTUALES).toBe(50);
+    expect(DURACION_S).toBe(60);
+    expect(Number(constante('USUARIOS_VIRTUALES'))).toBe(USUARIOS_VIRTUALES);
+    expect(constante('DURACION')).toBe(`${DURACION_S}s`);
+    expect(script).toMatch(/executor: 'constant-vus', vus: USUARIOS_VIRTUALES, duration: DURACION/);
+    expect(script).not.toMatch(/\bsleep\(/);
+  });
+
+  it('corta cada consulta a los 10 s', () => {
+    expect(CORTE_S).toBe(10);
+    expect(constante('CORTE')).toBe(`${CORTE_S}s`);
+    expect(script).toMatch(/http\.get\([\s\S]*?timeout: CORTE/);
+  });
+
+  it('pide el token de grupo-13 con el scope del estado de cuenta, en setup()', () => {
+    expect(constante('CLIENTE_SERVICIO')).toBe(CLIENTE_SERVICIO);
+    expect(constante('SCOPE_SERVICIO')).toBe(SCOPE_SERVICIO);
+    expect(script).toMatch(/export function setup\(\) \{[\s\S]*?grant_type: 'client_credentials'[\s\S]*?exec\.test\.abort\(/);
+    expect(script).toContain('__ENV.K6_SECRETO_SERVICIO');
+  });
+
+  it('expone las submétricas que lee el informe', () => {
+    const tag = constante('TAG_CONSULTA');
+    expect(METRICA_DURACION).toBe(`http_req_duration{consulta:${tag}}`);
+    expect(METRICA_CONSULTAS).toBe(`http_reqs{consulta:${tag}}`);
+    expect(script).toContain("summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max']");
+  });
+
+  it('no escribe en el resumen lo que devuelve setup(), que es el token (RNF-19.189.1)', () => {
+    expect(script).toMatch(/export function handleSummary\(\{ metrics, state, options: opciones \}\)/);
+    expect(script).not.toMatch(/setup_data/);
   });
 });

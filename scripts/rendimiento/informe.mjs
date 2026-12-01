@@ -14,6 +14,8 @@ export const CORTE_S = 10;
 export const CLIENTE_SERVICIO = 'grupo-13';
 export const SCOPE_SERVICIO = 'clientes.estado:read';
 export const COMANDO = 'npm run rendimiento:estado-cuenta';
+// La herramienta de carga, con versión exacta: va en el informe (RNF-16.189.5).
+export const IMAGEN_K6 = 'grafana/k6:2.4.0';
 
 // Las submétricas que expone el script de k6 (pruebas/rendimiento/estado-cuenta.js) con umbrales que siempre pasan.
 export const METRICA_DURACION = 'http_req_duration{consulta:estado-cuenta}';

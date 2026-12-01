@@ -6,6 +6,7 @@ export declare const CORTE_S: number;
 export declare const CLIENTE_SERVICIO: string;
 export declare const SCOPE_SERVICIO: string;
 export declare const COMANDO: string;
+export declare const IMAGEN_K6: string;
 export declare const METRICA_DURACION: string;
 export declare const METRICA_CONSULTAS: string;
 export declare const METRICA_ERRORES: string;

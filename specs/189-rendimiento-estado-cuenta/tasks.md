@@ -9,7 +9,7 @@
 - [x] **T3. Informe en Markdown y filtro de salida.** RNF-16.189.5, RNF-16.189.7, RNF-19.189.1
   - Hecho cuando: `informeMarkdown` arma la meta y su origen, la tabla con y sin caché, los errores por código, «Meta cumplida» o «Meta no cumplida», las condiciones y cómo repetirla; el filtro reemplaza el secreto y todo JWT por `[oculto]`; las pruebas muestran que ni el secreto del realm ni un JWT llegan al informe ni a la salida filtrada.
 
-- [ ] **T4. Script de k6.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.4
+- [x] **T4. Script de k6.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.4
   - Hecho cuando: `pruebas/rendimiento/estado-cuenta.js` pide el token de `grupo-13` en `setup()` y aborta con el código HTTP si no lo recibe, consulta un cliente al azar con 50 VUs durante 60 s sin pausa y timeout de 10 s, cuenta los errores por código y escribe `/datos/resumen.json`; corrido a mano con `grafana/k6:2.4.0` contra un proyecto `m2-rendimiento` levantado a mano deja un resumen que `informe.mjs` lee; la prueba de consistencia fija la imagen y esos parámetros.
 
 - [ ] **T5. Override de compose para la medición.** RNF-16.189.6, RNF-16.189.8
