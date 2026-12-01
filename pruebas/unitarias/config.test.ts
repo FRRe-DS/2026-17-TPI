@@ -578,6 +578,8 @@ describe('cargarConfig: mensajería con RabbitMQ (spec 176)', () => {
     ['amqp://m2:clave@rabbitmq:5672', 'amqp://m2:clave@rabbitmq:5672'],
     ['amqps://rabbitmq.interno', 'amqps://rabbitmq.interno'],
     ['AMQP://localhost', 'AMQP://localhost'],
+    // Un @ de la contraseña, escapado: amqplib lo decodifica bien.
+    ['amqp://m2:a%40b@rabbitmq', 'amqp://m2:a%40b@rabbitmq'],
   ])('acepta %s', (valor, esperado) => {
     expect(cargada({ ...OBLIGATORIAS, M2_RABBITMQ_URL: valor }).mensajeria.url).toBe(esperado);
   });
@@ -599,6 +601,12 @@ describe('cargarConfig: mensajería con RabbitMQ (spec 176)', () => {
     ['M2_RABBITMQ_URL', 'http://rabbitmq:15672', 'no es una URL amqp:// o amqps:// válida con host'],
     ['M2_RABBITMQ_URL', 'amqp://', 'no es una URL amqp:// o amqps:// válida con host'],
     ['M2_RABBITMQ_URL', 'rabbitmq:5672', 'no es una URL amqp:// o amqps:// válida con host'],
+    // amqplib decodifica usuario y contraseña con unescape(): un escape inválido o un carácter fuera de ASCII no llegaría como se
+    // escribió, y la conexión fallaría siempre sin decir por qué (revisión de #188).
+    ['M2_RABBITMQ_URL', 'amqp://m2:%zz@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'amqp://m2:100%@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'amqp://m%C3%B1:clave@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
+    ['M2_RABBITMQ_URL', 'amqp://m2:contraseña@rabbitmq', 'no es una URL amqp:// o amqps:// válida con host'],
     ['M2_TIEMPO_RABBITMQ_MS', '99', 'no es un entero entre 100 y 60000'],
     ['M2_TIEMPO_RABBITMQ_MS', '60001', 'no es un entero entre 100 y 60000'],
     ['M2_RABBITMQ_ESPERA_MAX_S', '0', 'no es un entero entre 1 y 3600'],

@@ -7,7 +7,7 @@ Spec 176 (RNF-10, RNF-03.176.1). M2 publica un evento cada vez que un operador r
 - **Los eventos avisan, no autorizan.** Antes de aceptar un viaje o una reserva, el consumidor sigue consultando `GET /api/v1/clientes/{clienteId}/estado-cuenta` (`obtenerEstadoCuenta`). Un bloqueo con fecha de fin vence sin evento, así que el último evento no siempre es el estado actual.
 - **Entrega «al menos una vez».** Un mismo evento puede llegar dos veces, por ejemplo si M2 se cae justo después de que el broker lo recibió. El consumidor descarta los repetidos por `eventoId`.
 - **Un consumidor que se suscribe tarde no recibe los eventos anteriores.** RabbitMQ descarta lo que llega a un exchange sin colas enlazadas. Para el estado actual, el consumidor consulta `obtenerEstadoCuenta`.
-- **Orden por cliente.** Los eventos de un mismo cliente salen en el orden en que se confirmaron sus operaciones. Entre clientes distintos no hay orden garantizado. El orden que vale es el de llegada, no el de `ocurridoEn`: si dos operaciones sobre el mismo cliente van a la vez, la que se confirmó segunda puede tener un `ocurridoEn` un poco anterior.
+- **Orden por cliente.** Los eventos de un mismo cliente salen en el orden en que se confirmaron sus operaciones. Entre clientes distintos no hay orden garantizado. Por cliente, `ocurridoEn` también crece en ese orden.
 
 ## Dónde se publican
 
@@ -124,6 +124,7 @@ await canal.consume(queue, (mensaje) => {
 ```
 
 Con la consola de RabbitMQ (en desarrollo, <http://localhost:15672>):
+
 1. En **Queues and Streams**, agregar una cola durable, por ejemplo `prueba-bloqueos` (RabbitMQ 4 no acepta colas no durables compartidas).
 2. En **Exchanges**, abrir `m2.events` (aparece después del primer evento que publica M2) y, en **Bindings**, enlazar `prueba-bloqueos` con la routing key `#`.
 3. Bloquear un cliente y, en la cola, **Get messages** para ver el evento.

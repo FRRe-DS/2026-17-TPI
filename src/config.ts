@@ -131,7 +131,11 @@ const urlAmqp: Regla<string> = {
   motivo: 'no es una URL amqp:// o amqps:// válida con host',
   convertir: (texto) => {
     if (!/^amqps?:\/\//i.test(texto) || !URL.canParse(texto)) return undefined;
-    return new URL(texto).hostname ? texto : undefined;
+    const url = new URL(texto);
+    // amqplib decodifica el usuario y la contraseña con unescape(): solo llegan como se escribieron si cada % es un escape
+    // %XX de un carácter ASCII. Uno inválido o un carácter fuera de ASCII haría fallar cada conexión sin decir por qué.
+    const escapesAscii = (parte: string) => /^(?:[^%]|%[0-7][0-9A-Fa-f])*$/.test(parte);
+    return url.hostname && escapesAscii(url.username) && escapesAscii(url.password) ? texto : undefined;
   },
 };
 

@@ -195,6 +195,25 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
       expect((await eventosDe(clienteId)).map((e) => e.tipo_evento)).toEqual(['bloqueo.creado']);
     });
 
+    // Revisión de #188 (Codacy): la vigencia y el levantadoEn se miden después de esperar la traba del cliente, no al empezar la
+    // transacción. Un bloqueo que vence mientras el levantamiento espera ya no se levanta.
+    it('un bloqueo que vence mientras el levantamiento espera la traba del cliente da 409 y no deja evento', async () => {
+      const clienteId = await clienteConPerfil();
+      const { bloqueoId } = (await bloquear(clienteId, { motivo: 'Deuda', hasta: new Date(Date.now() + 600).toISOString() })).json();
+      const otra = await pool.connect();
+      try {
+        await otra.query('BEGIN');
+        await otra.query('SELECT 1 FROM clientes WHERE cliente_id = $1 FOR NO KEY UPDATE', [clienteId]);
+        const pendiente = levantar(clienteId, bloqueoId);
+        await new Promise((listo) => setTimeout(listo, 1000));
+        await otra.query('COMMIT');
+        expect((await pendiente).statusCode).toBe(409);
+      } finally {
+        otra.release();
+      }
+      expect((await eventosDe(clienteId)).map((e) => e.tipo_evento)).toEqual(['bloqueo.creado']);
+    });
+
     it('un 404 (bloqueo de otro cliente) no deja evento', async () => {
       const duenio = await clienteConPerfil();
       const otro = await clienteConPerfil();
@@ -339,6 +358,9 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
           const levantado = eventos.find((e) => e.tipo_evento === 'bloqueo.levantado');
           const b2Antes = tipos.lastIndexOf('bloqueo.creado') < tipos.indexOf('bloqueo.levantado');
           expect(levantado?.datos.estadoCuenta).toBe(b2Antes ? 'BLOQUEADO' : 'ACTIVO');
+          // Por cliente, ocurridoEn crece en el orden de la outbox (revisión de #188).
+          const instantes = eventos.map((e) => e.ocurrido_en.getTime());
+          expect(instantes).toEqual([...instantes].sort((a, b) => a - b));
         }
       }, 60_000);
 

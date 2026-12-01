@@ -545,7 +545,7 @@ docker compose logs m2 | grep "No se pudo publicar"     # un aviso por reintento
 docker compose start rabbitmq                           # en menos de un minuto, el pendiente sale y llega a la cola
 ```
 
-**Configuración.** `M2_RABBITMQ_URL` (opcional: sin ella no se publica nada y los eventos quedan en la base), `M2_TIEMPO_RABBITMQ_MS` (2000 ms por intento) y `M2_RABBITMQ_ESPERA_MAX_S` (tope de 60 s entre reintentos). En `ejemplo.env`.
+**Configuración.** `M2_RABBITMQ_URL` (opcional: sin ella no se publica nada y los eventos quedan en la base), `M2_TIEMPO_RABBITMQ_MS` (2000 ms por intento) y `M2_RABBITMQ_ESPERA_MAX_S` (tope de 60 s entre reintentos). En `ejemplo.env`. Los puertos del broker en la máquina son `RABBITMQ_PUERTO` (5672) y `RABBITMQ_PUERTO_CONSOLA` (15672), variables de compose.
 
 Las pruebas: `pruebas/unitarias/mensajeria/`, y en `pruebas/integracion/`, `rabbitmq.test.ts` (el publicador), `despachador.test.ts` y `mensajeria.test.ts` (de punta a punta por HTTP, con concurrencia y dos instancias), con PostgreSQL y RabbitMQ reales en contenedor. El detalle, tarea por tarea, en `specs/176-mensajeria-bloqueos/guia.md`.
 

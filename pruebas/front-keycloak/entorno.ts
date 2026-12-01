@@ -8,6 +8,7 @@ const cwd = fileURLToPath(new URL('../../', import.meta.url));
 const ejecutar = promisify(execFile);
 export const envFront = (): NodeJS.ProcessEnv => ({ ...process.env, COMPOSE_PROFILES: 'front,keycloak', PANEL_PUERTO: '28083',
   KEYCLOAK_PUERTO: '28080', M2_PUERTO: '28082', M2_MODO_TOKENS: 'jwks', M2_EMISOR_TOKENS: REALM,
+  RABBITMQ_PUERTO: '28672', RABBITMQ_PUERTO_CONSOLA: '28673',
   PANEL_URL_BD: 'centinela-base-no-heredar', PANEL_URL_M6_CONTROL: 'centinela-control-no-heredar',
 });
 class FalloEntornoFront extends Error {

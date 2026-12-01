@@ -4,6 +4,9 @@ import { parse as parseYaml } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { IMAGEN_POSTGRES } from '../ayudas/global.js';
 import { IMAGEN_RABBITMQ } from '../ayudas/rabbitmq-real.js';
+import { entornoCompose as entornoDistribuida } from '../distribuida/ayudas/entorno.js';
+import { envFront } from '../front-keycloak/entorno.js';
+import { entornoCompose as entornoKeycloak } from '../keycloak/ayudas/entorno.js';
 import { IMAGEN_REDIS } from '../ayudas/redis-real.js';
 import configuracionDeVitest from '../../vitest.config.js';
 import { ARCHIVO_ULTIMO, ARCHIVO_ULTIMO_KEYCLOAK, OrdenDeArchivos } from '../distribuida/ayudas/orden.js';
@@ -504,9 +507,22 @@ describe('docker-compose.yml: RabbitMQ para los eventos de bloqueo (spec 176, RN
     expect(rabbitmq?.volumes).toEqual(['datos-rabbitmq:/var/lib/rabbitmq']);
   });
 
-  // AMQP para quien prueba desde la máquina y la consola de administración: solo en 127.0.0.1.
-  it('publica AMQP y la consola solo en 127.0.0.1', () => {
-    expect(rabbitmq?.ports).toEqual(['127.0.0.1:5672:5672', '127.0.0.1:15672:15672']);
+  // AMQP para quien prueba desde la máquina y la consola de administración: solo en 127.0.0.1, en puertos configurables como los
+  // demás servicios, para que dos proyectos de compose puedan convivir.
+  it('publica AMQP y la consola solo en 127.0.0.1, en RABBITMQ_PUERTO y RABBITMQ_PUERTO_CONSOLA (5672 y 15672 por defecto)', () => {
+    expect(rabbitmq?.ports).toEqual(['127.0.0.1:${RABBITMQ_PUERTO:-5672}:5672', '127.0.0.1:${RABBITMQ_PUERTO_CONSOLA:-15672}:15672']);
+  });
+
+  // Las pruebas con Keycloak levantan dos proyectos de compose en el mismo job de CI (m2-keycloak y m2-front-keycloak), y la
+  // distribuida otro: con los puertos por defecto, el segundo no arranca («port is already allocated»).
+  it('cada entorno de prueba con su propio proyecto de compose usa puertos de RabbitMQ propios', () => {
+    const entornos = { keycloak: entornoKeycloak(), 'front-keycloak': envFront(), distribuida: entornoDistribuida() };
+    const puertos = Object.entries(entornos).flatMap(([nombre, entorno]) => {
+      const propios = [entorno['RABBITMQ_PUERTO'], entorno['RABBITMQ_PUERTO_CONSOLA']];
+      expect(propios.every((puerto) => /^\d+$/.test(puerto ?? '')), nombre).toBe(true);
+      return propios;
+    });
+    expect(new Set([...puertos, '5672', '15672']).size).toBe(puertos.length + 2);
   });
 
   it('tiene un chequeo de salud con rabbitmq-diagnostics -q ping', () => {
@@ -549,6 +565,11 @@ describe('docker-compose.yml: el secreto del token de servicio llega solo a M2 (
   // ejemplo.env interpola M2_SECRETO_SERVICIO desde el --env-file: sin esto, la base, el M6 simulado y el panel lo recibirían.
   it.each(conEjemploEnv.map(([nombre]) => nombre))('%s lo deja vacío en environment', (nombre) => {
     expect(compose.services?.[nombre]?.environment?.['M2_SECRETO_SERVICIO']).toBe('');
+  });
+
+  // Lo mismo con la URL de RabbitMQ, que lleva la contraseña del broker (spec 176, RNF-19.176.1; revisión de #188).
+  it.each(conEjemploEnv.map(([nombre]) => nombre))('%s deja vacía M2_RABBITMQ_URL en environment', (nombre) => {
+    expect(compose.services?.[nombre]?.environment?.['M2_RABBITMQ_URL']).toBe('');
   });
 });
 

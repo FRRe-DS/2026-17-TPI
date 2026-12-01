@@ -44,6 +44,9 @@ export function entornoCompose(): NodeJS.ProcessEnv {
     M2_PUERTO: String(PUERTO_M2),
     KEYCLOAK_PUERTO: String(PUERTO_KEYCLOAK),
     M6_PUERTO_CONTROL: String(PUERTO_CONTROL_M6),
+    // Los de RabbitMQ (spec 176), propios: en CI, la prueba del frontend levanta otro proyecto mientras este sigue arriba.
+    RABBITMQ_PUERTO: '18672',
+    RABBITMQ_PUERTO_CONSOLA: '18673',
   };
   for (const variable of DEL_ARCHIVO) delete entorno[variable];
   return entorno;

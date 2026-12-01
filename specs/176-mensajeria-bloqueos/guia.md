@@ -250,3 +250,32 @@ La revisión de validación (subagente `reviewer`) aprobó la rama sin hallazgos
 - **Lo que quedó sin cambiar, a propósito:**
   - La segunda mitad de RNF-10.176.8 (si la marca no llega a confirmarse, el evento vuelve a salir) se prueba solo de forma indirecta, con la prueba de `detener()`: el evento queda pendiente y otro despachador lo publica. La garantía es estructural: la marca y el candado van en la misma transacción.
   - La nota de `plan.md` sobre el apagado («la transacción se deshace») no coincide con lo hecho en T6, que siguió el pseudocódigo. Corregirla toca el plan, que va en una rama `spec/`, no acá.
+
+### Correcciones de la revisión de la PR #188 (CI y Codacy) · commit `176/T3`
+
+El primer CI de #188 falló en el job `keycloak`, y Codacy dejó cinco hilos. Los cinco eran reales.
+
+- **Qué cambió:**
+  - **Puertos del broker (falla de CI, introducida en T9).** `docker-compose.yml` publicaba `127.0.0.1:5672` y `15672` fijos. El job `keycloak` corre `keycloak:test` (proyecto `m2-keycloak`, que queda arriba) y después `front:keycloak` (proyecto `m2-front-keycloak`), y el segundo no arrancaba: «Bind for 127.0.0.1:5672 failed: port is already allocated».
+    - Ahora son `${RABBITMQ_PUERTO:-5672}` y `${RABBITMQ_PUERTO_CONSOLA:-15672}`, como `M2_PUERTO` o `KEYCLOAK_PUERTO`.
+    - Cada entorno de prueba con su propio proyecto de compose fija los suyos: `pruebas/keycloak/ayudas/entorno.ts` (18672 y 18673), `pruebas/front-keycloak/entorno.ts` (28672 y 28673) y `pruebas/distribuida/ayudas/entorno.ts` (18674 y 18675).
+  - **Instante del levantamiento (Codacy, riesgo alto, introducido en T3).** `src/clientes/repositorio.ts:levantarBloqueo` y `estadoTrasCambio` miden la vigencia y guardan `levantado_en` con `statement_timestamp()` en lugar de `CURRENT_TIMESTAMP`.
+    - Desde T3 el levantamiento corre en una transacción que primero espera la traba del cliente. `CURRENT_TIMESTAMP` es el inicio de la transacción, anterior a esa espera. Un bloqueo que vencía mientras se esperaba se levantaba con `200` en lugar de `409`, y su `levantadoEn` podía quedar antes que el `creadoEn` de la operación que se confirmó primero.
+    - `statement_timestamp()` es el inicio de la sentencia, posterior a la traba. `crearBloqueo` ya usaba `clock_timestamp()`. Con eso, por cliente, `ocurridoEn` crece en el orden de la outbox, y el catálogo lo dice.
+    - `obtenerEstadoCuenta` y el historial siguen con `CURRENT_TIMESTAMP`: son una sola sentencia, o una transacción que necesita un único instante.
+  - **URL de RabbitMQ (Codacy).** `src/config.ts:urlAmqp` rechaza un usuario o una contraseña con un `%` que no sea un escape `%XX` de un carácter ASCII. amqplib los decodifica con `unescape()`: `%zz` o una `ñ` no llegarían como se escribieron, y cada conexión fallaría con un `sin-conexion` que no explica la causa.
+  - **La URL del broker en otros contenedores (Codacy).** `bd`, `m6` y `panel` cargan `ejemplo.env`. Ahora dejan `M2_RABBITMQ_URL` vacía en su `environment`, como ya hacían con `M2_SECRETO_SERVICIO` (RNF-19.176.1).
+  - **Plazo del publicador (Codacy).** `src/mensajeria/rabbitmq.ts:publicar` guarda el control de la conexión que usa. Al vencer su plazo, o ante un error de amqplib, descarta solo esa conexión, y no la que esté en uso en ese momento, que puede ser una más nueva.
+  - **`docs/catalogo-eventos.md`.** Una línea en blanco antes de la lista (Codacy), y el orden de `ocurridoEn` por cliente.
+- **Tests:**
+  - `pruebas/unitarias/consistencia.test.ts`:
+    - puertos del broker por variables;
+    - los tres entornos de prueba con puertos de RabbitMQ propios y distintos de los por defecto;
+    - `M2_RABBITMQ_URL` vacía en `bd`, `m6` y `panel`.
+  - `pruebas/unitarias/config.test.ts`: acepta un `%40` en la contraseña, y rechaza `%zz`, un `%` suelto, `%C3%B1` y una `ñ` escrita tal cual.
+  - `pruebas/unitarias/mensajeria/rabbitmq.test.ts`: el plazo vencido de una publicación no aborta la conexión que abrió otra publicación después.
+  - `pruebas/integracion/mensajeria.test.ts`:
+    - con la traba del cliente tomada por otra transacción hasta después del `hasta`, el levantamiento da `409` y no deja evento;
+    - en las 20 rondas de T8, `ocurridoEn` crece por cliente en el orden de `secuencia`.
+  - En rojo antes de cada cambio, salvo la del orden de `ocurridoEn`: en 20 rondas no se dio la carrera, así que queda como resguardo. La del vencimiento durante la espera dio `200` en lugar de `409`.
+  - A mano: `npm run keycloak:test` y después `npm run front:keycloak`, en ese orden, como el job de CI: 28 y 7 pruebas en verde.

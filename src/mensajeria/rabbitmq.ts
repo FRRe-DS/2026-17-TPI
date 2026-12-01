@@ -105,15 +105,19 @@ export function crearPublicador({ url, tiempoMs }: { url: string } & Pick<Config
         rechazarCorte = rechazar;
       });
       enCurso.add(rechazarCorte);
+      // La conexión de esta publicación y su control: `conexion()` deja `actual` en el momento.
+      const pedida = conexion();
+      const control = actual?.control;
       const plazo = setTimeout(() => {
-        // Sin respuesta en `tiempoMs`: la conexión no sirve, y la próxima publicación abre otra.
-        if (actual !== undefined) descartar(actual.control);
+        // Sin respuesta en `tiempoMs`: esa conexión no sirve, y la próxima publicación abre otra. Solo esa: si entretanto se
+        // abrió una nueva, sigue en uso.
+        if (control !== undefined) descartar(control);
         rechazarCorte(new FalloPublicacion('tiempo-agotado'));
       }, tiempoMs);
       try {
         await Promise.race([
           (async () => {
-            const abierta = await conexion();
+            const abierta = await pedida;
             await enviar(abierta, sobre);
           })().catch((error: unknown) => {
             // Un corte de la conexión mientras se esperaba la confirmación es una falta de conexión, no un rechazo del broker.
@@ -124,7 +128,7 @@ export function crearPublicador({ url, tiempoMs }: { url: string } & Pick<Config
             if (error instanceof FalloPublicacion) throw error;
             // Un error de amqplib sin pasar por el callback, como `publish` sobre un canal que ya se cerró: la conexión no sirve, y
             // su mensaje no sale de acá (RNF-19.176.1).
-            if (actual !== undefined) descartar(actual.control);
+            if (control !== undefined) descartar(control);
             throw new FalloPublicacion('sin-conexion');
           }),
           corte,

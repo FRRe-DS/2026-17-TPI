@@ -52,6 +52,8 @@ services:
     # El secreto del token de servicio es solo de M2 (spec 125, RNF-19): ejemplo.env lo interpola y acá se vacía.
     environment:
       M2_SECRETO_SERVICIO: ""
+      # Lo mismo la URL de RabbitMQ, que lleva la contraseña del broker (spec 176, RNF-19.176.1).
+      M2_RABBITMQ_URL: ""
     volumes:
       # La imagen 18 guarda los datos en /var/lib/postgresql/18/docker (ADR del stack): el volumen va un nivel más arriba.
       - datos-bd:/var/lib/postgresql
@@ -79,7 +81,8 @@ services:
   # El broker de los eventos de bloqueo (spec 176, RNF-04.176.1). M2 publica en el exchange `m2.events` con M2_RABBITMQ_URL de
   # ejemplo.env, pero no depende de este servicio: arranca igual sin él y los eventos esperan en la base (RNF-13.176.1). Como
   # Keycloak, no lee ejemplo.env; las credenciales salen de variables de compose con un valor de desarrollo (RNF-06.176.1), el
-  # mismo que la URL de ejemplo.env: se cambian juntos. AMQP y la consola (http://localhost:15672) solo en 127.0.0.1.
+  # mismo que la URL de ejemplo.env: se cambian juntos. AMQP y la consola (http://localhost:15672) solo en 127.0.0.1, en
+  # RABBITMQ_PUERTO y RABBITMQ_PUERTO_CONSOLA: las pruebas que levantan su propio proyecto de compose usan otros.
   # El nodo guarda sus datos bajo su nombre de host: uno fijo, para que el volumen sirva al recrear el contenedor.
   rabbitmq:
     image: rabbitmq:4.4.1-management-alpine
@@ -88,8 +91,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USUARIO:-m2}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_CLAVE:-m2-contrasena-de-desarrollo}
     ports:
-      - "127.0.0.1:5672:5672"
-      - "127.0.0.1:15672:15672"
+      - "127.0.0.1:${RABBITMQ_PUERTO:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_PUERTO_CONSOLA:-15672}:15672"
     volumes:
       - datos-rabbitmq:/var/lib/rabbitmq
     healthcheck:
@@ -118,6 +121,8 @@ services:
       M6_URL_JWKS_KEYCLOAK: ${M6_URL_JWKS_KEYCLOAK:-}
       # El secreto del token de servicio es solo de M2 (spec 125, RNF-19).
       M2_SECRETO_SERVICIO: ""
+      # Lo mismo la URL de RabbitMQ, que lleva la contraseña del broker (spec 176, RNF-19.176.1).
+      M2_RABBITMQ_URL: ""
     init: true
     # Solo el canal de control. La API de M6 (M6_PUERTO) la ve M2 por la red de compose como m6:3006, sin publicarla.
     ports:
@@ -147,6 +152,8 @@ services:
       PANEL_ESCUCHA: 0.0.0.0
       # El secreto del token de servicio es solo de M2 (spec 125, RNF-19).
       M2_SECRETO_SERVICIO: ""
+      # Lo mismo la URL de RabbitMQ, que lleva la contraseña del broker (spec 176, RNF-19.176.1).
+      M2_RABBITMQ_URL: ""
       # Dentro del contenedor el panel llega a la base por la red de compose, sin pasar por el puente. Compose interpola estas
       # variables de su propio entorno, no de ejemplo.env: los valores por defecto se repiten acá y se cambian juntos.
       PANEL_URL_BD: postgres://${POSTGRES_USER:-m2}:${POSTGRES_PASSWORD:-m2-contrasena-de-desarrollo}@bd:5432/${POSTGRES_DB:-m2}

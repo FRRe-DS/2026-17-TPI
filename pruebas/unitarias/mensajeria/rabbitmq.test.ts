@@ -13,7 +13,9 @@ const { crearPublicador, FalloPublicacion } = await import('../../../src/mensaje
 
 function conexionFalsa(publicar: () => boolean) {
   const canal = { on: vi.fn(), assertExchange: vi.fn(async () => ({})), publish: vi.fn(publicar) };
-  return { on: vi.fn(), createConfirmChannel: vi.fn(async () => canal) };
+  const modelo = { on: vi.fn(), createConfirmChannel: vi.fn(async () => canal) };
+  modelo.on.mockReturnValue(modelo);
+  return modelo;
 }
 
 const sobre = {
@@ -45,6 +47,44 @@ describe('crearPublicador: publish que lanza en el momento', () => {
 
     await publicador.publicar(sobre).catch(() => undefined);
     expect(conectar).toHaveBeenCalledTimes(2);
+    await publicador.cerrar();
+  });
+});
+
+// Revisión de #188 (Codacy): el plazo vencido de una publicación descarta la conexión que usó esa publicación, no la que esté en
+// uso en ese momento, que puede ser una más nueva.
+describe('crearPublicador: plazo vencido con otra conexión en uso', () => {
+  beforeEach(() => {
+    conectar.mockReset();
+  });
+
+  it('no aborta la conexión nueva', async () => {
+    const senales: AbortSignal[] = [];
+    const cierres: (() => void)[] = [];
+    conectar.mockImplementation(async (_url: string, opciones: { signal: AbortSignal }) => {
+      senales.push(opciones.signal);
+      // El broker nunca confirma: cada publicación termina por su plazo.
+      const modelo = conexionFalsa(() => true);
+      modelo.on.mockImplementation((evento: string, oyente: () => void) => {
+        if (evento === 'close') cierres.push(oyente);
+        return modelo;
+      });
+      return modelo;
+    });
+    const publicador = crearPublicador({ url: URL_CON_CLAVE, tiempoMs: 200 });
+
+    const primera = publicador.publicar(sobre).catch((e: unknown) => e);
+    await new Promise((listo) => setTimeout(listo, 50));
+    // La primera conexión se corta sin que su publicación reciba respuesta, y otra publicación abre una nueva.
+    cierres[0]?.();
+    const segunda = publicador.publicar(sobre).catch((e: unknown) => e);
+    await new Promise((listo) => setTimeout(listo, 50));
+    expect(senales).toHaveLength(2);
+
+    // Vence el plazo de la primera, mientras la segunda sigue esperando.
+    await primera;
+    expect(senales[1]?.aborted).toBe(false);
+    await segunda;
     await publicador.cerrar();
   });
 });
