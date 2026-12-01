@@ -15,7 +15,7 @@
 - [x] **T5. Override de compose para la medición.** RNF-16.189.6, RNF-16.189.8
   - Hecho cuando: `pruebas/rendimiento/compose.yml` da a `m2` y `m6` imágenes con etiqueta `rendimiento` y deja apagar Redis con `RENDIMIENTO_URL_REDIS=""`; `docker compose config` con el override muestra `M2_URL_REDIS` con Redis por defecto y vacío con la variable; las imágenes `0.1.0` no cambian tras un `--build` del proyecto `m2-rendimiento`.
 
-- [ ] **T6. Orquestador: corrida completa.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.6, RNF-16.189.7, RNF-16.189.8
+- [x] **T6. Orquestador: corrida completa.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.6, RNF-16.189.7, RNF-16.189.8
   - Hecho cuando: `npm run rendimiento:estado-cuenta` levanta `m2-rendimiento` con puertos propios, carga los datos, corre k6 con Redis y sin Redis, escribe el informe y el JSON (o en `--salida <dir>`), sale con 0 o 1 según el veredicto y deja `docker compose -p m2-rendimiento ps -a` vacío y sin volúmenes del proyecto; un entorno de desarrollo levantado sigue igual.
 
 - [ ] **T7. Errores de preparación e interrupción.** RNF-16.189.8, RNF-19.189.1

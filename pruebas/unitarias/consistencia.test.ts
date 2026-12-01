@@ -6,7 +6,7 @@ import { IMAGEN_POSTGRES } from '../ayudas/global.js';
 import { IMAGEN_RABBITMQ } from '../ayudas/rabbitmq-real.js';
 import { entornoCompose as entornoDistribuida } from '../distribuida/ayudas/entorno.js';
 import { envFront } from '../front-keycloak/entorno.js';
-import { entornoCompose as entornoKeycloak } from '../keycloak/ayudas/entorno.js';
+import { entornoCompose as entornoKeycloak, PUERTO_CONTROL_M6 as PUERTO_CONTROL_M6_KEYCLOAK } from '../keycloak/ayudas/entorno.js';
 import { IMAGEN_REDIS } from '../ayudas/redis-real.js';
 import configuracionDeVitest from '../../vitest.config.js';
 import { ARCHIVO_ULTIMO, ARCHIVO_ULTIMO_KEYCLOAK, OrdenDeArchivos } from '../distribuida/ayudas/orden.js';
@@ -1003,5 +1003,60 @@ describe('medición del estado de cuenta: override de compose (RNF-16.189.6, RNF
       expect(servicio.cpus).toBeUndefined();
       expect(servicio.mem_limit).toBeUndefined();
     }
+  });
+});
+
+// Spec 189: el orquestador mide en su propio proyecto de compose y con puertos propios, para no pisar el entorno de desarrollo ni las
+// otras pruebas que levantan compose (RNF-16.189.8).
+describe('medición del estado de cuenta: orquestador (RNF-16.189.8)', () => {
+  const script = readFileSync(new URL('scripts/rendimiento-estado-cuenta.mjs', raiz), 'utf8');
+  const puertoDe = (variable: string) => Number(new RegExp(`process\\.env\\.${variable} \\|\\| (\\d+)`).exec(script)?.[1]);
+  const puertos = {
+    M2_PUERTO: puertoDe('RENDIMIENTO_PUERTO_M2'),
+    KEYCLOAK_PUERTO: puertoDe('RENDIMIENTO_PUERTO_KEYCLOAK'),
+    M6_PUERTO_CONTROL: puertoDe('RENDIMIENTO_PUERTO_CONTROL_M6'),
+    RABBITMQ_PUERTO: puertoDe('RENDIMIENTO_PUERTO_RABBITMQ'),
+    RABBITMQ_PUERTO_CONSOLA: puertoDe('RENDIMIENTO_PUERTO_RABBITMQ_CONSOLA'),
+  };
+
+  it('usa el proyecto m2-rendimiento con el override y ejemplo-keycloak.env', () => {
+    expect(script).toContain("const PROYECTO = 'm2-rendimiento';");
+    expect(script).toContain("'--env-file', 'ejemplo-keycloak.env', '-f', 'docker-compose.yml', '-f', 'pruebas/rendimiento/compose.yml'");
+    expect(paquete.scripts).toMatchObject({ 'rendimiento:estado-cuenta': 'node scripts/rendimiento-estado-cuenta.mjs' });
+  });
+
+  it('cada puerto publicado tiene uno propio, distinto de los demás', () => {
+    const valores = Object.values(puertos);
+    for (const puerto of valores) expect(Number.isInteger(puerto)).toBe(true);
+    expect(new Set(valores).size).toBe(valores.length);
+  });
+
+  it('ningún puerto coincide con los del entorno de desarrollo ni con los de las pruebas keycloak y distribuida', () => {
+    const compose = readFileSync(new URL('docker-compose.yml', raiz), 'utf8');
+    const ajenos = new Set<string>();
+    for (const variable of Object.keys(puertos)) {
+      const desarrollo = new RegExp(`\\$\\{${variable}:-(\\d+)\\}`).exec(compose)?.[1];
+      expect(desarrollo, `${variable} en docker-compose.yml`).toBeDefined();
+      ajenos.add(String(desarrollo));
+      for (const otro of [entornoKeycloak(), entornoDistribuida()]) if (otro[variable]) ajenos.add(String(otro[variable]));
+    }
+    ajenos.add(String(PUERTO_CONTROL_M6_KEYCLOAK));
+    for (const puerto of Object.values(puertos)) expect(ajenos.has(String(puerto)), `puerto ${puerto}`).toBe(false);
+  });
+
+  it('borra el proyecto solo si lo levantó, y también ante SIGINT y SIGTERM', () => {
+    expect(script).toMatch(/if \(levantado\) \{[\s\S]*?'down', '-v', '--remove-orphans'/);
+    expect(script).toMatch(/for \(const senal of \['SIGINT', 'SIGTERM'\]\)[\s\S]*?limpiar\(\)\.finally\(\(\) => process\.exit\(130\)\)/);
+    // Las comprobaciones que no tocan nada van antes de marcar el proyecto como levantado.
+    const marca = script.indexOf('levantado = true;');
+    for (const paso of ['await comprobarProyectoLibre();', 'await comprobarPuertos();']) {
+      expect(script.indexOf(paso)).toBeGreaterThan(0);
+      expect(script.indexOf(paso)).toBeLessThan(marca);
+    }
+  });
+
+  it('pasa el secreto a k6 por el entorno y no por la línea de comando (RNF-19.189.1)', () => {
+    expect(script).toContain("'-e', 'K6_SECRETO_SERVICIO',");
+    expect(script).not.toMatch(/K6_SECRETO_SERVICIO=\$\{/);
   });
 });

@@ -20,11 +20,20 @@ export default defineConfig([
     },
   },
   {
-    // Solo el script de la prueba de contrato, que es nuestro. Los globales de Node van a mano para no sumar una dependencia.
-    files: ['scripts/contrato-test.mjs'],
+    // Solo el script de la prueba de contrato y los de la medición del estado de cuenta (spec 189), que son nuestros. Los globales de
+    // Node van a mano para no sumar una dependencia.
+    files: ['scripts/contrato-test.mjs', 'scripts/rendimiento-estado-cuenta.mjs', 'scripts/rendimiento/*.mjs'],
     extends: [js.configs.recommended],
     languageOptions: {
-      globals: { AbortSignal: 'readonly', console: 'readonly', fetch: 'readonly', process: 'readonly', URL: 'readonly' },
+      globals: {
+        AbortSignal: 'readonly', clearTimeout: 'readonly', console: 'readonly', fetch: 'readonly', process: 'readonly', setTimeout: 'readonly', URL: 'readonly',
+      },
     },
+  },
+  {
+    // El script de k6 corre dentro de k6, que da sus propios globales.
+    files: ['pruebas/rendimiento/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: { __ENV: 'readonly', open: 'readonly' } },
   },
 ]);

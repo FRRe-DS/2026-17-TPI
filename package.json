@@ -25,7 +25,8 @@
     "panel": "npm run panel:build && node panel/dist/servidor/local.js",
     "panel:navegador": "npm run panel:build && vitest run --project navegador",
     "integracion:m6": "vitest run --project distribuida",
-    "keycloak:test": "vitest run --project keycloak"
+    "keycloak:test": "vitest run --project keycloak",
+    "rendimiento:estado-cuenta": "node scripts/rendimiento-estado-cuenta.mjs"
   },
   "dependencies": {
     "@fastify/otel": "1.0.2",
