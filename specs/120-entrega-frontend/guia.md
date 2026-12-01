@@ -1,6 +1,7 @@
 # Guía — Spec 120 Entrega integral del frontend
 
 ## Visión general
+
 - **Qué se construyó.** La 120 no agrega pantallas: prueba de punta a punta y documenta el frontend que armaron 071, 072, 083, 119 y 155. Deja:
   - un entorno real parametrizable (`pruebas/entorno-real/`) con proyecto y puertos propios;
   - el recorrido de entrega (`npm run front:entrega`), que va de cliente1 al operador desde un entorno limpio, y su variante con el Keycloak del consorcio (`npm run front:entrega:compartido`);
@@ -40,6 +41,7 @@
 ## Tareas
 
 ### T1 — Entorno real parametrizable · commit `120/T1`
+
 - **Qué cambió:**
   - `pruebas/entorno-real/entorno.ts:crearEntorno` arma un entorno a partir del proyecto de Compose, los tres puertos (panel, Keycloak, M2), el Keycloak (`propio` o `compartido`) y una vida del acceso opcional. Devuelve el origen del panel, el realm, las variables del `docker compose` (`env`) y los atajos `docker` y `compose`, este último con los archivos y el `--env-file` de siempre.
   - `pruebas/entorno-real/entorno.ts:describirFallaDocker` arma el mensaje de una falla de Docker con el nombre del proyecto y tapa los secretos: los valores de las variables `PASSWORD`, `SECRET`, `TOKEN`, `CLAVE`, `URL_BD` y `URL_M6_CONTROL`, las credenciales de una URL, los `Bearer`, los JWT y los `password=`.
@@ -64,6 +66,7 @@
   - `tsc` sobre todo el repo muestra errores viejos en `pruebas/ayudas/app.ts`, `calificaciones.test.ts` e `historial.test.ts`. Ninguno es de esta tarea y `npm run build` no compila esos archivos.
 
 ### T2 — Recorrido de `cliente1` de punta a punta · commit `120/T2`
+
 - **Qué cambió:**
   - `pruebas/entrega/entorno.ts`: el entorno `m2-entrega` (38083/38080/38082, Keycloak propio con la vida del acceso del realm). Con `ENTREGA_KEYCLOAK=compartido` arma el de T7.
   - `pruebas/entrega/global.ts`: `preparar(ENTORNO)` como `globalSetup` del proyecto `entrega` (`vitest.config.ts`) y del script `npm run front:entrega` (`package.json`).
@@ -98,6 +101,7 @@
   - La primera corrida tardó unos 120 s, casi todo en el arranque de Docker. La prueba en sí tarda unos 20 s.
 
 ### T3 — Recorrido entre roles y dos corridas seguidas · commit `120/T3`
+
 - **Qué cambió:** `pruebas/entrega/recorrido.test.ts` sigue, en la misma prueba y después del cierre de sesión de `cliente1`, con el ida y vuelta entre roles de la Lógica del plan, en tres contextos:
   - `cliente2` completa su primer perfil (`201`).
   - `operador1` lo busca por UUID, ve «Cliente Prueba», lo bloquea desde el diálogo «Confirmar el bloqueo» (`201`) y ve «Bloqueo registrado.».
@@ -118,6 +122,7 @@
 - **Para mirar con atención:** la prueba recorre todo en orden y en un solo `it`. Si falla un paso, los siguientes no corren, pero el mensaje dice qué operación falló (por ejemplo, «crearBloqueo», «levantarBloqueo» o «crearCliente de cliente2»).
 
 ### T4 — Capturas y medición de la app en modo real · commit `120/T4`
+
 - **Qué cambió:**
   - El proyecto `capturas` de `vitest.config.ts` y el script `npm run panel:capturas`, con el entorno `m2-capturas` (38283/38280/38282, `pruebas/capturas/entorno.ts`). `global.ts` borra `panel/dist/capturas/` antes de levantar, así `revision.json` describe solo esa corrida.
   - `pruebas/capturas/capturar.ts:capturar(pagina, pantalla, origen)`:
@@ -149,6 +154,7 @@
   - El nombre de 100 caracteres se recorta con «…» en el encabezado y en «Cliente consultado». La spec 155 lo decidió así (RF-2.6.155.1, el texto completo queda para los lectores de pantalla) y el diálogo de bloqueo lo muestra entero.
 
 ### T5 — Capturas de evaluación y juego commiteado · commit `120/T5`
+
 - **Qué cambió:**
   - `pruebas/capturas/evaluacion.test.ts` captura y mide las cuatro herramientas de evaluación en el modo de desarrollo, como `rediseno.test.ts`: `levantarPanelConM2` y `prepararCliente`.
     - Otro módulo, con el rol SERVICIO y el cliente consultado.
@@ -178,6 +184,7 @@
   - Se agrega con `git add docs/capturas`, nunca `git add docs`.
 
 ### T6 — Revisión por pantalla y hallazgos materiales · commit `120/T6`
+
 - **Qué cambió:**
   - `pruebas/capturas/capturar.ts`: cada captura agranda la ventana hasta el alto de la página y saca la ventana, no la página completa. Así la barra fija del último pedido queda al pie, como la ve quien llegó al final, y deja de tapar una franja del contenido, que justo podía esconder un texto cortado.
   - `pruebas/capturas/app.test.ts`: Completar perfil, la única pantalla que ninguna prueba recorría con el teclado, pasa por `recorrerConTeclado`. Pasó: todos los controles alcanzados y con foco visible.
@@ -223,6 +230,7 @@
   Todas corrieron sobre `f0c4d9e` más esta tarea, y los tres entornos quedaron bajados.
 
 ### T7 — Recorrido con el Keycloak compartido · commit `120/T7`
+
 - **Qué cambió:**
   - `pruebas/entorno-real/preparar.ts:overrideCompartido` arma el override de Integraciones del plan:
     - la imagen `IMAGEN_KEYCLOAK_COMPARTIDO`, con `command`, `volumes` y `depends_on` vaciados (`!reset`), porque la imagen ya hace `start-dev --import-realm` con su realm;
@@ -248,6 +256,7 @@
   - Si M1 cambia el realm (por ejemplo, la vuelta de `m2-front` o las contraseñas de los usuarios de ejemplo), esta verificación puede pasar a «fallida» sin que cambie nada de M2.
 
 ### T8 — Azure e imágenes del commit verificado · commit `120/T8`
+
 - **Imágenes del commit (RNF-04.120.1): aprobada.**
 
   | Fecha | Commit | Comando | Resultado |
@@ -269,6 +278,7 @@
   Ningún token, cookie ni contraseña está en esta guía. Las «no ejecutada» no bloquean el cierre (RNF-07.120.6), pero se completan cuando estén la etiqueta activa y la verificación a mano.
 
 ### T9 — Guía de uso, README y Visión general · commit `120/T9`
+
 - **Qué se hizo.**
   - `docs/guia-de-uso.md`, escrita para quien evalúa, con las diez secciones del plan: qué es, entrar en local, en Azure y con el Keycloak compartido, usuarios de ejemplo, tareas del cliente, tareas del operador, espacio de evaluación, fallas recuperables y capturas.
   - En el `README.md`, el primer párrafo del frontend enlaza la guía de uso y ya no dice que #119 y #120 siguen por separado. «El panel» enlaza la guía de uso, esta guía y `docs/capturas/`, y nombra `front:entrega` y `panel:capturas`. La tabla de pruebas suma los dos comandos.
@@ -280,6 +290,7 @@
 - **Verificación.** Los enlaces relativos de la guía de uso, del README y de la Visión general apuntan a archivos que existen. Ninguno de los tres archivos tiene un token ni una contraseña. `node scripts/spec-check.mjs` en verde.
 
 ### T10 — Documentos de diseño y registro de puertas · commit `120/T10`
+
 - **Qué se hizo.**
   - Se corrió `/impeccable document` sobre `panel/` en modo de refresco: `DESIGN.md` ya describía bordó y marfil y el espacio de evaluación de la 155. Se revisó contra el código con un script que compara cada color del frontmatter con `cliente/src/estilos/variables.css` y cada valor oscuro de la prosa con el bloque `[data-tema='oscuro']`: los 39 colores, en los dos modos, coinciden. También coinciden los espacios, los radios y las sombras.
   - Ese repaso encontró dos diferencias, y se corrigieron en `DESIGN.md`:
@@ -323,6 +334,7 @@
     - ítems 3 y 4: «no ejecutada», porque piden la contraseña privada de `cliente1` y se verifican a mano.
 
 ### Validación · commit `120/V`
+
 - **Puertas sobre el commit final** (`1acd416`, el 2026-11-30; `120/V` solo cambia documentos):
 
   | Puerta | Comando | Aprobados / fallidos | Duración |
@@ -348,3 +360,14 @@
   - Los documentos están actualizados.
 - **Fuera de alcance:** `git diff origin/main...HEAD` toca solo `panel/` (el hallazgo de T2 y los documentos de diseño), `pruebas/`, `docs/`, `README.md`, `package.json`, `vitest.config.ts` y esta spec. No toca `contrato/`, `src/` ni `migraciones/`.
 - **Pendiente sin issue:** la carrera de `puertoLibre` que hizo fallar la primera corrida de navegador. Ya estaba anotada antes de esta spec. Es candidata a un `fix/`.
+
+### Revisión de la PR #184 · commit `120/V`
+
+- **Qué se hizo:** se atendieron los hilos de Codacy en la PR.
+  - `pruebas/entorno-real/entorno.ts`: `describirFallaDocker` devuelve tal cual el mensaje de un `FalloEntornoReal`. `ENTORNO.docker` ya lanza ese error con el diagnóstico limpio, y `pruebas/entrega/global.ts` lo volvía a describir: como no tiene `stderr`, el motivo del `docker pull` fallido se perdía y quedaba «Sin salida de error de Docker.».
+  - Prueba nueva en `pruebas/panel/unitarias/entorno-real.test.ts`: primero en rojo (`FalloEntornoReal is not a constructor`), después en verde.
+  - Formato Markdown: la URL del README entre `<>`, `<alias>` como código en la guía de uso y líneas en blanco alrededor de títulos y listas en esta guía.
+- **Lo que no se cambió:**
+  - `front:entrega:compartido` y `--env-file`: Node no pisa una variable que ya existe, así que con `ENTREGA_KEYCLOAK=local` exportado en la terminal el script no fuerza el modo compartido. Arreglarlo sin dependencias nuevas obliga a reescribir el script. Se contesta en el hilo.
+  - La clave de administración en `pruebas/entorno-real/preparar.ts` es la de un Keycloak descartable de la prueba, el mismo valor de desarrollo que usa `docker-compose.yml` por defecto (RNF-06.8). Se contesta en el hilo.
+  - La cuenta con CLIENTE y OPERADOR que recarga en `#/operador` ve «Acceso no permitido». Ya pasaba en `main`: va en #187.

@@ -26,7 +26,7 @@ export type Entorno = OpcionesEntorno & {
 const cwd = fileURLToPath(new URL('../../', import.meta.url));
 const ejecutar = promisify(execFile);
 
-class FalloEntornoReal extends Error {
+export class FalloEntornoReal extends Error {
   constructor(mensaje: string) { super(mensaje); this.name = 'FalloEntornoReal'; }
 }
 
@@ -49,8 +49,10 @@ export function crearEntorno(opciones: OpcionesEntorno): Entorno {
 }
 
 // El error de Docker sin secretos (RNF-19.120.1): los valores de las variables sensibles del entorno, credenciales en URL, tokens
-// Bearer, JWT y asignaciones `password=…`. Se queda con el final, que es donde Docker dice qué falló.
+// Bearer, JWT y asignaciones `password=…`. Se queda con el final, que es donde Docker dice qué falló. Un `FalloEntornoReal` ya
+// trae el diagnóstico limpio y no tiene `stderr`: se devuelve tal cual, para no perderlo al describirlo otra vez.
 export function describirFallaDocker(error: unknown, env: NodeJS.ProcessEnv, proyecto: string): string {
+  if (error instanceof FalloEntornoReal) return error.message;
   const stderr = (error as { stderr?: unknown })?.stderr;
   let detalle = typeof stderr === 'string' ? stderr : 'Sin salida de error de Docker.';
   for (const [nombre, valor] of Object.entries(env)) {

@@ -10,7 +10,7 @@ El frontend también permite ingresar con Keycloak y completar el perfil propio,
 docker compose -p m2-front -f docker-compose.yml -f docker-compose.front.yml --env-file ejemplo-front-keycloak.env up -d --build --wait
 ```
 
-Abrir http://localhost:8083. Los puertos deben estar libres; si el panel de desarrollo ya los ocupa, detener ese proceso antes o usar `npm run front:keycloak`, que prueba con puertos propios. Usuarios, límites y variables permitidas están en [Probar el frontend con Keycloak](docs/probar-m2.md#frontend-con-keycloak-spec-083). Cómo usarlo, en local y en Azure: [Guía de uso del frontend](docs/guia-de-uso.md).
+Abrir <http://localhost:8083>. Los puertos deben estar libres; si el panel de desarrollo ya los ocupa, detener ese proceso antes o usar `npm run front:keycloak`, que prueba con puertos propios. Usuarios, límites y variables permitidas están en [Probar el frontend con Keycloak](docs/probar-m2.md#frontend-con-keycloak-spec-083). Cómo usarlo, en local y en Azure: [Guía de uso del frontend](docs/guia-de-uso.md).
 
 ## Contenido
 

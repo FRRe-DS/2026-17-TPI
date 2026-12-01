@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { crearEntorno } from '../../entorno-real/entorno.js';
+import { crearEntorno, FalloEntornoReal } from '../../entorno-real/entorno.js';
 import { IMAGEN_KEYCLOAK_COMPARTIDO, overrideCompartido } from '../../entorno-real/preparar.js';
 import { parse as parseYaml } from 'yaml';
 import * as frontKeycloak from '../../front-keycloak/entorno.js';
@@ -35,6 +35,16 @@ describe('crearEntorno', () => {
     for (const secreto of ['secreto-del-entorno-de-entrega', 'centinela-base-no-heredar', 'clave-admin', 'eyJhbGciOi.eyJzdWIiOi.firma']) {
       expect(mensaje).not.toContain(secreto);
     }
+  });
+
+  it('describirFalla de un FalloEntornoReal conserva su diagnóstico, ya sin secretos (global.ts de entrega lo vuelve a describir)', () => {
+    process.env.M2_SECRETO_SERVICIO_PRUEBA = 'secreto-del-entorno-de-entrega';
+    const fallo = new FalloEntornoReal(ENTREGA.describirFalla({ stderr: `manifest unknown\nM2_SECRETO_SERVICIO_PRUEBA=${process.env.M2_SECRETO_SERVICIO_PRUEBA}` }));
+    const mensaje = ENTREGA.describirFalla(fallo);
+    expect(mensaje).toBe(fallo.message);
+    expect(mensaje).toContain('manifest unknown');
+    expect(mensaje).not.toContain('Sin salida de error de Docker.');
+    expect(mensaje).not.toContain('secreto-del-entorno-de-entrega');
   });
 
   it('front-keycloak sigue con su proyecto, sus puertos y sus exportaciones de siempre', () => {

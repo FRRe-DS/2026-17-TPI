@@ -62,7 +62,7 @@ En local, el realm de `keycloak/` trae estos usuarios. La contraseña de desarro
 |---|---|---|
 | Completar el perfil | Aparece solo, al primer ingreso | Nombre, apellido, teléfono y fecha de nacimiento (opcional). Después saluda «Hola, …» en Inicio |
 | Editar el perfil | Mi perfil | Solo se manda lo que cambió. «Restablecer» descarta lo escrito |
-| Direcciones | Direcciones frecuentes | «Agregar una dirección», «Editar <alias>» y «Eliminar <alias>», con confirmación |
+| Direcciones | Direcciones frecuentes | «Agregar una dirección», «Editar `<alias>`» y «Eliminar `<alias>`», con confirmación |
 | Preferencias | Preferencias | Tipos de vehículo, avisos y accesibilidad. «Guardar preferencias» |
 | Historial | Historial de viajes | Los viajes que devuelve M6. El completado ofrece «Calificar» |
 | Calificar | Desde el historial | Puntaje de 1 a 5 y comentario opcional. Un viaje se califica una sola vez: el segundo intento dice «Ya calificaste este viaje.» |
