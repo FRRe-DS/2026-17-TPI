@@ -4,7 +4,7 @@ import net, { type AddressInfo, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PG_MIGRATE_LOCK_ID } from 'node-pg-migrate';
+import { PG_MIGRATE_LOCK_ID, runner } from 'node-pg-migrate';
 import { Client } from 'pg';
 import { afterEach, beforeEach, describe, expect, inject, it, onTestFinished, vi } from 'vitest';
 import { migrar } from '../../src/bd/migraciones.js';
@@ -435,5 +435,79 @@ describe('migrar con una base que no contesta (RNF-05.3)', () => {
     await fin;
 
     expect(resultado).toBe('Las migraciones no terminaron en 60000 ms');
+  });
+});
+
+// Spec 176 (plan, Datos): la outbox de eventos de bloqueo. Las restricciones garantizan en la base un solo evento por bloqueo y
+// tipo (RNF-08, RNF-09.176.1) y solo los dos tipos del catálogo; el `Down` la borra.
+describe('eventos_salientes (spec 176, T1)', () => {
+  let base: BaseDePrueba;
+  const MIGRACION = delRepositorio.find((nombre) => nombre.endsWith('_eventos-salientes'));
+
+  beforeEach(async () => {
+    base = await crearBaseDePrueba();
+    await migrar({ urlBd: base.urlBd, tiempoBdMs: TIEMPO_BD_MS });
+  });
+
+  afterEach(async () => {
+    await base.borrar();
+  });
+
+  const insertar = (bloqueoId: string, tipo: string) =>
+    filas(
+      base.urlBd,
+      `INSERT INTO eventos_salientes (evento_id, tipo_evento, cliente_id, bloqueo_id, ocurrido_en, correlacion_id, datos)
+       VALUES (gen_random_uuid(), '${tipo}', gen_random_uuid(), '${bloqueoId}', now(), 'c-1', '{}')`,
+    );
+
+  it('el repositorio trae la migración', () => {
+    expect(MIGRACION).toBeDefined();
+  });
+
+  it('crea la tabla con un evento pendiente por defecto y una secuencia que crece', async () => {
+    await insertar('00000000-0000-4000-8000-000000000001', 'bloqueo.creado');
+    await insertar('00000000-0000-4000-8000-000000000001', 'bloqueo.levantado');
+    const guardados = await filas(base.urlBd, 'SELECT secuencia, version_evento, publicado_en, intentos, ultimo_fallo FROM eventos_salientes ORDER BY secuencia');
+    expect(guardados).toHaveLength(2);
+    expect(Number(guardados[1]?.secuencia)).toBeGreaterThan(Number(guardados[0]?.secuencia));
+    expect(guardados[0]).toMatchObject({ version_evento: 1, publicado_en: null, intentos: 0, ultimo_fallo: null });
+  });
+
+  it('un segundo evento del mismo bloqueo y tipo falla con 23505', async () => {
+    await insertar('00000000-0000-4000-8000-000000000002', 'bloqueo.creado');
+    await expect(insertar('00000000-0000-4000-8000-000000000002', 'bloqueo.creado')).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'eventos_salientes_bloqueo_tipo_unico',
+    });
+  });
+
+  it('un tipo fuera de los dos falla con 23514', async () => {
+    await expect(insertar('00000000-0000-4000-8000-000000000003', 'bloqueo.vencido')).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'eventos_salientes_tipo_valido',
+    });
+  });
+
+  it('el mismo evento_id dos veces falla con 23505', async () => {
+    const sql = `INSERT INTO eventos_salientes (evento_id, tipo_evento, cliente_id, bloqueo_id, ocurrido_en, correlacion_id, datos)
+       VALUES ('00000000-0000-4000-8000-0000000000ee', 'bloqueo.creado', gen_random_uuid(), gen_random_uuid(), now(), 'c', '{}')`;
+    await filas(base.urlBd, sql);
+    await expect(filas(base.urlBd, sql)).rejects.toMatchObject({ code: '23505', constraint: 'eventos_salientes_evento_unico' });
+  });
+
+  it('tiene el índice parcial de pendientes', async () => {
+    const [indice] = await filas(base.urlBd, `SELECT indexdef FROM pg_indexes WHERE indexname = 'eventos_salientes_pendientes'`);
+    expect(String(indice?.indexdef)).toMatch(/\(secuencia\) WHERE \(publicado_en IS NULL\)/);
+  });
+
+  it('el Down la borra', async () => {
+    const cliente = new Client({ connectionString: base.urlBd });
+    await cliente.connect();
+    try {
+      await runner({ dbClient: cliente, dir: DIR_MIGRACIONES, migrationsTable: 'migraciones_aplicadas', direction: 'down', count: 1, checkOrder: false, log: () => {} });
+    } finally {
+      await cliente.end();
+    }
+    expect(await tablas(base.urlBd)).not.toContain('eventos_salientes');
   });
 });

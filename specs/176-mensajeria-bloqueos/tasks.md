@@ -6,7 +6,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
 
 ## Outbox
 
-- [ ] **T1. Migración de `eventos_salientes` y armado de los eventos.** RNF-10.176.1, RNF-10.176.2, RNF-10.176.5, RNF-10.176.8, RNF-09.176.1, RNF-19.176.1
+- [x] **T1. Migración de `eventos_salientes` y armado de los eventos.** RNF-10.176.1, RNF-10.176.2, RNF-10.176.5, RNF-10.176.8, RNF-09.176.1, RNF-19.176.1
   - Hecho cuando: `migraciones/<ts>_eventos-salientes.sql` crea la tabla del plan (Datos) con `eventos_salientes_evento_unico`, `eventos_salientes_tipo_valido`, `eventos_salientes_bloqueo_tipo_unico` y el índice parcial `eventos_salientes_pendientes`, y su `Down` la borra.
     - `migraciones.test.ts` sigue en verde en los dos sentidos y suma que un segundo `INSERT` con el mismo `bloqueo_id` y `tipo_evento` falla con `23505` y que un `tipo_evento` fuera de los dos falla con `23514`.
     - `src/mensajeria/eventos.ts` exporta `TIPOS`, `eventoCreado`, `eventoLevantado` y `sobreDe`, sin parámetros para el motivo ni el operador.
