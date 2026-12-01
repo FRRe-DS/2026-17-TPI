@@ -2,6 +2,42 @@
 
 ## Visión general (se escribe al validar, 30-60 líneas)
 
+**Qué se construyó.** Un comando, `npm run rendimiento:estado-cuenta`, que mide cuánto tarda M2 en decirle a M5 si un cliente puede operar (`obtenerEstadoCuenta`) y lo compara con la parte de M2 en la meta del consorcio: p95 de 200 ms o menos, sin errores, con 50 usuarios virtuales sin pausa durante 60 s (RNF-16). No cambia el servicio: levanta un M2 aparte, lo mide con k6, deja un informe en `docs/` y lo borra.
+
+**Recorrido de una medición.**
+1. `scripts/rendimiento-estado-cuenta.mjs:medir` comprueba Docker, que no haya otro proyecto `m2-rendimiento` y que los cinco puertos estén libres (`comprobarProyectoLibre`, `comprobarPuertos`). Si falla, sale con 2 sin tocar nada.
+2. `scripts/rendimiento/datos.mjs:generarDatos` arma 1000 clientes (200 bloqueados) como SQL y como lista de `clienteId`.
+3. `docker compose -p m2-rendimiento --env-file ejemplo-keycloak.env -f docker-compose.yml -f pruebas/rendimiento/compose.yml up -d --build --wait` levanta M2, su base, Redis, RabbitMQ, Keycloak y el M6 simulado; el SQL entra por `psql` dentro de `bd`.
+4. `correrK6` lanza `grafana/k6:2.4.0` en la red del proyecto con `pruebas/rendimiento/estado-cuenta.js`: `setup()` pide el token de `grupo-13` a Keycloak, cada usuario virtual consulta `GET /api/v1/clientes/{id}/estado-cuenta` a un cliente al azar, y `handleSummary` deja el resumen en el directorio temporal.
+5. M2 se recrea con `RENDIMIENTO_URL_REDIS=""` (sin caché) y k6 corre de nuevo.
+6. `scripts/rendimiento/informe.mjs`: `leerCorrida` saca los números de cada resumen, `veredicto` decide con la corrida con caché e `informeMarkdown` arma el informe; todo lo que se escribe o se muestra pasa por `ocultar`.
+7. `limpiar` hace `down -v --remove-orphans` (también ante Ctrl+C) y el comando sale con 0 (cumple), 1 (no cumple), 2 (no se pudo medir) o 130 (interrumpida).
+
+**Mapa.**
+
+| Archivo | Responsabilidad | Requisitos |
+|---|---|---|
+| `scripts/rendimiento-estado-cuenta.mjs` | Orquestador: comprobaciones, entorno, carga, dos corridas, informe, limpieza, código de salida | RNF-16.189.1, .3, .6, .7, .8, RNF-19.189.1 |
+| `scripts/rendimiento/datos.mjs` | 1000 clientes, 20 % bloqueados, SQL de una transacción | RNF-16.189.2 |
+| `scripts/rendimiento/informe.mjs` | Lectura del resumen de k6, veredicto, informe en Markdown, filtro de secretos | RNF-16.189.4 a .7, RNF-19.189.1, RNF-20.189.1 |
+| `pruebas/rendimiento/estado-cuenta.js` | La carga en k6 | RNF-16.189.1, .3, .4 |
+| `pruebas/rendimiento/compose.yml` | Etiquetas `:rendimiento` y Redis apagable | RNF-16.189.6, .8 |
+| `docs/rendimiento-estado-cuenta.md` y `.json` | Informe de referencia y resumen completo de k6 | RNF-20.189.1 |
+| `docs/probar-m2.md`, sección 12 | Cómo correrlo | RNF-20.189.1 |
+
+**Decisiones clave** (detalle en `plan.md`): k6 dentro de la red de compose y no desde la máquina; orquestador en Node para que corra también en Windows; carga por `psql` y no por la API (harían falta 1000 usuarios de Keycloak); el veredicto en una función pura y no en los umbrales de k6, que solo exponen las submétricas; sin prueba automática del comando completo (necesita Keycloak y dura minutos). Desvío del plan: cinco puertos propios (M2 18092, Keycloak 18090, control M6 13017, RabbitMQ 18676/18677) en lugar de los tres del plan, que chocaban con las pruebas `keycloak` y `distribuida` y dejaban RabbitMQ en los puertos del desarrollo.
+
+**Conceptos.** Percentil 95 (el 95 % de las consultas tardó eso o menos); usuarios virtuales de k6 (`constant-vus`: cada uno repite la consulta sin pausa); submétricas de k6 (`métrica{tag:valor}`, que aparecen en el resumen solo si tienen un umbral); token de SERVICIO con `client_credentials`; proyecto de compose (`-p`), que aísla contenedores, red y volúmenes.
+
+**Cómo probarlo.** `npm run rendimiento:estado-cuenta` (4-5 minutos; Docker sin `sudo`). Para no tocar el informe del repositorio: `npm run rendimiento:estado-cuenta -- --salida /tmp/medicion`. Las pruebas sin Docker: `npx vitest run --project unitarias pruebas/unitarias/rendimiento-*.test.ts pruebas/unitarias/consistencia.test.ts`.
+
+**Preguntas de comprobación.**
+1. ¿Por qué la corrida sin caché no puede hacer fallar la meta, y dónde se ve eso en el código?
+2. ¿Qué pasa si corrés el comando dos veces a la vez? ¿Y si la primera se cortó con `kill -9`?
+3. ¿Por qué el token se pide en `setup()` y no en cada consulta, y por qué no entra en lo medido?
+4. ¿Qué tendría que pasar para que `leerCorrida` falle con «no suman el total»?
+5. ¿Por qué el override usa `${RENDIMIENTO_URL_REDIS-…}` y no `${RENDIMIENTO_URL_REDIS:-…}`?
+
 ## Tareas
 
 ### T1 — Datos de la medición · commit `189/T1`
@@ -56,3 +92,10 @@
   - Secreto incorrecto (`RENDIMIENTO_SECRETO_SERVICIO`): levanta, carga y al medir dice «Keycloak no entregó el token de grupo-13 (HTTP 401)»; salida 2, sin informe, proyecto y volúmenes borrados. Ni el secreto probado, ni el del realm, ni nada con forma de JWT aparecen en la salida.
   - Ctrl+C (SIGINT a todo el grupo de procesos, como hace la terminal) con k6 midiendo: «Medición interrumpida (SIGINT): no se escribe informe.», borra el proyecto; `npm run` sale con 130; quedan vacíos los contenedores, los volúmenes, el contenedor de k6 y el directorio temporal.
 - Para mirar con atención: con Ctrl+C la señal también llega a `docker run` y a `docker compose`, que se cortan solos; `limpiar` igual hace `docker rm -f` del contenedor de k6 por si quedó. Un segundo Ctrl+C durante la limpieza lo ignora Node, pero corta el `down -v` en curso: en ese caso queda el proyecto y la próxima corrida lo avisa con el comando para borrarlo. SIGTERM solo a Node usa el mismo camino (`limpiar` corta el proceso hijo), pero no se probó aparte.
+
+### T8 — Documentación · commit `189/T8`
+- Qué cambió: `docs/probar-m2.md` suma la sección 12, «Medir el estado de cuenta (RNF-16)»: la meta, el comando, qué hace paso a paso, cuánto tarda, la tabla de códigos de salida, los puertos y cómo cambiarlos, cómo borrar restos y lo que conviene saber. El README suma la fila del comando en «Pruebas automáticas» y una nota que remite a la sección 12. Esta guía tiene su visión general.
+- Por qué así: RNF-20.189.1 (cómo correrla, junto al código) y RNF-20 (guía).
+- Cómo se conecta: el informe (`docs/rendimiento-estado-cuenta.md`, T9) termina remitiendo a `docs/probar-m2.md`; el README enlaza al informe, que existe desde T9.
+- Tests: no aplica (documentación); `npm test` y spec-check en verde.
+- Para mirar con atención: los tiempos («4-5 minutos») salen de las corridas de T6 y T7 en una sola máquina (260 s); si cambia mucho, se ajusta acá.

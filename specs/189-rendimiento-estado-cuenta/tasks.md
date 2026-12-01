@@ -21,7 +21,7 @@
 - [x] **T7. Errores de preparación e interrupción.** RNF-16.189.8, RNF-19.189.1
   - Hecho cuando: con un secreto de `grupo-13` incorrecto y con Ctrl+C a mitad de una corrida, el comando dice qué faltó, no escribe informe, sale con 2 (130 con Ctrl+C) y borra el proyecto con sus volúmenes; con un puerto ocupado o con otro proyecto `m2-rendimiento` ya levantado, sale con 2 sin borrar nada y ese proyecto sigue intacto; en ninguna de esas salidas aparecen el secreto ni un token.
 
-- [ ] **T8. Documentación.** RNF-20.189.1, RNF-20
+- [x] **T8. Documentación.** RNF-20.189.1, RNF-20
   - Hecho cuando: `docs/probar-m2.md` tiene la sección «Medir el estado de cuenta (RNF-16)» con el comando, lo que hace, cuánto tarda, los códigos de salida y cómo cambiar los puertos; `guia.md` tiene la visión general; el README suma el comando.
 
 - [ ] **T9. Corrida de referencia.** RNF-16.189.1, RNF-16.189.5, RNF-20.189.1
