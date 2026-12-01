@@ -1,8 +1,6 @@
 # Guía — Spec 120 Entrega integral del frontend
 
 ## Visión general
-> Borrador de T9. La validación (`120/V`) lo termina.
-
 - **Qué se construyó.** La 120 no agrega pantallas: prueba de punta a punta y documenta el frontend que armaron 071, 072, 083, 119 y 155. Deja:
   - un entorno real parametrizable (`pruebas/entorno-real/`) con proyecto y puertos propios;
   - el recorrido de entrega (`npm run front:entrega`), que va de cliente1 al operador desde un entorno limpio, y su variante con el Keycloak del consorcio (`npm run front:entrega:compartido`);
@@ -27,6 +25,12 @@
   3. `proxy.ts` rechaza un pedido que traiga `authorization` propio, copia lo permitido y agrega `Authorization: Bearer <token de la persona>`. El token queda en el servidor.
   4. M2 valida el token contra el JWKS de Keycloak (spec 080), comprueba que el `sub` sea el del camino y pide el historial a M6 (`src/historial/m6.ts`) con timeout, reintentos limitados y su token de servicio.
   5. Si M6 contesta, M2 devuelve la página de viajes. Si no contesta, M2 devuelve `503` con `Retry-After`, y la pantalla lo muestra con «Reintentar».
+- **Estado de la entrega** (validada el 2026-11-30 sobre `1acd416`):
+  - Todas las puertas en verde. El registro está en «Validación», al final.
+  - El recorrido de punta a punta pasó contra el Keycloak del compose y contra el del consorcio.
+  - Las imágenes del commit levantan y pasan el humo.
+  - En Azure, HTTPS y nada expuesto están aprobados. La etiqueta `sha-` de la revisión activa y el recorrido con `cliente1` quedan «no ejecutada»: los verifican a mano quien despliega y quien tiene la contraseña.
+  - Quedan abiertos los dos hallazgos no materiales, [#182](https://github.com/FRRe-DS/2026-17-TPI/issues/182) y [#183](https://github.com/FRRe-DS/2026-17-TPI/issues/183).
 - **Guías relacionadas:**
   - [071, el panel](../071-front-m2/guia.md)
   - [083, el frontend con Keycloak](../083-front-keycloak/guia.md)
@@ -198,19 +202,19 @@
 | Estado de cuenta | base «estado-cuenta» | 0 en 8 | 0 en 8 | A mano: motivo de 500, entero a 360 px. estados «estado-cuenta con motivo de 500 caracteres» | estados «al cargar…: estado-cuenta». `composicion-cuenta.test.ts` | — | — |
 | Operador | base «operador». Foco de los diálogos en `navegador/operador.test.ts` (8 casos) y `front-keycloak/operador.test.ts` | 0 en 8 | 0 en 8 | A mano: nombre de 100 + 100 recortado en «Cliente consultado» y entero en el diálogo (decisión de la 155), y motivos de 500 enteros. `operador.test.ts` «el diálogo muestra el nombre completo…» | `navegador/operador.test.ts` (alta incierta, 4xx, 400 y 409 al levantar, guardia) | — | — |
 | Otro módulo | base «otro-modulo» | 0 en 8 | 0 en 8 | Motivo corto (el de `prepararCliente`). El de 500 se ve en Estado de cuenta, con la misma `FichaDeCuenta` | estados «al cargar…: otro-modulo». `integracion/pantalla-otro-modulo.test.ts` (404 y 403) | — | — |
-| Detalle técnico | base «detalle-tecnico» | 0 en 8 | 0 en 8 | Sin textos del cliente | `integracion/pantalla-detalle-tecnico.test.ts` (rechazo con su código, sin JWT) | Una animación finita no termina en oscuro a 768 px (T5) | Issue a abrir |
+| Detalle técnico | base «detalle-tecnico» | 0 en 8 | 0 en 8 | Sin textos del cliente | `integracion/pantalla-detalle-tecnico.test.ts` (rechazo con su código, sin JWT) | Una animación finita no termina en oscuro a 768 px (T5) | [#183](https://github.com/FRRe-DS/2026-17-TPI/issues/183) |
 | M6 simulado | base «m6-simulado» | 0 en 8 | 0 en 8 | Sin textos del cliente | `integracion/pantalla-m6-simulado.test.ts` (normal, lento y caído, y vuelta a normal) | — | — |
 | Demostración | base «demostracion». `demostracion.test.ts` «llega a «Ejecutar todo», lo acciona con Enter…» | 0 en 8 | 0 en 8 | Sin textos del cliente | `demostracion.test.ts` (doble clic, deshabilitados con su motivo, apagar y encender) | — | — |
 
 - **Hallazgos:**
   - **Material, corregido en T2 con su prueba:** en el modo real, recargar o abrir una dirección perdía la pantalla y llevaba a Inicio. Rompía RNF-12.155.1 y el paso de recarga del recorrido. Lo cubren `rutas.test.ts` («mientras se consulta la sesión no redirige») y `recorrido.test.ts`, que recarga Mi perfil, Preferencias y Estado de cuenta.
-  - **Issue a abrir:** en Detalle técnico, en oscuro a 768 px, queda una animación finita cuyo `finished` no llega nunca. No se ve en pantalla, pero dejaba colgada la espera de las capturas. Hay que ver si es una transición del menú que queda pausada.
-  - **Issue a abrir:** si el inicio de sesión real queda en «no disponible», la pantalla pedida se pierde. Redirige a `#/ingresar` y, al reintentar, va a Inicio. No rompe ningún requisito.
+  - **[#183](https://github.com/FRRe-DS/2026-17-TPI/issues/183):** en Detalle técnico, en oscuro a 768 px, queda una animación finita cuyo `finished` no llega nunca. No se ve en pantalla, pero dejaba colgada la espera de las capturas. Hay que ver si es una transición del menú que queda pausada.
+  - **[#182](https://github.com/FRRe-DS/2026-17-TPI/issues/182):** si el inicio de sesión real queda en «no disponible», la pantalla pedida se pierde. Redirige a `#/ingresar` y, al reintentar, va a Inicio. No rompe ningún requisito.
   - **Ninguno de esta lista, sin destino:**
     - El nombre largo recortado en el encabezado, el saludo y «Cliente consultado» lo decidieron las specs 119 y 155, y se lee entero en Mi perfil y en el diálogo.
     - El formato `mm/dd/yyyy` de los campos de fecha lo pone Chrome, no el panel.
     - La barra que tapaba contenido era de la captura de página completa, y se corrigió en las pruebas.
-- **Por qué así:** los hallazgos se clasificaron con la lista de RNF-15.120.3. Fuera del de T2, ninguno es material: no hay violaciones de axe ni de contraste, no hay desborde, no hay controles chicos, ningún texto queda sin forma de leerlo entero y todos los recorridos se completan. Los dos «issue a abrir» se abren al final, con el acuerdo del responsable.
+- **Por qué así:** los hallazgos se clasificaron con la lista de RNF-15.120.3. Fuera del de T2, ninguno es material: no hay violaciones de axe ni de contraste, no hay desborde, no hay controles chicos, ningún texto queda sin forma de leerlo entero y todos los recorridos se completan. Los dos no materiales quedaron en #182 y #183, abiertos el 2026-11-30 con el acuerdo del responsable.
 - **Tests (puertas de T6, el 2026-11-30):**
   - `npm run panel:capturas`: 2 archivos, 2 pruebas, 112 s, «120 capturas, 0 con algún hallazgo de medición», 60 copiadas.
   - `npm run panel:navegador`: 12 archivos, 322 pruebas, 161 s.
@@ -293,7 +297,7 @@
 - **Por qué así.**
   - Refrescar y no reescribir, porque el lenguaje de `DESIGN.md` (estrella polar, reglas) ya estaba acordado en la 119 y en la 155, y la spec pide que describa lo implementado.
   - `/impeccable doctor` solo avisa que falta `buildPath`, una elección que aplica a portadas con generación de imágenes. Este proyecto no las tiene, así que no se registra.
-  - Los dos hallazgos «issue a abrir» de T6 quedan en `Unresolved` de su brief.
+  - Los dos hallazgos no materiales de T6 (#182 y #183) quedan en `Unresolved` de su brief.
 - **Registro de puertas** (RNF-07.120.7). Las de esta tarea corrieron el 2026-11-30 sobre `92db54b` más los cambios de T10, que no tocan código. Las demás son las últimas corridas de cada tarea. `120/V` las vuelve a correr sobre el commit final y actualiza esta tabla.
 
   | Puerta | Comando | Aprobados / fallidos | Fecha | Commit |
@@ -317,3 +321,30 @@
     - ítem 5, nada expuesto: aprobado en lo que se ve sin sesión;
     - ítem 1, la etiqueta `sha-` de la revisión activa: «no ejecutada», hasta que quien despliega la lea;
     - ítems 3 y 4: «no ejecutada», porque piden la contraseña privada de `cliente1` y se verifican a mano.
+
+### Validación · commit `120/V`
+- **Puertas sobre el commit final** (`1acd416`, el 2026-11-30; `120/V` solo cambia documentos):
+
+  | Puerta | Comando | Aprobados / fallidos | Duración |
+  |---|---|---|---|
+  | Build | `npm run build` | Compila, 0 errores | 4 s |
+  | Lint | `npm run lint` | 0 errores, 0 avisos | 6 s |
+  | Unitarias e integración | `npm test` | 190 archivos y 6360 pruebas aprobadas, 0 fallidas | 155 s |
+  | Navegador | `npm run panel:navegador` | Primera corrida: 11 archivos aprobados y 1 fallido (`guardia.test.ts`, 13 pruebas salteadas), porque `listen EADDRINUSE 127.0.0.1:39821` al levantar su panel: el puerto que eligió `puertoLibre` (`pruebas/panel/ayudas/panel-con-m2.ts`) lo tomó otro proceso antes. Ninguna prueba falló. Segunda corrida: 12 archivos y 322 pruebas aprobadas, 0 fallidas | 159 s y 159 s |
+  | Modo real con Keycloak | `npm run front:entrega` | 1 archivo y 1 prueba aprobada | 51 s |
+  | Keycloak con M2 | `npm run front:keycloak` | 4 archivos y 7 pruebas aprobadas, 0 fallidas | 104 s |
+  | Imágenes con humo | `docker compose -p m2-entrega-imagenes --profile panel up -d --build --wait` (puertos 48xxx), `node scripts/panel-humo.mjs --panel http://localhost:48083` y `down -v` | 6 de 6 comprobaciones aprobadas | 16 s |
+  | Contrato | `npx --yes @redocly/cli@2.62.1 lint contrato/openapi.yml` y `npm run contrato:test` | Contrato válido (3 avisos). 3566 casos aprobados, 0 fallidos, 28 salteados; 20 de 20 operaciones | 85 s |
+  | Specs | `node scripts/spec-check.mjs --rama impl/120-entrega-frontend --base origin/main` | OK, 17 specs | 0 s |
+
+  Verificaciones externas: Keycloak compartido aprobada (T7), imágenes del commit aprobada (T8) y Azure según T8. Todos los entornos quedaron bajados: `docker compose ls` muestra solo el proyecto ajeno de siempre.
+- **Criterios de finalización:**
+  - El recorrido pasó dos veces seguidas en T3, una en T7 contra el Keycloak compartido y una más acá.
+  - Las imágenes levantan y pasan el humo.
+  - Las pruebas de modo real y de desarrollo siguen en verde sin cambiar sus datos de prueba.
+  - `docs/capturas/` tiene las 60 imágenes, sin datos sensibles (`sinSecretos` en cada captura).
+  - La revisión por pantalla está hecha. El hallazgo material está corregido con su prueba y los no materiales están en #182 y #183.
+  - Las verificaciones externas están registradas.
+  - Los documentos están actualizados.
+- **Fuera de alcance:** `git diff origin/main...HEAD` toca solo `panel/` (el hallazgo de T2 y los documentos de diseño), `pruebas/`, `docs/`, `README.md`, `package.json`, `vitest.config.ts` y esta spec. No toca `contrato/`, `src/` ni `migraciones/`.
+- **Pendiente sin issue:** la carrera de `puertoLibre` que hizo fallar la primera corrida de navegador. Ya estaba anotada antes de esta spec. Es candidata a un `fix/`.

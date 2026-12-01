@@ -23,4 +23,4 @@ FINISH: verified by spec 120: the end-to-end walk (`npm run front:entrega`), the
 
 ## Unresolved
 
-- On a login that falls into «Identidad no disponible», the requested screen is lost (spec 120, T6: issue to open).
+- On a login that falls into «Identidad no disponible», the requested screen is lost (spec 120, T6: #182).

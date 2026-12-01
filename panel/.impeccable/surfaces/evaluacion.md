@@ -23,4 +23,4 @@ FINISH: covered by the 155 browser tests (`npm run panel:navegador`) and the cap
 
 ## Unresolved
 
-- In dark theme at 768 px, Detalle técnico has a finite animation that never finishes; the capture run caps its wait at 2 s (spec 120, T6: issue to open).
+- In dark theme at 768 px, Detalle técnico has a finite animation that never finishes; the capture run caps its wait at 2 s (spec 120, T6: #183).

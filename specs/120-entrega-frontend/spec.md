@@ -1,6 +1,6 @@
 # Spec 120 — Entrega y validación integral del frontend
 
-Estado: aprobada
+Estado: implementada
 Issue: #120
 Etapa: TP3
 Responsable: @sandobaitt
