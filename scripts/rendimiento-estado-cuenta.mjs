@@ -14,7 +14,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { soltarBloqueo, tomarBloqueo } from './rendimiento/bloqueo.mjs';
 import { generarDatos } from './rendimiento/datos.mjs';
+import { entornoDeLaMedicion } from './rendimiento/entorno.mjs';
 import { CLIENTE_SERVICIO, DURACION_S, IMAGEN_K6, META_P95_MS, informeMarkdown, leerCorrida, ocultar, redondear, totalDeErrores, veredicto } from './rendimiento/informe.mjs';
 
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
@@ -30,20 +32,14 @@ const PUERTOS = {
 };
 const ARCHIVOS_COMPOSE = ['--env-file', 'ejemplo-keycloak.env', '-f', 'docker-compose.yml', '-f', 'pruebas/rendimiento/compose.yml'];
 const SALIDA_POR_DEFECTO = path.join(RAIZ, 'docs');
+// Uno por máquina, como el proyecto de compose (revisión de Codacy en #195).
+const ARCHIVO_BLOQUEO = path.join(os.tmpdir(), `${PROYECTO}.lock`);
 const NOMBRE_INFORME = 'rendimiento-estado-cuenta';
 
 // El primer build y el primer arranque de Keycloak (importa el realm) pueden tardar minutos.
 const TIEMPO_COMPOSE_MS = 8 * 60_000;
 const TIEMPO_K6_MS = (DURACION_S + 120) * 1000;
 const TIEMPO_CORTO_MS = 60_000;
-
-// Lo que define ejemplo-keycloak.env no se hereda de la terminal de quien mide: compose le daría prioridad (RNF-16.189.1). Tampoco
-// las variables de compose que cambiarían el proyecto o los archivos.
-const NO_HEREDAR = [
-  'COMPOSE_PROFILES', 'COMPOSE_FILE', 'COMPOSE_PROJECT_NAME', 'COMPOSE_ENV_FILES',
-  'M2_MODO_TOKENS', 'M2_EMISOR_TOKENS', 'M2_URL_TOKENS_SERVICIO', 'M2_CLIENTE_SERVICIO', 'M2_SECRETO_SERVICIO',
-  'M6_EMISOR_KEYCLOAK', 'M6_URL_JWKS_KEYCLOAK', 'M2_URL_REDIS', 'RENDIMIENTO_URL_REDIS', 'K6_SECRETO_SERVICIO',
-];
 
 // Un error que impide medir: se informa qué faltó, sin informe, y se sale con 2.
 class ErrorDePreparacion extends Error {}
@@ -76,19 +72,13 @@ const decir = (texto) => console.log(mostrar(texto));
 
 // --- Procesos hijos ---
 
-function entornoBase() {
-  const entorno = { ...process.env };
-  for (const variable of NO_HEREDAR) delete entorno[variable];
-  for (const [variable, puerto] of Object.entries(PUERTOS)) entorno[variable] = String(puerto);
-  return entorno;
-}
-
 let hijoActual;
 
-// Corre un comando sin mostrar su salida; la devuelve junto con el código de salida. `entrada` es un archivo para stdin.
+// Corre un comando sin mostrar su salida; la devuelve junto con el código de salida. `entrada` es un archivo para stdin. El entorno
+// no es el de la terminal: solo lo que permite entornoDeLaMedicion, los puertos y lo que pase el llamador (RNF-16.189.8).
 function correr(comando, argumentos, { entorno = {}, entrada, tiempoMs = TIEMPO_COMPOSE_MS } = {}) {
   return new Promise((resolver, rechazar) => {
-    const hijo = spawn(comando, argumentos, { cwd: RAIZ, env: { ...entornoBase(), ...entorno }, stdio: [entrada ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+    const hijo = spawn(comando, argumentos, { cwd: RAIZ, env: { ...entornoDeLaMedicion(process.env, PUERTOS), ...entorno }, stdio: [entrada ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
     hijoActual = hijo;
     let salida = '';
     hijo.stdout.on('data', (trozo) => (salida += trozo));
@@ -228,6 +218,7 @@ async function condiciones(versionDocker) {
 
 // --- Limpieza (RNF-16.189.8): solo si este comando levantó el proyecto ---
 
+let bloqueado = false;
 let levantado = false;
 let directorio;
 let limpieza;
@@ -242,6 +233,8 @@ function limpiar() {
       if (codigo !== 0) console.error(mostrar(`✘ No se pudo borrar ${PROYECTO}: docker compose -p ${PROYECTO} down -v\n${cola(salida, 10)}`));
     }
     if (directorio) await rm(directorio, { recursive: true, force: true });
+    // Al final, después del `down -v`: hasta acá, el proyecto es de esta medición.
+    if (bloqueado) await soltarBloqueo(ARCHIVO_BLOQUEO);
   })();
   return limpieza;
 }
@@ -258,6 +251,12 @@ for (const senal of ['SIGINT', 'SIGTERM']) {
 
 async function medir({ salida }) {
   const versionDocker = await comprobarDocker();
+  try {
+    await tomarBloqueo(ARCHIVO_BLOQUEO);
+  } catch (error) {
+    throw new ErrorDePreparacion(error.message);
+  }
+  bloqueado = true;
   await comprobarProyectoLibre();
   await comprobarPuertos();
   const secreto = await secretoDeServicio();

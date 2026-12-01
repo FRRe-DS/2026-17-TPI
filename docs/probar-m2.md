@@ -559,7 +559,7 @@ npm run rendimiento:estado-cuenta
 
 **Qué hace.** Todo en un proyecto de compose aparte, `m2-rendimiento`, con puertos propios, así que no toca lo que tengas levantado:
 
-1. Comprueba que Docker responde, que no hay otro proyecto `m2-rendimiento` y que sus puertos están libres. Si algo falla acá, no toca nada.
+1. Comprueba que Docker responde, toma un bloqueo para que no corran dos mediciones a la vez, y comprueba que no hay otro proyecto `m2-rendimiento` y que sus puertos están libres. Si algo falla acá, no toca nada. Los procesos que lanza no heredan las variables de la terminal (salvo las de Docker, el sistema y los proxies): una `M2_URL_BD` o un `COMPOSE_PROFILES` definidos no cambian la medición.
 2. Levanta M2 con `ejemplo-keycloak.env` (Keycloak, tokens RS256 y Redis), con imágenes `:rendimiento` que no pisan las `0.1.0`.
 3. Carga 1000 clientes con perfil, 200 de ellos bloqueados, directo en la base de ese proyecto.
 4. Corre k6 (`grafana/k6:2.4.0`, en un contenedor dentro de la red de compose) con Redis, recrea M2 sin Redis y vuelve a correrlo. La meta se juzga solo con caché; la corrida sin caché es para comparar.
@@ -573,10 +573,10 @@ npm run rendimiento:estado-cuenta
 |---|---|---|
 | 0 | Meta cumplida | Sí |
 | 1 | Meta no cumplida (p95 por encima de 200 ms o algún error) | Sí, con los motivos |
-| 2 | No se pudo medir: Docker, puertos ocupados, otro `m2-rendimiento`, M2 no quedó sano, Keycloak no entregó el token… El mensaje dice qué faltó | No |
+| 2 | No se pudo medir: Docker, otra medición en curso, puertos ocupados, otro `m2-rendimiento`, M2 no quedó sano, Keycloak no entregó el token… El mensaje dice qué faltó | No |
 | 130 | Interrumpida con Ctrl+C (o SIGTERM) | No |
 
-Con 2 por puertos ocupados u otro proyecto presente, no se borró nada. En los demás casos el proyecto ya se borró al salir.
+Con 2 por otra medición en curso, puertos ocupados u otro proyecto presente, no se borró nada. En los demás casos el proyecto ya se borró al salir.
 
 **Puertos.** M2 18092, Keycloak 18090, control del M6 simulado 13017 y RabbitMQ 18676 y 18677: distintos de los del desarrollo y de los de `npm run keycloak:test` e `integracion:m6`. Se cambian con `RENDIMIENTO_PUERTO_M2`, `RENDIMIENTO_PUERTO_KEYCLOAK`, `RENDIMIENTO_PUERTO_CONTROL_M6`, `RENDIMIENTO_PUERTO_RABBITMQ` y `RENDIMIENTO_PUERTO_RABBITMQ_CONSOLA`:
 
@@ -584,7 +584,7 @@ Con 2 por puertos ocupados u otro proyecto presente, no se borró nada. En los d
 RENDIMIENTO_PUERTO_M2=28092 npm run rendimiento:estado-cuenta
 ```
 
-**Si quedaron restos.** Si la medición murió sin poder limpiar (por ejemplo, la terminal se cerró de golpe), la siguiente se niega a correr y muestra el comando para borrarlos: `docker compose -p m2-rendimiento down -v`. Solo si no hay otra medición en curso.
+**Si quedaron restos.** Si la medición murió sin poder limpiar (por ejemplo, la terminal se cerró de golpe), la siguiente se niega a correr y dice qué borrar: el bloqueo (`m2-rendimiento.lock`, en el directorio temporal del sistema; en Linux, `/tmp/m2-rendimiento.lock`) y el proyecto, con `docker compose -p m2-rendimiento down -v`. Solo si no hay otra medición en curso.
 
 **Lo que conviene saber.**
 
@@ -592,7 +592,7 @@ RENDIMIENTO_PUERTO_M2=28092 npm run rendimiento:estado-cuenta
 - No corre en CI: los runners compartidos varían demasiado para una puerta de latencia.
 - El secreto de `grupo-13` sale del realm de `keycloak/` (`RENDIMIENTO_SECRETO_SERVICIO` lo reemplaza) y nunca aparece en la salida ni en el informe: toda línea con el secreto o un token se muestra como `[oculto]`.
 
-Las pruebas: `pruebas/unitarias/rendimiento-datos.test.ts` y `rendimiento-informe.test.ts` (datos, veredicto, informe y filtro de secretos) y los bloques «medición del estado de cuenta» de `consistencia.test.ts` (k6, override y orquestador). El detalle, tarea por tarea, en `specs/189-rendimiento-estado-cuenta/guia.md`.
+Las pruebas: `pruebas/unitarias/rendimiento-datos.test.ts`, `rendimiento-informe.test.ts` (datos, veredicto, informe y filtro de secretos) y `rendimiento-orquestador.test.ts` (entorno de los procesos y bloqueo) y los bloques «medición del estado de cuenta» de `consistencia.test.ts` (k6, override y orquestador). El detalle, tarea por tarea, en `specs/189-rendimiento-estado-cuenta/guia.md`.
 
 ## Frontend con Keycloak (spec 083)
 

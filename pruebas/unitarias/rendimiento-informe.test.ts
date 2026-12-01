@@ -15,19 +15,28 @@ import {
 
 type Opciones = { consultas?: number; porSegundo?: number; p50?: number; p95?: number; p99?: number; max?: number; errores?: Record<string, number>; total?: number };
 
+const POR_DEFECTO = { consultas: 30000, porSegundo: 500, p50: 12, p95: 40, p99: 80, max: 300 };
+
+const contador = (count: number) => ({ type: 'counter', contains: 'default', values: { count, rate: count / 60 }, thresholds: { 'count>=0': { ok: true } } });
+
+// Un contador por código: los vigilados que no tuvieron errores aparecen igual, con 0; después, los pedidos.
+function erroresPorCodigo(errores: Record<string, number>): Record<string, unknown> {
+  const metricas: Record<string, unknown> = { 'errores{codigo:0}': contador(0), 'errores{codigo:200}': contador(0), 'errores{codigo:500}': contador(0) };
+  for (const [codigo, cantidad] of Object.entries(errores)) metricas[`errores{codigo:${codigo}}`] = contador(cantidad);
+  return metricas;
+}
+
 // Un resumen con la forma del que escribe `handleSummary` de k6 2.4.0: cada submétrica con su nombre y sus tags entre llaves.
-function resumenK6({ consultas = 30000, porSegundo = 500, p50 = 12, p95 = 40, p99 = 80, max = 300, errores = {}, total }: Opciones = {}) {
-  const contador = (count: number) => ({ type: 'counter', contains: 'default', values: { count, rate: count / 60 }, thresholds: { 'count>=0': { ok: true } } });
+// `total` permite un total de errores que no coincida con los códigos.
+function resumenK6(opciones: Opciones = {}) {
+  const { consultas, porSegundo, p50, p95, p99, max } = { ...POR_DEFECTO, ...opciones };
+  const errores = opciones.errores ?? {};
   const metricas: Record<string, unknown> = {
     'http_req_duration{consulta:estado-cuenta}': { type: 'trend', contains: 'time', values: { med: p50, 'p(95)': p95, 'p(99)': p99, max }, thresholds: { 'max>=0': { ok: true } } },
     'http_reqs{consulta:estado-cuenta}': { type: 'counter', contains: 'default', values: { count: consultas, rate: porSegundo } },
-    errores: contador(total ?? Object.values(errores).reduce((a, b) => a + b, 0)),
-    // Todos los códigos vigilados aparecen, también con 0.
-    'errores{codigo:0}': contador(0),
-    'errores{codigo:200}': contador(0),
-    'errores{codigo:500}': contador(0),
+    errores: contador(opciones.total ?? Object.values(errores).reduce((a, b) => a + b, 0)),
+    ...erroresPorCodigo(errores),
   };
-  for (const [codigo, cantidad] of Object.entries(errores)) metricas[`errores{codigo:${codigo}}`] = contador(cantidad);
   return { metrics: metricas, state: { testRunDurationMs: 60000 }, options: {}, root_group: {} };
 }
 

@@ -966,6 +966,10 @@ describe('medición del estado de cuenta: k6 (RNF-16.189.1, RNF-16.189.4, RNF-16
     expect(script).toContain("summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max']");
   });
 
+  it('no sigue redirecciones: una respuesta 3xx cuenta como error con su código (RNF-16.189.4)', () => {
+    expect(script).toMatch(/export const options = \{[\s\S]*?maxRedirects: 0,/);
+  });
+
   it('no escribe en el resumen lo que devuelve setup(), que es el token (RNF-19.189.1)', () => {
     expect(script).toMatch(/export function handleSummary\(\{ metrics, state, options: opciones \}\)/);
     expect(script).not.toMatch(/setup_data/);
@@ -1053,6 +1057,20 @@ describe('medición del estado de cuenta: orquestador (RNF-16.189.8)', () => {
       expect(script.indexOf(paso)).toBeGreaterThan(0);
       expect(script.indexOf(paso)).toBeLessThan(marca);
     }
+  });
+
+  it('arma el entorno de los procesos con entornoDeLaMedicion, sin copiar el de la terminal', () => {
+    expect(script).not.toMatch(/\.\.\.process\.env/);
+    expect(script).toMatch(/env: \{ \.\.\.entornoDeLaMedicion\(process\.env, PUERTOS\), \.\.\.entorno \}/);
+  });
+
+  it('toma el bloqueo antes de comprobar el proyecto y lo suelta al final de la limpieza', () => {
+    const toma = script.indexOf('await tomarBloqueo(');
+    expect(toma).toBeGreaterThan(0);
+    expect(toma).toBeLessThan(script.indexOf('await comprobarProyectoLibre();'));
+    expect(script).toMatch(/if \(bloqueado\) await soltarBloqueo\(/);
+    const limpieza = /function limpiar\(\) \{[\s\S]*?\n\}/.exec(script)?.[0] ?? '';
+    expect(limpieza.indexOf('soltarBloqueo')).toBeGreaterThan(limpieza.indexOf("'down', '-v'"));
   });
 
   it('pasa el secreto a k6 por el entorno y no por la línea de comando (RNF-19.189.1)', () => {

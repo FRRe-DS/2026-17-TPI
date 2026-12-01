@@ -39,6 +39,9 @@ export const options = {
   thresholds: umbrales,
   // Solo se mira el código de estado: guardar los cuerpos sumaría trabajo a k6 dentro del período medido.
   discardResponseBodies: true,
+  // Sin seguir redirecciones: una 3xx cuenta como error con su código, en vez de contar el 200 de la página a la que lleva
+  // (revisión de Codacy en #195).
+  maxRedirects: 0,
 };
 
 // El token de SERVICIO de grupo-13 (el M5 del consorcio), una sola vez y antes del período medido (RNF-16.189.3). Sin el tag
