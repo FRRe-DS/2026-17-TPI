@@ -47,3 +47,34 @@ El grupo le preguntó al Grupo 1 sobre roles y scopes, y le avisó lo encontrado
 - `contrato/dependencias/m1.yml`, `dependencias/README.md` y los textos de `ServicioNoDisponible`, `SinPermiso` y el `503` de dependencia describían una propuesta anterior. Se actualizaron en el PR #95 (ADR 079), con los scopes en el contrato.
 - El realm de desarrollo trae los secretos de los 16 clientes `grupo-NN`, copiados del realm de la cátedra (RNF-06.8, RNF-19). Ya son públicos en el repositorio de la cátedra, así que este repositorio no expone nada nuevo, y solo sirven para el Keycloak de desarrollo. Si aparece un Keycloak compartido que use esos clientes, se cambian en nuestro realm y no se copian los nuevos.
 - Si el Grupo 1 o la cátedra deciden otra cosa sobre roles y scopes, el cambio va por `sdd-change` de la spec 080.
+
+## Actualización 2026-11-30 (#173)
+El 2026-11-30 el consorcio acordó un solo Keycloak para todos los módulos: el realm de [lucasbarbagallo/2026-TPI-M1](https://github.com/lucasbarbagallo/2026-TPI-M1) (`keycloak/realm-config/ds-2026-realm.json`) y la imagen `ghcr.io/lucasbarbagallo/2026-tpi-m1/keycloak:latest`, que se vuelve a publicar con cada cambio del realm. Cada módulo suma ahí lo que necesita. Para integrar, todos validan contra una misma instancia, porque cada copia genera sus propias claves de firma.
+
+Lo que este ADR agregó al realm de la cátedra se sumó al compartido en lucasbarbagallo/2026-TPI-M1#2, mergeada el 2026-11-30:
+- los roles;
+- los scopes `m2-token`, `clientes.estado:read` y `basic`;
+- los scopes y el rol `SERVICIO` en los clientes de M5 y M9;
+- los clientes `m2-front` y `m2-desarrollo`;
+- los usuarios de ejemplo.
+
+Los 16 clientes `grupo-NN` conservan sus secretos, así que no hubo que cambiar los nuestros.
+
+Qué cambia de la decisión:
+- **Realm de referencia.** Para integrar con otros módulos, la referencia pasa a ser el realm compartido. El de `keycloak/` queda para el compose y las pruebas de este repositorio, y no se borra porque `keycloak:test`, `front:keycloak` e `integracion:m6` lo levantan solos, sin depender de otro repositorio.
+- **Un cambio en lo que M2 necesita del realm va a los dos lados:** una PR al realm compartido y el cambio en `keycloak/`, por `sdd-change` de la spec 080 como antes.
+- **Versión de Keycloak.** El compartido usa Keycloak 23.0.6; el de este repositorio sigue en 26.8.2. M2 no depende de la versión: valida RS256 con las claves públicas. Se probó con esa imagen:
+  - el realm importa sin errores;
+  - el verificador de M2 acepta los tokens de `grupo-13`, `cliente1`, `operador1` y `cliente-operador1`;
+  - `m2-front` acepta el pedido de autorización con PKCE.
+
+  En Keycloak 23 el scope `basic` se importa, pero no hace falta, porque esa versión siempre pone el `sub`.
+- **El emisor depende de cómo se levante la instancia.** La imagen trae `KC_HOSTNAME_STRICT=false` y no fija `KC_HOSTNAME`, así que el `iss` de cada token es la dirección con la que se llamó a Keycloak: un módulo que lo llame por la red interna recibe otro emisor, y M2 responde `401`. Con `KC_HOSTNAME` y `KC_HOSTNAME_PORT` definidos, el `iss` es siempre la dirección pública, y las claves se pueden seguir bajando por la red interna. Probado el 2026-11-30.
+
+Qué deja de valer de las consecuencias de arriba:
+- **El `401` a otros módulos.** Ya no lo reciben: con el realm compartido, M5 y M9 tienen el scope y el rol para consultar el estado de cuenta.
+- **Los secretos.** Siguen siendo los de prueba de la cátedra y solo sirven para desarrollo. Si la instancia de la exposición usa otros, el de `grupo-17` va en `M2_SECRETO_SERVICIO`, en el entorno, y no en el repositorio.
+
+Queda abierto, para el consorcio:
+- quién hospeda la instancia única para la exposición;
+- si el despliegue en Azure (#161) deja su propio Keycloak y apunta a esa instancia.

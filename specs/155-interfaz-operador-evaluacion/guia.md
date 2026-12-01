@@ -18,7 +18,7 @@
   | `logica/bloqueo-nuevo.ts`, `hooks/usar-bloqueo-nuevo.ts` | Fases del alta, la clave y la fase incierta | RF-2.6.155.3, RF-2.6.155.5 a RF-2.6.155.13 |
   | `componentes/dialogo-confirmar.tsx` + CSS | El diálogo: foco al entrar, sin cancelar mientras espera, «Cancelar» si el error quita o deshabilita la acción, campo opcional | RNF-15.155.4, RF-2.6.155.4 |
   | `logica/foco.ts` | El destino del foco al cerrar | RNF-15.155.5 |
-  | `pantallas/operador.tsx` + CSS, `componentes/formulario.tsx` | La pantalla: identidad, alta y levantamiento con diálogo, la guardia | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.13, RNF-15.155.1 |
+  | `pantallas/operador.tsx` + CSS, `componentes/formulario.tsx` | La pantalla: identidad, alta y levantamiento con diálogo, la guardia (incluye cambio de cliente) | RF-2.6.83.2, RF-2.6.155.1 a RF-2.6.155.13, RNF-15.155.1, RNF-15.155.6 |
   | `pruebas/panel/navegador/rediseno.test.ts`, `operador.test.ts`, `menu-tema.test.ts` | Anchos, temas, axe, 44 px, teclado y foco en el navegador | RNF-07.155.1 |
   | `pruebas/front-keycloak/operador.test.ts` | El modo real con `operador1` | RNF-12.155.1, RNF-15.155.4, RNF-15.155.5 |
   | `panel/DESIGN.md`, `panel/PRODUCT.md` | Lo construido, documentado | RNF-20.155.1 |
@@ -361,3 +361,19 @@ Quedan como deuda, sin cambio de código:
 - **M4.** Algunas pruebas débiles, sin falsos verdes sobre lo principal: la búsqueda de `perfil-actual` en el código fuente, la comparación del HTML de `DialogoConfirmar` con clases de CSS Modules con hash, «conserva el mismo objeto» en `bloqueo-nuevo.test.ts` y el foco tras Escape, que también daría el `<dialog>` nativo.
 
 Verificación final: `npm test` 6323, `panel:navegador` 322 y `front:keycloak` 7 en verde, con lint, build y `spec-check --rama` también en verde, y sin cambios en `contrato/`, `src/`, `migraciones/` ni `package.json`. En la corrida completa, `demostracion.test.ts` volvió a dar el `EADDRINUSE` de `puertoLibre()` (ya anotado en T6); corrido solo, pasaron sus 17 casos.
+
+### T11 — Confirmar al buscar otro cliente con cambios sin guardar · commit `155/T11`
+
+- Qué cambió:
+  - `panel/cliente/src/pantallas/operador.tsx`: `Operador` pasa un manejador `buscar` a `BuscarCliente` en lugar de `setClienteId` directo. Si `nuevoId === clienteId`, retorna sin hacer nada; si es otro UUID, llama a `guardia.salir(() => setClienteId(nuevoId))`.
+- Por qué así:
+  - `NuevoBloqueo` ya se registra en `guardia` mientras sus campos difieren de `BLOQUEO_NUEVO` (incluida la fase `incierto` de RF-2.6.155.9, donde `motivo` sigue no vacío). Usar `guardia.salir` reutiliza el diálogo existente «Hay cambios sin guardar» de la spec 119 sin crear otro estado ni otro diálogo.
+  - Si el operador busca el mismo UUID ya consultado, `BloqueosDelCliente` no cambia su `key`, así que no pierde lo escrito ni necesita confirmación.
+- Cómo se conecta: `GuardiaDeNavegacion` escucha `guardia` (`useSyncExternalStore`); al confirmar «Salir sin guardar», ejecuta `setClienteId(nuevoId)`, desmonta `BloqueosDelCliente` anterior (limpiando su registro en la guardia y su clave) y monta el nuevo cliente; al cancelar, conserva el cliente actual y lo escrito.
+- Tests:
+  - `pruebas/panel/navegador/operador.test.ts` (escritos antes del código, en rojo; luego 25/25 en verde):
+    - con motivo escrito, buscar otro UUID abre «Hay cambios sin guardar»; cancelar conserva cliente actual, motivo y el UUID en el buscador; confirmar carga el nuevo cliente y vacía el formulario;
+    - en fase `incierto` (`route.fetch()` + `abort`), buscar otro UUID pide confirmación y cancelar conserva los campos trabados y reintenta con la misma `Idempotency-Key`;
+    - con motivo escrito, buscar el mismo UUID no abre la guardia y conserva lo escrito.
+- Para mirar con atención:
+  - Si se busca el mismo UUID después de un error, `buscar` sigue siendo un no-op como antes (para recargar un cliente ya seleccionado están los botones «Reintentar» de cada sección).

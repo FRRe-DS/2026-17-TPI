@@ -245,6 +245,53 @@ describe('bloquear con diálogo (spec 155, T6)', () => {
     expect(await formulario(pagina).getByText(AVISO_INCIERTO).count()).toBe(0);
   });
 
+  it('tras un alta incierta, si falla la recarga de la cuenta el formulario conserva los campos trabados y la clave (#171)', async () => {
+    const { clienteId } = await clienteBloqueado('Bloqueo previo');
+    const { pagina } = await consultar(clienteId);
+    const pedidos = verPedidosAM2(pagina);
+
+    await responderAlAlta(pagina, async (ruta) => {
+      await ruta.fetch();
+      await ruta.abort();
+    });
+    const dialogo = await abrirBloqueo(pagina);
+    await boton(dialogo, 'Bloquear').click();
+    await dialogo.getByRole('alert').filter({ hasText: 'M2 no responde' }).waitFor();
+    await pagina.keyboard.press('Escape');
+    await dialogo.waitFor({ state: 'hidden' });
+
+    // Falla la recarga de `estado-cuenta` al levantar otro bloqueo: `NuevoBloqueo` y el aviso de levantamiento no deben desmontarse.
+    const CUENTA = (url: URL) => /^\/api\/v1\/clientes\/[^/]+\/estado-cuenta$/.test(url.pathname);
+    await pagina.route(CUENTA, (ruta) =>
+      ruta.request().method() === 'GET'
+        ? ruta.fulfill({
+          status: 503,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'Caída temporal.' }),
+        })
+        : ruta.fallback());
+    const dialogoLevantar = await abrirLevantar(pagina);
+    await motivoDelLevantamiento(dialogoLevantar).fill('Pagado');
+    await boton(dialogoLevantar, 'Levantar').click();
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo levantado.' }).waitFor();
+    await pagina.getByText('Caída temporal.').waitFor();
+
+    expect(await formulario(pagina).getByText(AVISO_INCIERTO).isVisible()).toBe(true);
+    expect(await motivo(pagina).isEditable()).toBe(false);
+
+    await pagina.unroute(ALTA);
+    await pagina.unroute(CUENTA);
+    await boton(formulario(pagina), 'Reintentar').click();
+    await dialogo.waitFor();
+    await boton(dialogo, 'Reintentar').click();
+    await dialogo.waitFor({ state: 'hidden' });
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
+
+    const altas = pedidos.filter((p) => p.metodo === 'POST');
+    expect(altas).toHaveLength(2);
+    expect(altas[1]!.clave).toBe(altas[0]!.clave);
+  });
+
   it('una fecha que vence con el diálogo abierto: al confirmar no pide nada, cierra y el foco va al campo con el error', async () => {
     const { clienteId } = await clienteConEjemplo(panel);
     const { pagina } = await consultar(clienteId);
@@ -272,6 +319,81 @@ describe('bloquear con diálogo (spec 155, T6)', () => {
     await guardia(pagina).waitFor({ state: 'hidden' });
 
     expect(await pagina.evaluate(() => window.location.hash)).toBe('#/operador');
+    expect(await motivo(pagina).inputValue()).toBe('Sin guardar');
+  });
+
+  it('con un motivo escrito, buscar otro UUID pide confirmación; cancelar conserva cliente y escrito, y confirmar carga el otro cliente (RNF-15.155.6)', async () => {
+    const { clienteId: primero } = await clienteConEjemplo(panel, { nombre: 'Primero', apellido: 'Uno' });
+    const { clienteId: segundo } = await clienteConEjemplo(panel, { nombre: 'Segundo', apellido: 'Dos' });
+    const { pagina } = await consultar(primero);
+    await motivo(pagina).fill('Sin guardar');
+
+    const buscador = pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true });
+    await buscador.fill(segundo);
+    await boton(pagina, 'Buscar').click();
+    await guardia(pagina).waitFor();
+    await boton(guardia(pagina), 'Cancelar').click();
+    await guardia(pagina).waitFor({ state: 'hidden' });
+
+    const identidad = pagina.getByRole('region', { name: 'Cliente consultado' });
+    expect(await identidad.getByText('Primero Uno', { exact: true }).isVisible()).toBe(true);
+    expect(await motivo(pagina).inputValue()).toBe('Sin guardar');
+    expect(await buscador.inputValue()).toBe(segundo);
+
+    await boton(pagina, 'Buscar').click();
+    await guardia(pagina).waitFor();
+    await boton(guardia(pagina), 'Salir sin guardar').click();
+    await guardia(pagina).waitFor({ state: 'hidden' });
+    await identidad.getByText('Segundo Dos', { exact: true }).waitFor();
+    expect(await motivo(pagina).inputValue()).toBe('');
+  });
+
+  it('en fase incierto, buscar otro UUID pide confirmación y cancelar conserva los campos trabados y la clave (RNF-15.155.6)', async () => {
+    const { clienteId: primero } = await clienteConEjemplo(panel, { nombre: 'Primero', apellido: 'Incierto' });
+    const { clienteId: segundo } = await clienteConEjemplo(panel, { nombre: 'Segundo', apellido: 'Otro' });
+    const { pagina } = await consultar(primero);
+    const pedidos = verPedidosAM2(pagina);
+
+    await responderAlAlta(pagina, async (ruta) => {
+      await ruta.fetch();
+      await ruta.abort();
+    });
+    const dialogo = await abrirBloqueo(pagina);
+    await boton(dialogo, 'Bloquear').click();
+    await dialogo.getByRole('alert').filter({ hasText: 'M2 no responde' }).waitFor();
+    await pagina.keyboard.press('Escape');
+    await dialogo.waitFor({ state: 'hidden' });
+
+    await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(segundo);
+    await boton(pagina, 'Buscar').click();
+    await guardia(pagina).waitFor();
+    await boton(guardia(pagina), 'Cancelar').click();
+    await guardia(pagina).waitFor({ state: 'hidden' });
+
+    expect(await pagina.getByRole('region', { name: 'Cliente consultado' }).getByText('Primero Incierto', { exact: true }).isVisible()).toBe(true);
+    expect(await formulario(pagina).getByText(AVISO_INCIERTO).isVisible()).toBe(true);
+    expect(await motivo(pagina).isEditable()).toBe(false);
+
+    await pagina.unroute(ALTA);
+    await boton(formulario(pagina), 'Reintentar').click();
+    await dialogo.waitFor();
+    await boton(dialogo, 'Reintentar').click();
+    await dialogo.waitFor({ state: 'hidden' });
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
+
+    const altas = pedidos.filter((p) => p.metodo === 'POST');
+    expect(altas).toHaveLength(2);
+    expect(altas[1]!.clave).toBe(altas[0]!.clave);
+  });
+
+  it('con un motivo escrito, buscar el mismo UUID no pide confirmación y conserva lo escrito (RNF-15.155.6)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel);
+    const { pagina } = await consultar(clienteId);
+    await motivo(pagina).fill('Sin guardar');
+
+    await boton(pagina, 'Buscar').click();
+
+    expect(await guardia(pagina).isVisible()).toBe(false);
     expect(await motivo(pagina).inputValue()).toBe('Sin guardar');
   });
 
@@ -313,24 +435,27 @@ describe('identidad del cliente y URL (spec 155, T8)', () => {
     expect(errores).toEqual([]);
   });
 
-  it('si obtenerCliente falla, la identidad muestra el UUID con «Reintentar», el diálogo nombra al cliente por su UUID y el bloqueo se registra igual (RF-2.6.155.2)', async () => {
-    const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Rocío', apellido: 'Reintentada' });
+  async function consultarConPerfil(clienteId: string, alPedirPerfil: (ruta: Route) => Promise<void> | void) {
     contexto = await abrirContexto(chrome, { ancho: 1280, esquema: 'light', sesion: { rol: 'OPERADOR', sub: 'operador-1' } });
     const pagina = await contexto.newPage();
     const errores = juntarErrores(pagina);
-    // Solo el perfil (`GET /api/v1/clientes/{id}`): el estado de cuenta y los bloqueos responden de verdad.
     const PERFIL = (url: URL) => /^\/api\/v1\/clientes\/[^/]+$/.test(url.pathname);
-    await pagina.route(PERFIL, (ruta) =>
-      ruta.request().method() === 'GET'
-        ? ruta.fulfill({
-          status: 503,
-          contentType: 'application/problem+json',
-          body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'La base no responde.' }),
-        })
-        : ruta.fallback());
+    await pagina.route(PERFIL, (ruta) => (ruta.request().method() === 'GET' ? alPedirPerfil(ruta) : ruta.fallback()));
     await irA(pagina, panel.origen, '#/operador');
     await pagina.getByRole('textbox', { name: 'UUID del cliente', exact: true }).fill(clienteId);
     await boton(pagina, 'Buscar').click();
+    return { pagina, errores, quitarRutaPerfil: () => pagina.unroute(PERFIL) };
+  }
+
+  it('si obtenerCliente falla, la identidad muestra el UUID con «Reintentar», el diálogo nombra al cliente por su UUID y el bloqueo se registra igual (RF-2.6.155.2)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Rocío', apellido: 'Reintentada' });
+    const { pagina, errores, quitarRutaPerfil } = await consultarConPerfil(clienteId, (ruta) =>
+      ruta.fulfill({
+        status: 503,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ type: 'about:blank', title: 'Servicio no disponible', status: 503, detail: 'La base no responde.' }),
+      }),
+    );
     await esperarPantalla(pagina);
 
     const identidad = pagina.getByRole('region', { name: 'Cliente consultado' });
@@ -345,11 +470,38 @@ describe('identidad del cliente y URL (spec 155, T8)', () => {
     await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
 
     // «Reintentar» vuelve a pedir el perfil, que ahora responde.
-    await pagina.unroute(PERFIL);
+    await quitarRutaPerfil();
     await boton(identidad, 'Reintentar').click();
     await identidad.getByText('Rocío Reintentada', { exact: true }).waitFor();
     // Chrome anota en la consola el `503` fabricado («Failed to load resource»): es el único error aceptado.
     expect(errores.filter((error) => !/status of 503/.test(error))).toEqual([]);
+  });
+
+  it('mientras obtenerCliente carga, el diálogo no muestra el UUID ni permite confirmar hasta que responda (#171)', async () => {
+    const { clienteId } = await clienteConEjemplo(panel, { nombre: 'Lenta', apellido: 'Demorada' });
+    let liberarPerfil!: () => void;
+    const esperaPerfil = new Promise<void>((resolver) => {
+      liberarPerfil = resolver;
+    });
+    const { pagina, errores } = await consultarConPerfil(clienteId, async (ruta) => {
+      await esperaPerfil;
+      await ruta.continue();
+    });
+    await boton(pagina, 'Bloquear cliente').waitFor();
+
+    const dialogo = await abrirBloqueo(pagina);
+    const textoMientrasCarga = await dialogo.textContent();
+    expect(textoMientrasCarga).toContain('Cargando nombre…');
+    expect(textoMientrasCarga).not.toContain(clienteId);
+    expect(await boton(dialogo, 'Bloquear').isDisabled()).toBe(true);
+
+    liberarPerfil();
+    await dialogo.getByText('Lenta Demorada', { exact: true }).waitFor();
+    expect(await boton(dialogo, 'Bloquear').isDisabled()).toBe(false);
+    await boton(dialogo, 'Bloquear').click();
+    await dialogo.waitFor({ state: 'hidden' });
+    await pagina.getByRole('status').filter({ hasText: 'Bloqueo registrado.' }).waitFor();
+    expect(errores).toEqual([]);
   });
 
   it('ninguna URL por la que pasa el panel lleva el UUID consultado: ni al consultar, ni al bloquear, ni al levantar (RNF-19.155.1)', async () => {

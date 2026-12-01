@@ -34,7 +34,7 @@ import {
 } from '../logica/bloqueos.js';
 import { estadoDeBloqueo } from '../logica/cuenta.js';
 import { destinoDelFoco } from '../logica/foco.js';
-import { hayDiferencias } from '../logica/guardia.js';
+import { guardia, hayDiferencias } from '../logica/guardia.js';
 import { instante } from '../logica/historial.js';
 import { TAMANO_DE_PAGINA } from '../logica/paginacion.js';
 import { TITULOS } from '../rutas.js';
@@ -47,12 +47,17 @@ type Bloqueo = components['schemas']['Bloqueo'];
 // levanta. Tras cada acción vuelve a pedir el estado a M2, así lo que se ve es lo que M2 tiene.
 export function Operador({ api }: { api: ApiM2 }) {
   const [clienteId, setClienteId] = useState<string | undefined>();
+  // Si se consulta otro UUID con cambios sin guardar (incluida la fase `incierto`), pasa por la guardia antes de desmontar (RNF-15.155.6).
+  const buscar = (nuevoId: string) => {
+    if (nuevoId === clienteId) return;
+    guardia.salir(() => setClienteId(nuevoId));
+  };
 
   return (
     <>
       <Titulo>{TITULOS.operador}</Titulo>
       <div className={estilos.operador}>
-        <BuscarCliente titulo="Buscar un cliente" boton="Buscar" alBuscar={setClienteId} />
+        <BuscarCliente titulo="Buscar un cliente" boton="Buscar" alBuscar={buscar} />
         {clienteId !== undefined && <BloqueosDelCliente key={clienteId} api={api} clienteId={clienteId} />}
       </div>
     </>
@@ -68,6 +73,11 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
   // levantar no cambia el nombre. No se publica para el encabezado, que sigue mostrando al operador (RNF-19.155.1).
   const perfil = usarCarga(async (senal) => nombreDelCliente(await api.obtenerCliente(clienteId, { senal })), [api, clienteId]);
   const cuenta = usarCarga((senal) => api.obtenerEstadoCuenta(clienteId, { senal }), [api, clienteId, version]);
+  // Si la cuenta ya cargó al menos una vez, una falla al recargar no desmonta `NuevoBloqueo` (conserva su Idempotency-Key, #171).
+  const [cuentaCargada, setCuentaCargada] = useState(false);
+  useEffect(() => {
+    if (cuenta.estado.fase === 'listo') setCuentaCargada(true);
+  }, [cuenta.estado.fase]);
   // Sin cliente (404), la ficha ya lo dice con «No hay un cliente con ese UUID.»: la identidad no repite el error.
   const sinCliente = cuenta.estado.fase === 'error' && cuenta.estado.error.estado === 404;
   const historial = usarCarga(
@@ -160,18 +170,23 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
         {(datos) => <FichaDeCuenta cuenta={datos} />}
       </EstadoPantalla>
 
-      {cuenta.estado.fase !== 'error' && (
+      {!sinCliente && (cuenta.estado.fase !== 'error' || cuentaCargada) && (
         <>
           <NuevoBloqueo
             api={api}
             clienteId={clienteId}
             perfil={perfil.estado.fase === 'listo' ? perfil.estado.datos : undefined}
+            cargandoPerfil={perfil.estado.fase === 'cargando'}
             alCrear={() => {
               setPagina(0);
               recargar();
             }}
           />
           <Aviso estado={levantar.estado.fase === 'hecha' ? levantar.estado : SIN_AVISO} />
+        </>
+      )}
+      {cuenta.estado.fase !== 'error' && (
+        <>
           <h2 ref={tituloDelHistorial} tabIndex={-1} className={estilos.subtitulo}>
             Historial de bloqueos
           </h2>
@@ -270,7 +285,19 @@ function FilaDeBloqueo({ bloqueo, alAbrir }: { bloqueo: Bloqueo; alAbrir: (boton
 // El alta de un bloqueo con confirmación (spec 155, plan, Alta de un bloqueo). «Bloquear cliente» valida y abre el diálogo con a quién,
 // por qué y hasta cuándo; solo «Bloquear» llama a M2, con la `Idempotency-Key` del formulario. Si la respuesta es incierta, los campos
 // quedan trabados y solo se reintenta lo mismo (RF-2.6.155.9). Al cerrarse el diálogo, el foco va a un destino que exista (RNF-15.155.5).
-function NuevoBloqueo({ api, clienteId, perfil, alCrear }: { api: ApiM2; clienteId: string; perfil: NombreDelCliente | undefined; alCrear: () => void }) {
+function NuevoBloqueo({
+  api,
+  clienteId,
+  perfil,
+  cargandoPerfil,
+  alCrear,
+}: {
+  api: ApiM2;
+  clienteId: string;
+  perfil: NombreDelCliente | undefined;
+  cargandoPerfil: boolean;
+  alCrear: () => void;
+}) {
   const id = useId();
   const alta = usarBloqueoNuevo({
     crear: (campos, clave, senal) => api.crearBloqueo(clienteId, cuerpoDeBloqueo(campos), clave, { senal }),
@@ -315,6 +342,11 @@ function NuevoBloqueo({ api, clienteId, perfil, alCrear }: { api: ApiM2; cliente
   const { error } = estado;
   const mensajeDelError = estado.fase === 'incierto' ? AVISO_ALTA_INCIERTA : error === undefined ? undefined : mensajeDeBloqueo(error);
   const resumen = resumenDeBloqueo(estado.campos);
+  const confirmarBloqueo = () => {
+    if (cargandoPerfil) return;
+    if (estado.fase === 'incierto') alta.reintentar();
+    else alta.confirmar();
+  };
 
   return (
     <>
@@ -366,13 +398,14 @@ function NuevoBloqueo({ api, clienteId, perfil, alCrear }: { api: ApiM2; cliente
         estado={accionDelDialogo(estado)}
         mensajeDelError={mensajeDelError}
         trasElError={trasElErrorDelAlta(estado)}
-        alConfirmar={estado.fase === 'incierto' ? alta.reintentar : alta.confirmar}
+        confirmarDeshabilitado={cargandoPerfil}
+        alConfirmar={confirmarBloqueo}
         alCancelar={alta.cancelar}
       >
         <dl className={estilos.resumen}>
           <div>
             <dt>Cliente</dt>
-            <dd>{nombreParaConfirmar(perfil, clienteId)}</dd>
+            <dd>{cargandoPerfil ? 'Cargando nombre…' : nombreParaConfirmar(perfil, clienteId)}</dd>
           </div>
           <div>
             <dt>Motivo</dt>

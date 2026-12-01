@@ -278,7 +278,7 @@ Notas:
 
 - **Prueba de contrato.** No hay un M6, así que `listarHistorialViajes` y `calificarConductor` responden el `503` que el contrato declara, y `schemathesis.toml` lo acepta solo en esas dos. Con `--contrato <ruta>` prueba otro archivo: `npm run contrato:test -- --contrato pruebas/ayudas/contrato-salud.yml`. Si el servicio no responde, lo dice y termina con error.
 - **Con el M6 real.** Cómo levantar M2 con el M6 real, qué commit de M6 usa y qué salida esperar: [`docs/probar-m2.md`](docs/probar-m2.md), sección 8.
-- **Con Keycloak.** Cómo levantarlo, pedir un token de persona y uno de servicio, y probar una operación a mano: [`docs/probar-m2.md`](docs/probar-m2.md), sección 9.
+- **Con Keycloak.** Cómo levantarlo, pedir un token de persona y uno de servicio, y probar una operación a mano: [`docs/probar-m2.md`](docs/probar-m2.md), sección 9. Para integrar con otros módulos se usa el Keycloak compartido del consorcio; cómo apuntar M2 y el panel a esa instancia está en la misma sección.
 - `integracion:m6`, `keycloak:test`, `panel:navegador`, `front:entrega` y `panel:capturas` son aparte de `npm test`: hay que correrlas a propósito.
 
 ## 6. Variables de entorno
