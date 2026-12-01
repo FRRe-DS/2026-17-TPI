@@ -2,7 +2,36 @@
 
 ## Visión general
 
-(Se escribe al validar.)
+- **Qué se construyó y para qué.** Cada vez que un operador bloquea a un cliente o levanta un bloqueo, M2 publica un evento en RabbitMQ (`bloqueo.creado` o `bloqueo.levantado`, exchange `m2.events`). Así M5, M9 y M8 pueden enterarse sin preguntar. El evento se guarda primero en la base, en la misma transacción que el bloqueo, y sale después: si el broker no está, el bloqueo responde igual y el evento espera.
+- **Recorrido: `POST /api/v1/clientes/{clienteId}/bloqueos` con el broker arriba.**
+  1. `src/clientes/operaciones.ts:crearBloqueo` llama a `servicio.crearBloqueo` con el cuerpo y `request.id`, que es la correlación del pedido.
+  2. `src/clientes/servicio.ts:crearBloqueo` corre dentro de `conIdempotencia` (`src/bd/idempotencia.ts`), que abre la transacción. Ahí `repositorio.trabarCliente` toma la fila del cliente con `FOR NO KEY UPDATE`, `repositorio.crearBloqueo` inserta el bloqueo y `outbox.guardarEvento` inserta en `eventos_salientes` el evento armado por `eventos.eventoCreado`. El `COMMIT` confirma las tres cosas o ninguna. La respuesta `201` no cambió.
+  3. Dentro de M2, `src/mensajeria/despachador.ts` despierta cada segundo. Cada ciclo abre una transacción en su pool propio de una conexión, toma `pg_try_advisory_xact_lock(CANDADO_M2_EVENTOS)` (si otra instancia lo tiene, no hace nada) y lee hasta 50 pendientes en orden de `secuencia` (`outbox.pendientes`).
+  4. Para cada uno, `src/mensajeria/rabbitmq.ts:publicar` manda `eventos.sobreDe(evento)` por un canal con confirmación y espera el `ack` del broker, con `M2_TIEMPO_RABBITMQ_MS` de tope. Con el `ack`, `outbox.marcarPublicado`. Con un fallo, `outbox.marcarFallo` guarda el código, el lote se corta ahí y el ciclo siguiente espera 1, 2, 4… s, hasta `M2_RABBITMQ_ESPERA_MAX_S`, con un `warn` por espera.
+  - `PATCH …/bloqueos/{bloqueoId}` sigue el mismo camino con `servicio.levantarBloqueo`, que ahora corre en `transaccion()`: traba, `UPDATE`, `repositorio.estadoTrasCambio` (el estado que queda, con la misma condición que `obtenerEstadoCuenta`) y `eventoLevantado`.
+- **Mapa:**
+  - `migraciones/1796100685416_eventos-salientes.sql`: la tabla outbox, sus restricciones y el índice de pendientes. RNF-10.176.1, RNF-09.176.1.
+  - `src/mensajeria/eventos.ts`: arma los eventos y el sobre, sin motivo ni operador. RNF-10.176.5, RNF-19.176.1.
+  - `src/mensajeria/outbox.ts`: guardar, leer pendientes, marcar publicado o fallido, contar. RNF-10.176.1, RNF-10.176.8.
+  - `src/mensajeria/rabbitmq.ts`: el publicador, con conexión perezosa, confirmación, tiempo y códigos de fallo fijos. RNF-10.176.4, RNF-13.176.1, RNF-19.176.1.
+  - `src/mensajeria/despachador.ts`: el ciclo, el candado, el orden, la espera creciente y la parada. RNF-08.176.2, RNF-09.176.2, RNF-10.176.6, RNF-13.176.2, RNF-14.176.1.
+  - `src/clientes/servicio.ts` y `repositorio.ts`: el evento en la transacción del bloqueo, la traba y el estado. RNF-10.176.1 a 10.176.3, RNF-08.176.1.
+  - `src/config.ts`, `src/logs.ts`, `ejemplo.env`: las tres variables y el tachado de la URL. RNF-06.176.1, RNF-19.176.1.
+  - `src/app.ts`, `src/arranque.ts`: crear, iniciar y detener el despachador. RNF-04.5, RNF-13.176.2.
+  - `docker-compose.yml` (servicio `rabbitmq`), `docs/catalogo-eventos.md`, `docs/probar-m2.md` sección 11. RNF-04.176.1, RNF-03.176.1.
+- **Decisiones clave** (detalle en `plan.md`, Decisiones):
+  - Outbox en la base y despachador dentro de M2, no un proceso aparte. Descartado: publicar directo desde el pedido, que perdería eventos si el broker no está o si M2 se cae después del `COMMIT`.
+  - Trabar la fila del cliente, no `SERIALIZABLE`, para que dos operaciones sobre el mismo cliente salgan en el orden en que confirmaron.
+  - Pool propio de una conexión, para que la espera al broker no le quite conexiones a los pedidos.
+  - Cortar el lote en el primer fallo, para no adelantar eventos de un cliente.
+- **Conceptos que conviene entender:** patrón outbox (transactional outbox); entrega «al menos una vez» y descarte de repetidos por `eventoId`; *publisher confirms* de RabbitMQ; exchange `topic` y routing keys; candados consultivos de PostgreSQL (`pg_try_advisory_xact_lock`); `SELECT … FOR NO KEY UPDATE`.
+- **Cómo probarlo uno mismo:** `docker compose up -d --build --wait` y los pasos de `docs/probar-m2.md`, sección 11: una cola enlazada desde la consola (<http://localhost:15672>), un bloqueo con curl y **Get messages**; después `docker compose stop rabbitmq`, otro bloqueo (`201`) y `docker compose start rabbitmq`. Las pruebas: `pruebas/integracion/mensajeria.test.ts`, `despachador.test.ts` y `rabbitmq.test.ts`, con PostgreSQL y RabbitMQ reales.
+- **Preguntas de comprobación:**
+  1. Si M2 se cae justo después de que el broker confirmó un evento y antes de `marcarPublicado`, ¿qué pasa con ese evento y qué tiene que hacer el consumidor?
+  2. ¿Por qué un consumidor no puede usar el último evento para decidir si un cliente está bloqueado ahora?
+  3. Con dos instancias de M2, ¿qué impide que las dos publiquen el mismo lote?
+  4. Si se levanta un bloqueo y a la vez se crea otro para el mismo cliente, ¿qué garantiza que el `estadoCuenta` del último evento coincida con `obtenerEstadoCuenta`?
+  5. ¿Por qué el despachador tiene su propio pool y no usa el de los pedidos HTTP?
 
 ## Tareas
 
