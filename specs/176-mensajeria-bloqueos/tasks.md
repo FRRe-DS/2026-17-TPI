@@ -71,7 +71,7 @@ Nueve tareas en orden de dependencia. Cada una deja en verde `npm test`, lint y 
       - sin `M2_RABBITMQ_URL`, los bloqueos funcionan y el log de arranque tiene el aviso;
       - con el `net.Server` mudo como broker, un `POST` de bloqueo responde en menos de 500 ms, también con el pool de los pedidos HTTP limitado a una conexión.
     - `arranque.test.ts`, `parada.test.ts` y `salud.test.ts` siguen en verde, y `parada.test.ts` suma que, con el broker mudo y `M2_TIEMPO_RABBITMQ_MS` en 30 000, el apagado termina antes de los 8 s de `CORTE_MS`.
-- [ ] **T8. Concurrencia, dos instancias y privacidad.** RNF-08.176.1, RNF-08.176.2, RNF-10.176.6, RNF-07.176.1, RNF-19.176.1
+- [x] **T8. Concurrencia, dos instancias y privacidad.** RNF-08.176.1, RNF-08.176.2, RNF-10.176.6, RNF-07.176.1, RNF-19.176.1
   - Hecho cuando: `mensajeria.test.ts` suma:
     - 20 rondas del levantamiento de B1 y el alta de B2 de un mismo cliente a la vez: recorrer sus eventos por `secuencia` y aplicar cada `estadoCuenta` termina en lo mismo que `obtenerEstadoCuenta`, y ningún `bloqueo.levantado` dice `ACTIVO` con otro bloqueo vigente confirmado antes;
     - dos despachadores sobre la misma base y el mismo broker, con 100 eventos de cinco clientes: cada `eventoId` llega una sola vez y, por cliente, en orden de `secuencia`;

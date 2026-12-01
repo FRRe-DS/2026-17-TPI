@@ -158,3 +158,20 @@
   - `pruebas/integracion/parada.test.ts`: con un evento pendiente, el broker mudo y `M2_TIEMPO_RABBITMQ_MS` en 30 000, la parada sale con 0 en menos de 1 s y el evento queda pendiente sin fallo.
   - Siguen en verde `arranque.test.ts`, `salud.test.ts` y `despachador.test.ts` (148 en los cinco archivos) y todo el proyecto `unitarias` (5435).
   - Las pruebas nuevas se escribieron antes del cableado, pero no se corrieron en rojo por separado. Sin `app.despachador` fallaban por construcción.
+
+### T8 — Concurrencia, dos instancias y privacidad · commit `176/T8`
+
+- **Qué cambió:** solo pruebas, en `pruebas/integracion/mensajeria.test.ts`, bloque «concurrencia, dos instancias y privacidad (T8)». El código de T2, T3 y T6 pasó todas sin arreglos.
+- **Qué comprueba:**
+  - **Concurrencia (RNF-08.176.1):** 20 rondas, cada una con un cliente nuevo y su B1, de un levantamiento de B1 y un alta de B2 a la vez.
+    - El último `estadoCuenta` por `secuencia` es el de `obtenerEstadoCuenta`, que siempre es `BLOQUEADO` porque B2 queda vigente.
+    - El `bloqueo.levantado` dice `BLOQUEADO` si el alta de B2 se confirmó antes, y `ACTIVO` si se confirmó después.
+  - **Dos instancias (RNF-08.176.2, RNF-10.176.6):** dos despachadores con su pool y su publicador sobre la misma base y el mismo broker, con 100 eventos de cinco clientes. Llegan 100 `eventoId` distintos, ninguno repetido un segundo después, y los de cada cliente en el orden en que se guardaron.
+  - **Privacidad (RNF-19.176.1):**
+    - el cuerpo y las propiedades de los mensajes no tienen los motivos centinela, el `sub` del operador ni los campos `motivo`, `creadoPor` o `levantadoPor`;
+    - con una contraseña equivocada en `M2_RABBITMQ_URL`, el despachador registra el fallo y el log no tiene esa contraseña.
+- **Por qué así:** la concurrencia y las dos instancias se garantizan en la base, con la traba del cliente y el candado de transacción. Por eso se prueban con la base y el broker reales y muchas repeticiones, no con dobles.
+- **Para mirar con atención:**
+  - La prueba de privacidad cierra la primera app antes de abrir la de la contraseña equivocada. Si no, el despachador con la contraseña buena publica el evento primero y no hay fallo que registrar. Fue el único ajuste: la primera corrida de esa prueba falló por eso, no por el código.
+  - La base es la misma para todo el archivo, así que cada prueba filtra los mensajes de sus clientes: el despachador también publica lo que dejaron las anteriores.
+  - `mensajeria.test.ts`, `rabbitmq.test.ts` y `despachador.test.ts` están en `pruebas/integracion/`, dentro del proyecto `integracion` de `npm test`. Cada uno levanta su RabbitMQ en `beforeAll`.

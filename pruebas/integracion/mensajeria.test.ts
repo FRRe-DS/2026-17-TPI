@@ -1,15 +1,19 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import type { Config } from '../../src/config.js';
 import { migrar } from '../../src/bd/migraciones.js';
 import { crearPool, type PoolBd } from '../../src/bd/pool.js';
 import { crearBloqueo, crearCliente, levantarBloqueo, obtenerEstadoCuenta } from '../../src/clientes/operaciones.js';
 import { cargarContrato } from '../../src/contrato/cargar.js';
+import { crearDespachador } from '../../src/mensajeria/despachador.js';
+import { eventoCreado } from '../../src/mensajeria/eventos.js';
+import { guardarEvento } from '../../src/mensajeria/outbox.js';
+import { crearPublicador } from '../../src/mensajeria/rabbitmq.js';
 import { verificarSalud } from '../../src/salud.js';
 import { crearApp } from '../ayudas/app.js';
 import { type BaseDePrueba, crearBaseDePrueba } from '../ayudas/bd.js';
 import { capturarLogs } from '../ayudas/logs.js';
-import { brokerMudo, escuchar, levantarRabbitmq, type RabbitmqDePrueba } from '../ayudas/rabbitmq-real.js';
+import { brokerMudo, escuchar, levantarRabbitmq, type RabbitmqDePrueba, USUARIO_RABBITMQ } from '../ayudas/rabbitmq-real.js';
 import { puertoLibre } from '../ayudas/redis-real.js';
 import { armarToken } from '../ayudas/tokens.js';
 
@@ -82,6 +86,15 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
       headers: { authorization: autorizacion(OPERADOR, ['OPERADOR']) },
       payload: { motivo },
     });
+
+  const obtenerEstadoReal = async (clienteId: string) =>
+    (
+      await app().inject({
+        method: 'GET',
+        url: `/api/v1/clientes/${clienteId}/estado-cuenta`,
+        headers: { authorization: autorizacion(OPERADOR, ['OPERADOR']) },
+      })
+    ).json().estado;
 
   const eventosDe = async (clienteId: string) =>
     (await pool.query<FilaEvento>('SELECT * FROM eventos_salientes WHERE cliente_id = $1 ORDER BY secuencia', [clienteId])).rows;
@@ -297,6 +310,105 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
         await unaConexion.end();
         await mudo.cerrar();
       }
+    });
+
+    // T8: lo que se garantiza en la base y no solo en el código (RNF-08.176.1, RNF-08.176.2, RNF-10.176.6, RNF-19.176.1).
+    describe('concurrencia, dos instancias y privacidad (T8)', () => {
+      it('20 rondas de levantar B1 y crear B2 a la vez: los estados de los eventos, en orden, terminan en el estado real', async () => {
+        const { pedir } = await appConMensajeria({ url: undefined });
+        for (let ronda = 0; ronda < 20; ronda += 1) {
+          const clienteId = await clienteConPerfil();
+          const b1 = (await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'B1' })).json();
+          const [levantamiento, alta] = await Promise.all([
+            pedir('PATCH', `/api/v1/clientes/${clienteId}/bloqueos/${b1.bloqueoId}`, { motivo: 'Fin B1' }),
+            pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'B2' }),
+          ]);
+          expect([levantamiento.statusCode, alta.statusCode]).toEqual([200, 201]);
+
+          const eventos = await eventosDe(clienteId);
+          expect(eventos).toHaveLength(3);
+          // Aplicar los estados en orden de secuencia termina en lo mismo que el estado de cuenta.
+          const ultimo = eventos.at(-1)?.datos.estadoCuenta;
+          const estadoReal = await obtenerEstadoReal(clienteId);
+          expect(ultimo).toBe(estadoReal);
+          expect(estadoReal).toBe('BLOQUEADO');
+          // Si el alta de B2 se confirmó antes que el levantamiento, el levantamiento no puede decir ACTIVO.
+          const tipos = eventos.map((e) => e.tipo_evento);
+          const levantado = eventos.find((e) => e.tipo_evento === 'bloqueo.levantado');
+          const b2Antes = tipos.lastIndexOf('bloqueo.creado') < tipos.indexOf('bloqueo.levantado');
+          expect(levantado?.datos.estadoCuenta).toBe(b2Antes ? 'BLOQUEADO' : 'ACTIVO');
+        }
+      }, 60_000);
+
+      it('dos despachadores sobre la misma base y el mismo broker: cada eventoId llega una vez y, por cliente, en orden', async () => {
+        const consumidor = await escuchar(broker.url);
+        const clientes = Array.from({ length: 5 }, () => randomUUID());
+        const guardados: { eventoId: string; clienteId: string }[] = [];
+        for (let i = 0; i < 100; i += 1) {
+          const clienteId = clientes[i % 5] as string;
+          const evento = eventoCreado({ bloqueoId: randomUUID(), creadoEn: new Date().toISOString() }, clienteId, `dos-${i}`);
+          await guardarEvento((sql, parametros) => pool.query(sql, parametros), evento);
+          guardados.push({ eventoId: evento.eventoId, clienteId });
+        }
+        const despachadores = [0, 1].map(() =>
+          crearDespachador({
+            bd: crearPool({ urlBd: base.urlBd, tiempoBdMs: TIEMPO_BD_MS, maximo: 1 }),
+            publicador: crearPublicador({ url: broker.url, tiempoMs: 2000 }),
+            log: { info: () => {}, warn: () => {}, error: () => {} },
+            esperaMaxS: 1,
+            intervaloMs: 50,
+          }),
+        );
+        try {
+          await Promise.all(despachadores.map((d) => d.iniciar()));
+          const nuestros = new Set(guardados.map((g) => g.eventoId));
+          const deEstos = () => consumidor.recibidos.filter((r) => nuestros.has(r.cuerpo.eventoId as string));
+          await expect.poll(() => deEstos().length, { timeout: 30_000 }).toBeGreaterThanOrEqual(100);
+          // Un poco más, por si alguno saliera dos veces.
+          await new Promise((listo) => setTimeout(listo, 1000));
+          const recibidos = deEstos().map((r) => r.cuerpo.eventoId as string);
+          expect(recibidos).toHaveLength(100);
+          expect(new Set(recibidos).size).toBe(100);
+          for (const clienteId of clientes) {
+            const esperados = guardados.filter((g) => g.clienteId === clienteId).map((g) => g.eventoId);
+            expect(recibidos.filter((id) => esperados.includes(id))).toEqual(esperados);
+          }
+        } finally {
+          await Promise.all(despachadores.map((d) => d.detener()));
+          await consumidor.cerrar();
+        }
+      }, 60_000);
+
+      it('los mensajes no llevan el motivo ni el sub del operador, y el log no tiene la contraseña del broker', async () => {
+        const consumidor = await escuchar(broker.url);
+        try {
+          const clienteId = await clienteConPerfil();
+          const { pedir, instancia } = await appConMensajeria({});
+          onTestFinished(() => instancia.close());
+          const alta = await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Centinela-motivo-alta Juan Pérez' });
+          await pedir('PATCH', `/api/v1/clientes/${clienteId}/bloqueos/${alta.json().bloqueoId}`, { motivo: 'Centinela-motivo-levantamiento' });
+          const deEste = () => consumidor.recibidos.filter((r) => (r.cuerpo.datos as { clienteId: string }).clienteId === clienteId);
+          await expect.poll(() => deEste().length, { timeout: 10_000 }).toBe(2);
+          for (const { mensaje } of deEste()) {
+            const texto = `${mensaje.content.toString('utf8')} ${JSON.stringify(mensaje.properties)}`;
+            for (const prohibido of ['Centinela-motivo', 'Juan', OPERADOR, 'motivo', 'creadoPor', 'levantadoPor']) expect(texto).not.toContain(prohibido);
+          }
+          // Su despachador publicaría el evento de abajo antes que el de la contraseña equivocada.
+          await instancia.close();
+        } finally {
+          await consumidor.cerrar();
+        }
+
+        // Con una contraseña equivocada, el despachador falla y lo registra: la línea no tiene esa contraseña.
+        const CENTINELA = 'contrasena-equivocada-centinela';
+        const urlMala = broker.url.replace(/:[^:@/]+@/, `:${CENTINELA}@`);
+        expect(urlMala).toContain(`${USUARIO_RABBITMQ}:${CENTINELA}@`);
+        const clienteId = await clienteConPerfil();
+        const { pedir, logs } = await appConMensajeria({ url: urlMala });
+        expect((await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Deuda' })).statusCode).toBe(201);
+        await expect.poll(() => logs.lineas().some((l) => String(l.msg).includes('No se pudo publicar')), { timeout: 10_000 }).toBe(true);
+        expect(logs.texto()).not.toContain(CENTINELA);
+      }, 60_000);
     });
   });
 });
