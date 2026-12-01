@@ -5,6 +5,7 @@ import type { ConnectionError, FastifyError, FastifyInstance, FastifyReply, Fast
 import { randomUUID } from 'node:crypto';
 import { STATUS_CODES } from 'node:http';
 import type { Socket } from 'node:net';
+import { CABECERAS_DE_SEGURIDAD } from './cabeceras-seguridad.js';
 import { aProblema, BaseNoDisponible, ModuloNoDisponible, SolicitudIlegible } from './errores.js';
 import {
   registrarErrorInterno,
@@ -47,7 +48,7 @@ export function responderProblema(error: unknown, request: FastifyRequest, reply
 export function crearFrameworkErrors(encabezadoCorrelacion: string) {
   return (error: FastifyError, request: FastifyRequest, reply: FastifyReply): void => {
     const inicio = performance.now();
-    reply.header(encabezadoCorrelacion, request.id);
+    reply.header(encabezadoCorrelacion, request.id).headers(CABECERAS_DE_SEGURIDAD);
     // Durante la parada, la conexión se cierra después de esta respuesta. Fastify pone Connection: close solo en las que
     // llegan a una ruta: sin esto, la conexión quedaría abierta hasta el corte (Lógica 13).
     if (request.server.deteniendose) reply.header('Connection', 'close');
@@ -75,6 +76,7 @@ export function crearClientErrorHandler(encabezadoCorrelacion: string) {
       const texto = JSON.stringify(cuerpo);
       const lineas = Object.entries({
         ...encabezados,
+        ...CABECERAS_DE_SEGURIDAD,
         [encabezadoCorrelacion]: id,
         // En bytes: el title y el detail tienen acentos.
         'Content-Length': String(Buffer.byteLength(texto)),
