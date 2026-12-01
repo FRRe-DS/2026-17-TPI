@@ -549,6 +549,51 @@ docker compose start rabbitmq                           # en menos de un minuto,
 
 Las pruebas: `pruebas/unitarias/mensajeria/`, y en `pruebas/integracion/`, `rabbitmq.test.ts` (el publicador), `despachador.test.ts` y `mensajeria.test.ts` (de punta a punta por HTTP, con concurrencia y dos instancias), con PostgreSQL y RabbitMQ reales en contenedor. El detalle, tarea por tarea, en `specs/176-mensajeria-bloqueos/guia.md`.
 
+## 12. Medir el estado de cuenta (RNF-16)
+
+Spec 189. Antes de ofertar un viaje, M5 consulta `obtenerEstadoCuenta`; el consorcio fijó que de la solicitud a la oferta pasen menos de 2 s (p95). La parte de M2 es una meta propia: **p95 de 200 ms o menos y sin errores, con 50 usuarios virtuales que consultan sin pausa durante 60 s**, con un token de SERVICIO de `grupo-13` (el M5 del consorcio). El último resultado está en [`rendimiento-estado-cuenta.md`](rendimiento-estado-cuenta.md), con el resumen completo de k6 en `rendimiento-estado-cuenta.json`.
+
+```bash
+npm run rendimiento:estado-cuenta
+```
+
+**Qué hace.** Todo en un proyecto de compose aparte, `m2-rendimiento`, con puertos propios, así que no toca lo que tengas levantado:
+
+1. Comprueba que Docker responde, toma un bloqueo para que no corran dos mediciones a la vez, y comprueba que no hay otro proyecto `m2-rendimiento` y que sus puertos están libres. Si algo falla acá, no toca nada. Los procesos que lanza no heredan las variables de la terminal (salvo las de Docker, el sistema y los proxies): una `M2_URL_BD` o un `COMPOSE_PROFILES` definidos no cambian la medición.
+2. Levanta M2 con `ejemplo-keycloak.env` (Keycloak, tokens RS256 y Redis), con imágenes `:rendimiento` que no pisan las `0.1.0`.
+3. Carga 1000 clientes con perfil, 200 de ellos bloqueados, directo en la base de ese proyecto.
+4. Corre k6 (`grafana/k6:2.4.0`, en un contenedor dentro de la red de compose) con Redis, recrea M2 sin Redis y vuelve a correrlo. La meta se juzga solo con caché; la corrida sin caché es para comparar.
+5. Reescribe `docs/rendimiento-estado-cuenta.md` y `.json` (o los deja en otro directorio con `-- --salida <dir>`), muestra un resumen y borra el proyecto con sus volúmenes.
+
+**Cuánto tarda.** Unos 4-5 minutos con las imágenes ya descargadas (dos minutos son las dos corridas de k6). La primera vez suma la descarga de Keycloak, k6 y la construcción de M2.
+
+**Códigos de salida.**
+
+| Código | Qué pasó | ¿Informe? |
+|---|---|---|
+| 0 | Meta cumplida | Sí |
+| 1 | Meta no cumplida (p95 por encima de 200 ms o algún error) | Sí, con los motivos |
+| 2 | No se pudo medir: Docker, otra medición en curso, puertos ocupados, otro `m2-rendimiento`, M2 no quedó sano, Keycloak no entregó el token… El mensaje dice qué faltó | No |
+| 130 | Interrumpida con Ctrl+C (o SIGTERM) | No |
+
+Con 2 por otra medición en curso, puertos ocupados u otro proyecto presente, no se borró nada. En los demás casos el proyecto ya se borró al salir.
+
+**Puertos.** M2 18092, Keycloak 18090, control del M6 simulado 13017 y RabbitMQ 18676 y 18677: distintos de los del desarrollo y de los de `npm run keycloak:test` e `integracion:m6`. Se cambian con `RENDIMIENTO_PUERTO_M2`, `RENDIMIENTO_PUERTO_KEYCLOAK`, `RENDIMIENTO_PUERTO_CONTROL_M6`, `RENDIMIENTO_PUERTO_RABBITMQ` y `RENDIMIENTO_PUERTO_RABBITMQ_CONSOLA`:
+
+```bash
+RENDIMIENTO_PUERTO_M2=28092 npm run rendimiento:estado-cuenta
+```
+
+**Si quedaron restos.** Si la medición murió sin poder limpiar (por ejemplo, la terminal se cerró de golpe), la siguiente se niega a correr y dice qué borrar: el bloqueo (`m2-rendimiento.lock`, en el directorio temporal del sistema; en Linux, `/tmp/m2-rendimiento.lock`) y el proyecto, con `docker compose -p m2-rendimiento down -v`. Solo si no hay otra medición en curso.
+
+**Lo que conviene saber.**
+
+- El resultado depende de la máquina: el informe registra procesador, memoria, sistema y versiones. Para una corrida de referencia, la máquina sin otra carga y el árbol sin cambios (si hay cambios sin commitear, el informe lo dice).
+- No corre en CI: los runners compartidos varían demasiado para una puerta de latencia.
+- El secreto de `grupo-13` sale del realm de `keycloak/` (`RENDIMIENTO_SECRETO_SERVICIO` lo reemplaza) y nunca aparece en la salida ni en el informe: toda línea con el secreto o un token se muestra como `[oculto]`.
+
+Las pruebas: `pruebas/unitarias/rendimiento-datos.test.ts`, `rendimiento-informe.test.ts` (datos, veredicto, informe y filtro de secretos) y `rendimiento-orquestador.test.ts` (entorno de los procesos y bloqueo) y los bloques «medición del estado de cuenta» de `consistencia.test.ts` (k6, override y orquestador). El detalle, tarea por tarea, en `specs/189-rendimiento-estado-cuenta/guia.md`.
+
 ## Frontend con Keycloak (spec 083)
 
 Requiere Docker Compose 2.24.4 o posterior. El override elimina la herencia de variables del panel de evaluación; no basta con sumar un mapa environment. Las claves de M2 y las bases permanecen en sus propios servicios. No se publica PostgreSQL ni el canal de control de M6 en este modo.

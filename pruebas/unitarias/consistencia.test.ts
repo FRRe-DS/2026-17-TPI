@@ -6,10 +6,20 @@ import { IMAGEN_POSTGRES } from '../ayudas/global.js';
 import { IMAGEN_RABBITMQ } from '../ayudas/rabbitmq-real.js';
 import { entornoCompose as entornoDistribuida } from '../distribuida/ayudas/entorno.js';
 import { envFront } from '../front-keycloak/entorno.js';
-import { entornoCompose as entornoKeycloak } from '../keycloak/ayudas/entorno.js';
+import { entornoCompose as entornoKeycloak, PUERTO_CONTROL_M6 as PUERTO_CONTROL_M6_KEYCLOAK } from '../keycloak/ayudas/entorno.js';
 import { IMAGEN_REDIS } from '../ayudas/redis-real.js';
 import configuracionDeVitest from '../../vitest.config.js';
 import { ARCHIVO_ULTIMO, ARCHIVO_ULTIMO_KEYCLOAK, OrdenDeArchivos } from '../distribuida/ayudas/orden.js';
+import {
+  CLIENTE_SERVICIO,
+  CORTE_S,
+  DURACION_S,
+  IMAGEN_K6,
+  METRICA_CONSULTAS,
+  METRICA_DURACION,
+  SCOPE_SERVICIO,
+  USUARIOS_VIRTUALES,
+} from '../../scripts/rendimiento/informe.mjs';
 
 // Una versión exacta es X.Y.Z, con prelanzamiento o build opcionales. Todo lo demás es un rango o una etiqueta:
 // ^1.2.3, ~1.2.3, *, latest, >=1, 1.x, 1.2.3 - 2.0.0, 1.0.0 || 2.0.0, next.
@@ -913,5 +923,158 @@ describe('scripts/contrato-test.mjs y job contract-test (RNF-04.1, RNF-07)', () 
     expect(funcionPedirToken).toBeDefined();
     expect(funcionPedirToken).toMatch(/timeout:\s*TIEMPO_MAXIMO_TOKEN_S\s*\*\s*1000/);
     expect(ci.jobs?.['contract-test']?.['timeout-minutes']).toBeGreaterThan(0);
+  });
+});
+
+// Spec 189: el script de k6 corre dentro de k6 y no puede importar scripts/rendimiento/informe.mjs; repite sus valores, y esta prueba
+// comprueba que coincidan con los que dice el informe (RNF-16.189.1, RNF-16.189.3, RNF-16.189.4).
+describe('medición del estado de cuenta: k6 (RNF-16.189.1, RNF-16.189.4, RNF-16.189.5)', () => {
+  const script = readFileSync(new URL('pruebas/rendimiento/estado-cuenta.js', raiz), 'utf8');
+  const constante = (nombre: string) => new RegExp(`const ${nombre} = '?([^';]+)'?;`).exec(script)?.[1];
+
+  it('la imagen de k6 tiene versión exacta', () => {
+    expect(IMAGEN_K6).toMatch(/^grafana\/k6:/);
+    expect(imagenExacta(IMAGEN_K6)).toBe(true);
+  });
+
+  it('50 usuarios virtuales durante 60 s, con el ejecutor de usuarios constantes y sin pausa', () => {
+    expect(USUARIOS_VIRTUALES).toBe(50);
+    expect(DURACION_S).toBe(60);
+    expect(Number(constante('USUARIOS_VIRTUALES'))).toBe(USUARIOS_VIRTUALES);
+    expect(constante('DURACION')).toBe(`${DURACION_S}s`);
+    expect(script).toMatch(/executor: 'constant-vus', vus: USUARIOS_VIRTUALES, duration: DURACION/);
+    expect(script).not.toMatch(/\bsleep\(/);
+  });
+
+  it('corta cada consulta a los 10 s', () => {
+    expect(CORTE_S).toBe(10);
+    expect(constante('CORTE')).toBe(`${CORTE_S}s`);
+    expect(script).toMatch(/http\.get\([\s\S]*?timeout: CORTE/);
+  });
+
+  it('pide el token de grupo-13 con el scope del estado de cuenta, en setup()', () => {
+    expect(constante('CLIENTE_SERVICIO')).toBe(CLIENTE_SERVICIO);
+    expect(constante('SCOPE_SERVICIO')).toBe(SCOPE_SERVICIO);
+    expect(script).toMatch(/export function setup\(\) \{[\s\S]*?grant_type: 'client_credentials'[\s\S]*?exec\.test\.abort\(/);
+    expect(script).toContain('__ENV.K6_SECRETO_SERVICIO');
+  });
+
+  it('expone las submétricas que lee el informe', () => {
+    const tag = constante('TAG_CONSULTA');
+    expect(METRICA_DURACION).toBe(`http_req_duration{consulta:${tag}}`);
+    expect(METRICA_CONSULTAS).toBe(`http_reqs{consulta:${tag}}`);
+    expect(script).toContain("summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max']");
+  });
+
+  it('no sigue redirecciones: una respuesta 3xx cuenta como error con su código (RNF-16.189.4)', () => {
+    expect(script).toMatch(/export const options = \{[\s\S]*?maxRedirects: 0,/);
+  });
+
+  it('no escribe en el resumen lo que devuelve setup(), que es el token (RNF-19.189.1)', () => {
+    expect(script).toMatch(/export function handleSummary\(\{ metrics, state, options: opciones \}\)/);
+    expect(script).not.toMatch(/setup_data/);
+  });
+});
+
+// Spec 189: el override de compose de la medición (RNF-16.189.6, RNF-16.189.8). `docker compose config` con y sin
+// RENDIMIENTO_URL_REDIS se comprobó a mano (guia.md, T5); acá se fija el texto.
+describe('medición del estado de cuenta: override de compose (RNF-16.189.6, RNF-16.189.8)', () => {
+  type Servicio = { image?: string; environment?: Record<string, string>; deploy?: unknown; cpus?: unknown; mem_limit?: unknown };
+  const override = parseYaml(readFileSync(new URL('pruebas/rendimiento/compose.yml', raiz), 'utf8')) as { services: Record<string, Servicio> };
+  const base = parseYaml(readFileSync(new URL('docker-compose.yml', raiz), 'utf8')) as { services: Record<string, Servicio> };
+  const ejemplo = readFileSync(new URL('ejemplo.env', raiz), 'utf8');
+
+  it('m2 y m6 se construyen con la etiqueta rendimiento, sin pisar las del entorno de desarrollo', () => {
+    expect(override.services.m2.image).toBe('m2-clientes:rendimiento');
+    expect(override.services.m6.image).toBe('m2-m6-simulado:rendimiento');
+    for (const nombre of ['m2', 'm6']) {
+      const [repositorio] = (base.services[nombre].image ?? '').split(':');
+      expect(override.services[nombre].image?.split(':')[0]).toBe(repositorio);
+      expect(base.services[nombre].image).not.toBe(override.services[nombre].image);
+    }
+  });
+
+  it('M2_URL_REDIS es la de ejemplo.env sin RENDIMIENTO_URL_REDIS, y vacía si la variable está vacía', () => {
+    const porDefecto = /^M2_URL_REDIS=\$\{M2_URL_REDIS:-([^}]+)\}$/m.exec(ejemplo)?.[1];
+    expect(porDefecto).toBeDefined();
+    // `-` y no `:-`: con `:-`, la variable vacía volvería a Redis y no habría corrida sin caché.
+    expect(override.services.m2.environment?.M2_URL_REDIS).toBe(`\${RENDIMIENTO_URL_REDIS-${porDefecto}}`);
+  });
+
+  it('no pone límites de CPU ni memoria', () => {
+    for (const servicio of Object.values(override.services)) {
+      expect(servicio.deploy).toBeUndefined();
+      expect(servicio.cpus).toBeUndefined();
+      expect(servicio.mem_limit).toBeUndefined();
+    }
+  });
+});
+
+// Spec 189: el orquestador mide en su propio proyecto de compose y con puertos propios, para no pisar el entorno de desarrollo ni las
+// otras pruebas que levantan compose (RNF-16.189.8).
+describe('medición del estado de cuenta: orquestador (RNF-16.189.8)', () => {
+  const script = readFileSync(new URL('scripts/rendimiento-estado-cuenta.mjs', raiz), 'utf8');
+  const puertoDe = (variable: string) => Number(new RegExp(`process\\.env\\.${variable} \\|\\| (\\d+)`).exec(script)?.[1]);
+  const puertos = {
+    M2_PUERTO: puertoDe('RENDIMIENTO_PUERTO_M2'),
+    KEYCLOAK_PUERTO: puertoDe('RENDIMIENTO_PUERTO_KEYCLOAK'),
+    M6_PUERTO_CONTROL: puertoDe('RENDIMIENTO_PUERTO_CONTROL_M6'),
+    RABBITMQ_PUERTO: puertoDe('RENDIMIENTO_PUERTO_RABBITMQ'),
+    RABBITMQ_PUERTO_CONSOLA: puertoDe('RENDIMIENTO_PUERTO_RABBITMQ_CONSOLA'),
+  };
+
+  it('usa el proyecto m2-rendimiento con el override y ejemplo-keycloak.env', () => {
+    expect(script).toContain("const PROYECTO = 'm2-rendimiento';");
+    expect(script).toContain("'--env-file', 'ejemplo-keycloak.env', '-f', 'docker-compose.yml', '-f', 'pruebas/rendimiento/compose.yml'");
+    expect(paquete.scripts).toMatchObject({ 'rendimiento:estado-cuenta': 'node scripts/rendimiento-estado-cuenta.mjs' });
+  });
+
+  it('cada puerto publicado tiene uno propio, distinto de los demás', () => {
+    const valores = Object.values(puertos);
+    for (const puerto of valores) expect(Number.isInteger(puerto)).toBe(true);
+    expect(new Set(valores).size).toBe(valores.length);
+  });
+
+  it('ningún puerto coincide con los del entorno de desarrollo ni con los de las pruebas keycloak y distribuida', () => {
+    const compose = readFileSync(new URL('docker-compose.yml', raiz), 'utf8');
+    const ajenos = new Set<string>();
+    for (const variable of Object.keys(puertos)) {
+      const desarrollo = new RegExp(`\\$\\{${variable}:-(\\d+)\\}`).exec(compose)?.[1];
+      expect(desarrollo, `${variable} en docker-compose.yml`).toBeDefined();
+      ajenos.add(String(desarrollo));
+      for (const otro of [entornoKeycloak(), entornoDistribuida()]) if (otro[variable]) ajenos.add(String(otro[variable]));
+    }
+    ajenos.add(String(PUERTO_CONTROL_M6_KEYCLOAK));
+    for (const puerto of Object.values(puertos)) expect(ajenos.has(String(puerto)), `puerto ${puerto}`).toBe(false);
+  });
+
+  it('borra el proyecto solo si lo levantó, y también ante SIGINT y SIGTERM', () => {
+    expect(script).toMatch(/if \(levantado\) \{[\s\S]*?'down', '-v', '--remove-orphans'/);
+    expect(script).toMatch(/for \(const senal of \['SIGINT', 'SIGTERM'\]\)[\s\S]*?limpiar\(\)\.finally\(\(\) => process\.exit\(130\)\)/);
+    // Las comprobaciones que no tocan nada van antes de marcar el proyecto como levantado.
+    const marca = script.indexOf('levantado = true;');
+    for (const paso of ['await comprobarProyectoLibre();', 'await comprobarPuertos();']) {
+      expect(script.indexOf(paso)).toBeGreaterThan(0);
+      expect(script.indexOf(paso)).toBeLessThan(marca);
+    }
+  });
+
+  it('arma el entorno de los procesos con entornoDeLaMedicion, sin copiar el de la terminal', () => {
+    expect(script).not.toMatch(/\.\.\.process\.env/);
+    expect(script).toMatch(/env: \{ \.\.\.entornoDeLaMedicion\(process\.env, PUERTOS\), \.\.\.entorno \}/);
+  });
+
+  it('toma el bloqueo antes de comprobar el proyecto y lo suelta al final de la limpieza', () => {
+    const toma = script.indexOf('await tomarBloqueo(');
+    expect(toma).toBeGreaterThan(0);
+    expect(toma).toBeLessThan(script.indexOf('await comprobarProyectoLibre();'));
+    expect(script).toMatch(/if \(bloqueado\) await soltarBloqueo\(/);
+    const limpieza = /function limpiar\(\) \{[\s\S]*?\n\}/.exec(script)?.[0] ?? '';
+    expect(limpieza.indexOf('soltarBloqueo')).toBeGreaterThan(limpieza.indexOf("'down', '-v'"));
+  });
+
+  it('pasa el secreto a k6 por el entorno y no por la línea de comando (RNF-19.189.1)', () => {
+    expect(script).toContain("'-e', 'K6_SECRETO_SERVICIO',");
+    expect(script).not.toMatch(/K6_SECRETO_SERVICIO=\$\{/);
   });
 });

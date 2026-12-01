@@ -1,6 +1,6 @@
 # Spec 189 — Meta de rendimiento de obtenerEstadoCuenta en el recorrido crítico
 
-Estado: aprobada
+Estado: implementada
 Issue: #189
 Etapa: TP3
 Responsable: @sandobaitt
