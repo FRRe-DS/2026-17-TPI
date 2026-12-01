@@ -188,9 +188,10 @@ describe('crearDespachador (spec 176, T6)', () => {
     // El broker que vuelve es uno nuevo, sin colas, y el exchange descarta lo que llega sin una cola enlazada (RNF-10.176.7,
     // spec 176). Si el despachador publicara antes de que el consumidor enlace la suya, los eventos se perderían y la prueba
     // fallaría sin un error del despachador (#193): la puerta lo frena hasta entonces, y al abrirla el publicador real se conecta
-    // por primera vez, después de los intentos fallidos. Un `publicar` en vuelo al cerrarla no llega al broker nuevo: `TIEMPO_MS`
-    // (1 s) lo corta, y levantar RabbitMQ tarda bastante más.
+    // por primera vez, después de los intentos fallidos. Un `publicar` en vuelo al cerrarla termina en `TIEMPO_MS` como mucho: se
+    // espera ese tope antes de levantar el broker nuevo, así ninguno llega a él (revisión de #194).
     puerta.cerrada = true;
+    await esperar(TIEMPO_MS);
     broker = await levantarRabbitmq(puerto);
     const consumidor = await escuchar(broker.url);
     puerta.cerrada = false;

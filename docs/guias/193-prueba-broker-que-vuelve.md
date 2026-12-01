@@ -7,6 +7,7 @@ Issue #193 · rama `fix/193-prueba-broker-que-vuelve` · RNF-07 (pruebas de inte
 La prueba «con el broker detenido, quedan pendientes con su fallo; al volver, salen todos en orden con el mismo eventoId» (`pruebas/integracion/despachador.test.ts`) falló el 2026-12-01 en 2 de 4 corridas completas de `npm test`, con «Llegaron 0 de 4 mensajes en 30000 ms». Corrida sola, pasaba.
 
 La prueba hace esto:
+
 1. Detiene RabbitMQ.
 2. Comprueba que los eventos quedan pendientes con su fallo.
 3. Levanta **un broker nuevo** en el mismo puerto (`levantarRabbitmq(puerto)`).
@@ -26,10 +27,11 @@ No es un error del despachador: hace lo que pide la spec. El issue proponía reg
 ## Qué cambió
 
 Solo la prueba, en `pruebas/integracion/despachador.test.ts`:
+
 - `despachador({ …, puerta })`: con `puerta.cerrada`, el publicador falla con `FalloPublicacion('sin-conexion')` sin tocar el broker. Con la puerta abierta, publica con el publicador real.
 - En la prueba del broker que vuelve, la puerta está abierta mientras el broker está detenido. Así, los fallos que se comprueban (`intentos`, `ultimo_fallo`, avisos sin datos sensibles) son los reales.
 - Se cierra justo antes de levantar el broker nuevo y se abre cuando el consumidor ya enlazó su cola. Al abrirla, el publicador real se conecta por primera vez: el despachador se crea con el broker ya detenido, así que todos sus intentos anteriores fallaron. Lo que la prueba comprueba es que, después de esos fallos, el mismo despachador publica solo cuando el broker vuelve (RNF-09.176.2).
-- Una publicación que estaba en curso al cerrar la puerta no llega al broker nuevo: el publicador corta cada intento a los `TIEMPO_MS` (1 s), y levantar RabbitMQ tarda bastante más.
+- Una publicación que estaba en curso al cerrar la puerta no llega al broker nuevo: el publicador corta cada intento a los `TIEMPO_MS` (1 s), y la prueba espera ese tope después de cerrar la puerta y antes de levantar el broker (revisión de #194).
 
 ## Por qué así
 
@@ -45,6 +47,7 @@ for i in 1 2 3 4 5; do npm test || break; done
 ```
 
 Resultado en esta rama:
+
 - `despachador.test.ts`: 9 de 9. También pasa con la espera temporal de 2 s que antes fallaba siempre.
 - `npm test`, 5 corridas completas seguidas: 6459 de 6459 en cada una.
 - Lint en verde.
