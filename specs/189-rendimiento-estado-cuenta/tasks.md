@@ -18,7 +18,7 @@
 - [x] **T6. Orquestador: corrida completa.** RNF-16.189.1, RNF-16.189.3, RNF-16.189.6, RNF-16.189.7, RNF-16.189.8
   - Hecho cuando: `npm run rendimiento:estado-cuenta` levanta `m2-rendimiento` con puertos propios, carga los datos, corre k6 con Redis y sin Redis, escribe el informe y el JSON (o en `--salida <dir>`), sale con 0 o 1 según el veredicto y deja `docker compose -p m2-rendimiento ps -a` vacío y sin volúmenes del proyecto; un entorno de desarrollo levantado sigue igual.
 
-- [ ] **T7. Errores de preparación e interrupción.** RNF-16.189.8, RNF-19.189.1
+- [x] **T7. Errores de preparación e interrupción.** RNF-16.189.8, RNF-19.189.1
   - Hecho cuando: con un secreto de `grupo-13` incorrecto y con Ctrl+C a mitad de una corrida, el comando dice qué faltó, no escribe informe, sale con 2 (130 con Ctrl+C) y borra el proyecto con sus volúmenes; con un puerto ocupado o con otro proyecto `m2-rendimiento` ya levantado, sale con 2 sin borrar nada y ese proyecto sigue intacto; en ninguna de esas salidas aparecen el secreto ni un token.
 
 - [ ] **T8. Documentación.** RNF-20.189.1, RNF-20
