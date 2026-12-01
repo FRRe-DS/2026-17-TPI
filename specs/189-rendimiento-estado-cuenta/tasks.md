@@ -3,7 +3,7 @@
 - [x] **T1. Datos de la medición.** RNF-16.189.2, RNF-07
   - Hecho cuando: `scripts/rendimiento/datos.mjs` genera 1000 `clienteId` únicos, 200 de ellos con un bloqueo vigente, y un SQL de una sola transacción cuyos teléfonos cumplen la restricción de `clientes`; `pruebas/unitarias/rendimiento-datos.test.ts` lo comprueba en verde.
 
-- [ ] **T2. Lectura de una corrida y veredicto.** RNF-16.189.4, RNF-16.189.6, RNF-16.189.7
+- [x] **T2. Lectura de una corrida y veredicto.** RNF-16.189.4, RNF-16.189.6, RNF-16.189.7
   - Hecho cuando: `scripts/rendimiento/informe.mjs` (con `informe.d.mts`) saca de un resumen de k6 las consultas, las consultas por segundo, p50, p95, p99, el máximo y los errores con un conteo por cada código observado (falla si no suman el total); el veredicto da cumplida con p95 200 y 0 errores, no cumplida con p95 201 o con un error, e ignora la corrida sin caché; las pruebas unitarias están en verde.
 
 - [ ] **T3. Informe en Markdown y filtro de salida.** RNF-16.189.5, RNF-16.189.7, RNF-19.189.1
