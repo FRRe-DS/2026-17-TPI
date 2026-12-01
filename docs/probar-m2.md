@@ -409,6 +409,44 @@ Crea por la API el perfil de `cliente2`, `cliente3` y `cliente4`, bloquea a `cli
 
 Se puede correr las veces que haga falta: un perfil que ya existe o un bloqueo ya vigente se dejan como están. `cliente1` queda sin perfil para el recorrido de arriba. Si `cliente3` o `cliente4` no consiguen token, el Keycloak se creó antes de #131 y no los tiene: el realm se importa una sola vez, así que hace falta `down -v` (que también borra los datos de M2) y volver a levantar. Si ya se corrió en el entorno del front, `cliente2` entra con su perfil hecho.
 
+### Con el Keycloak compartido del consorcio
+
+Issue #173 (ADR 080, actualización del 2026-11-30). Para integrar con otros módulos, todos usan un mismo Keycloak: el realm de [lucasbarbagallo/2026-TPI-M1](https://github.com/lucasbarbagallo/2026-TPI-M1) en la imagen `ghcr.io/lucasbarbagallo/2026-tpi-m1/keycloak:latest` (Keycloak 23.0.6). Ese realm ya trae lo de M2: roles, scopes, `m2-front`, `m2-desarrollo` y los mismos usuarios de ejemplo que el de `keycloak/`. El compose de este repositorio sigue usando su propio Keycloak; el compartido se usa cuando hay que hablar con otros módulos.
+
+**La instancia tiene que fijar su dirección pública.** La imagen no define `KC_HOSTNAME`, así que el emisor (`iss`) de cada token es la dirección con la que se llamó a Keycloak. Si un módulo lo llama por la red interna y otro por la dirección pública, sus tokens traen emisores distintos y M2 rechaza los que no coinciden con `M2_EMISOR_TOKENS` (`401`, «El emisor del token no es el esperado»). Quien levanta la instancia la corre con `KC_HOSTNAME` y `KC_HOSTNAME_PORT` (`<host>` y `<puerto>` son su dirección pública):
+
+```bash
+docker run -d -p <puerto>:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=<clave> \
+  -e KC_HOSTNAME=<host> -e KC_HOSTNAME_PORT=<puerto> ghcr.io/lucasbarbagallo/2026-tpi-m1/keycloak:latest
+```
+
+Así, el `iss` es siempre `http://<host>:<puerto>/realms/ds-2026-realm`, aunque se pida el token por otra dirección, y las claves (JWKS) se pueden bajar igual por la red interna. `-p <puerto>:8080` publica la instancia en el mismo puerto que anuncia `KC_HOSTNAME_PORT`; adentro del contenedor, Keycloak sigue escuchando en el 8080.
+
+**HTTP solo en una red de prueba.** Ese comando sirve para la máquina propia o una red cerrada del consorcio. Por HTTP, las contraseñas y los tokens viajan sin cifrar, así que una instancia publicada en internet va detrás de un proxy que termina HTTPS, y Keycloak se configura para que el emisor sea `https://<host>/realms/ds-2026-realm`. Las opciones dependen de la versión (la imagen trae la 23.0.6): ver las guías «Configuring the hostname» y «Using a reverse proxy» de Keycloak 23. En M2 y en el panel no cambia nada más que `<KC>`, que pasa a empezar con `https://`.
+
+Para apuntar M2 a esa instancia no hace falta cambiar código, solo el entorno. `<KC>` es la dirección pública del realm (`http://<host>:<puerto>/realms/ds-2026-realm`) y `<KC interno>`, la misma dirección vista desde el contenedor; si M2 llega por la dirección pública, son iguales:
+
+| Variable | Valor |
+|---|---|
+| `M2_MODO_TOKENS` | `jwks` |
+| `M2_EMISOR_TOKENS` | `<KC>`, exactamente el `iss` de los tokens |
+| `M2_URL_JWKS` | `<KC interno>/protocol/openid-connect/certs` |
+| `M2_URL_TOKENS_SERVICIO` | `<KC interno>/protocol/openid-connect/token` |
+| `M2_CLIENTE_SERVICIO` | `grupo-17` |
+| `M2_SECRETO_SERVICIO` | el secreto de `grupo-17` en esa instancia, desde el entorno. Hoy es el mismo de prueba que en `keycloak/`; si quien la levanta lo cambia, no se copia al repositorio |
+
+Y el panel con inicio de sesión real ([Frontend con Keycloak](#frontend-con-keycloak-spec-083)):
+
+| Variable | Valor |
+|---|---|
+| `PANEL_OIDC_EMISOR` | `<KC>` |
+| `PANEL_OIDC_URL_INTERNA` | `<KC interno>` |
+| `PANEL_OIDC_CLIENTE` | `m2-front` |
+
+`m2-front` acepta volver solo a `http://localhost:8083/*` y `http://127.0.0.1:8083/*`. Si el panel corre en otra dirección, hay que sumarla a `redirectUris` y `webOrigins` de `m2-front` con una PR al realm compartido, y al de `keycloak/` si también se usa ahí.
+
+Un cambio en lo que M2 necesita del realm (un rol, un scope, un cliente) va a los dos lados: una PR al realm compartido y el cambio en `keycloak/`.
+
 ### Lo que conviene saber
 
 - **El panel solo funciona en modo `hs256`.** El panel firma sus propios tokens con la clave de desarrollo, y en modo `jwks` M2 los rechaza con `401`. El inicio de sesión del panel contra Keycloak es la spec del #83.
