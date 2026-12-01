@@ -34,7 +34,7 @@ import {
 } from '../logica/bloqueos.js';
 import { estadoDeBloqueo } from '../logica/cuenta.js';
 import { destinoDelFoco } from '../logica/foco.js';
-import { hayDiferencias } from '../logica/guardia.js';
+import { guardia, hayDiferencias } from '../logica/guardia.js';
 import { instante } from '../logica/historial.js';
 import { TAMANO_DE_PAGINA } from '../logica/paginacion.js';
 import { TITULOS } from '../rutas.js';
@@ -47,12 +47,17 @@ type Bloqueo = components['schemas']['Bloqueo'];
 // levanta. Tras cada acción vuelve a pedir el estado a M2, así lo que se ve es lo que M2 tiene.
 export function Operador({ api }: { api: ApiM2 }) {
   const [clienteId, setClienteId] = useState<string | undefined>();
+  // Si se consulta otro UUID con cambios sin guardar (incluida la fase `incierto`), pasa por la guardia antes de desmontar (RNF-15.155.6).
+  const buscar = (nuevoId: string) => {
+    if (nuevoId === clienteId) return;
+    guardia.salir(() => setClienteId(nuevoId));
+  };
 
   return (
     <>
       <Titulo>{TITULOS.operador}</Titulo>
       <div className={estilos.operador}>
-        <BuscarCliente titulo="Buscar un cliente" boton="Buscar" alBuscar={setClienteId} />
+        <BuscarCliente titulo="Buscar un cliente" boton="Buscar" alBuscar={buscar} />
         {clienteId !== undefined && <BloqueosDelCliente key={clienteId} api={api} clienteId={clienteId} />}
       </div>
     </>

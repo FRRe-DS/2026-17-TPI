@@ -1,6 +1,6 @@
 # Spec 155 — Interfaz rediseñada del operador y espacio de evaluación
 
-Estado: aprobada
+Estado: implementada
 Issue: #155
 Etapa: TP3
 Responsable: @sandobaitt

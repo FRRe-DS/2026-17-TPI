@@ -103,7 +103,7 @@ T6 y T7 escriben sus casos de `pruebas/panel/navegador/operador.test.ts` antes d
     - `panel/PRODUCT.md` describe la separación entre la app y la evaluación.
     - `git diff origin/main --stat` no toca `contrato/`, `src/`, `migraciones/` ni `package.json`.
     - `npm test`, `npm run panel:navegador`, `npm run front:keycloak`, lint, build y `spec-check` en verde.
-- [ ] **T11. Confirmar al buscar otro cliente con cambios sin guardar.** RNF-15.155.6
+- [x] **T11. Confirmar al buscar otro cliente con cambios sin guardar.** RNF-15.155.6
   - Hecho cuando: `Operador` en `panel/cliente/src/pantallas/operador.tsx` pasa la búsqueda de un UUID distinto del actual por `guardia.salir`, sin preguntar cuando es el mismo UUID.
     - `pruebas/panel/navegador/operador.test.ts` (escrito antes del código, en rojo) comprueba que, con un motivo escrito o en fase `incierto`, buscar otro UUID abre «Hay cambios sin guardar» (cancelar conserva cliente actual, escrito y clave; confirmar carga el cliente nuevo), mientras que buscar el mismo UUID no pregunta.
     - `specs/155-interfaz-operador-evaluacion/guia.md` suma la entrada `### T11`, el estado vuelve a `implementada` al validar y `npm run lint`, `npm run panel:build`, `npm test`, `npm run panel:navegador` y `spec-check` pasan en verde.
