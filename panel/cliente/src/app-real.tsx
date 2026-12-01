@@ -23,7 +23,7 @@ import { Operador } from './pantallas/operador.js';
 import { DetalleTecnico } from './pantallas/detalle-tecnico.js';
 import { PuertaPerfil } from './pantallas/puerta-perfil.js';
 import { ContextoSesionEditable, AvisoReingreso } from './componentes/sesion-editable.js';
-import { enlace, inicioDe } from './rutas.js';
+import { enlace, inicioDe, sesionParaRutas } from './rutas.js';
 
 const fuente = crearSesionReal();
 const ultimoPedido = crearUltimoPedido();
@@ -43,8 +43,9 @@ export function AppReal({ m6Simulado = true }: { m6Simulado?: boolean }) {
   const espacios = estado.sesion ? espaciosDe(estado.sesion) : [];
   const espacio = espacios.includes(elegido) ? elegido : espacios[0] ?? 'CLIENTE';
   const sesion = estado.sesion && { sub: estado.sesion.sub, rol: espacios.length ? espacio : 'CONDUCTOR' as const };
-  // Mientras se consulta la sesión no se redirige a «Ingresar»: la recarga conserva la pantalla (spec 120, hallazgo de T2).
-  const { ruta } = usarRuta(estado.estado === 'cargando' ? 'consultando' : sesion);
+  // Mientras se consulta la sesión, o sin sesión con la identidad caída, no se redirige a «Ingresar»: la recarga conserva la
+  // pantalla (spec 120, hallazgo de T2) y «Reintentar» vuelve a ella (#182).
+  const { ruta } = usarRuta(sesionParaRutas(estado.estado, sesion));
   useEffect(() => { if (sesion && ruta.pantalla === 'ingresar') window.location.hash = enlace(inicioDe(espacio)); }, [sesion?.sub, espacio, ruta.pantalla]);
   const ultimo = useSyncExternalStore(ultimoPedido.suscribir, ultimoPedido.actual);
   useEffect(() => { void fuente.actualizar(); const temporizador = setInterval(() => void fuente.actualizar(), 60_000); return () => clearInterval(temporizador); }, []);

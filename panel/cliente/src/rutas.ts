@@ -107,3 +107,13 @@ export function resolver(hash: string, sesion: { rol: Rol } | undefined | 'consu
   }
   return { ruta };
 }
+
+// La sesión que el modo real le pasa a `resolver`. `'consultando'` es «todavía no se sabe si hay sesión»: mientras se consulta y
+// también cuando, sin sesión, la identidad no está disponible (`/auth/sesion` da 503). En los dos casos no se redirige, y
+// «Reintentar» vuelve a la pantalla pedida en lugar de a Inicio (#182). Con sesión, una caída posterior no cambia la ruta.
+export function sesionParaRutas(estado: 'cargando' | 'activa' | 'sin-sesion' | 'no-disponible', sesion: { rol: Rol } | undefined):
+  { rol: Rol } | undefined | 'consultando' {
+  if (estado === 'cargando') return 'consultando';
+  if (sesion === undefined && estado === 'no-disponible') return 'consultando';
+  return sesion;
+}
