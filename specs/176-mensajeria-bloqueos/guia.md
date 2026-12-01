@@ -204,3 +204,20 @@
 - **Para mirar con atención:**
   - RabbitMQ 4 no acepta colas no durables compartidas (`transient_nonexcl_queues` está deprecado). Una cola creada desde la consola es durable por defecto. La guía y el catálogo lo avisan.
   - La consola tarda unos segundos en actualizar la cantidad de mensajes de una cola: un `0` justo después de publicar no quiere decir que no llegó.
+
+### Correcciones tras la revisión independiente · commit `176/T6`
+
+La revisión de validación (subagente `reviewer`) aprobó la rama sin hallazgos bloqueantes. Estos menores se corrigieron antes de `176/V`:
+
+- **Qué cambió:**
+  - `src/mensajeria/rabbitmq.ts:publicar`: un error de amqplib que no pasa por el callback de confirmación (por ejemplo, `publish` sobre un canal ya cerrado, que lanza en el momento) ahora descarta la conexión y rechaza con `sin-conexion`. Antes salía el error crudo: el despachador lo registraba como `base-no-disponible`, y su mensaje podía traer la URL.
+  - `src/mensajeria/despachador.ts:iniciar`: si no puede contar los pendientes al arrancar, avisa «No se pudieron contar los eventos de bloqueo pendientes» con `motivo: base-no-disponible`. Antes decía «Hay eventos de bloqueo sin publicar» con `pendientes` indefinido, aunque no hubiera ninguno.
+  - `docs/catalogo-eventos.md`: el orden por cliente es el de llegada, no el de `ocurridoEn`. `levantado_en` y `creado_en` toman la hora del inicio de la transacción, antes de esperar la traba del cliente.
+- **Tests:**
+  - `pruebas/unitarias/mensajeria/rabbitmq.test.ts` (nuevo): con amqplib reemplazado por un doble, un `publish` que lanza da `sin-conexion`, sin la contraseña de la URL, y la publicación siguiente vuelve a conectar. En rojo antes del cambio: salía el error crudo con la contraseña.
+  - `pruebas/unitarias/mensajeria/despachador.test.ts`: `iniciar` con la base caída da un solo aviso, el nuevo. En rojo antes del cambio.
+  - `pruebas/integracion/despachador.test.ts`: con un puerto que rechaza conexiones y `esperaMaxS` 60, los avisos dicen `reintentoEnS` 1, 2 y 4, y hay tantos avisos como `intentos` en la fila (RNF-09.176.2 y RNF-14.176.1 cableados, no solo `esperaTrasFallo`). Se comprobó que falla con la espera rota a propósito (daba 1, 1, 1).
+  - `pruebas/integracion/mensajeria.test.ts`: `appConMensajeria` cierra cada app al terminar su prueba. Antes, los despachadores de las pruebas T7 seguían corriendo, y la prueba de dos despachadores corría con más instancias. Sus aserciones valían igual.
+- **Lo que quedó sin cambiar, a propósito:**
+  - La segunda mitad de RNF-10.176.8 (si la marca no llega a confirmarse, el evento vuelve a salir) se prueba solo de forma indirecta, con la prueba de `detener()`: el evento queda pendiente y otro despachador lo publica. La garantía es estructural: la marca y el candado van en la misma transacción.
+  - La nota de `plan.md` sobre el apagado («la transacción se deshace») no coincide con lo hecho en T6, que siguió el pseudocódigo. Corregirla toca el plan, que va en una rama `spec/`, no acá.

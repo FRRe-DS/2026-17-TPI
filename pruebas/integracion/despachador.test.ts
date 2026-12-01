@@ -190,6 +190,19 @@ describe('crearDespachador (spec 176, T6)', () => {
     }
   }, ARRANQUE_MS);
 
+  // Revisión de 176/V: la espera crece con cada fallo seguido (RNF-09.176.2) y hay un aviso por espera, no más (RNF-14.176.1).
+  it('con el broker rechazando conexiones, espera 1, 2 y 4 s entre intentos, con un aviso por intento', async () => {
+    await guardar(1);
+    const cerrado = await puertoLibre();
+    const { despachador: d, avisos } = despachador({ url: `amqp://m2:${CONTRASENA_RABBITMQ}@127.0.0.1:${cerrado}`, esperaMaxS: 60 });
+    const fallos = () => avisos.filter((aviso) => aviso.mensaje === 'No se pudo publicar un evento de bloqueo');
+    await d.iniciar();
+    await hasta(async () => fallos().length >= 3, 10_000);
+    await d.detener();
+    expect(fallos().slice(0, 3).map((aviso) => aviso.datos.reintentoEnS)).toEqual([1, 2, 4]);
+    expect(fallos().length).toBe((await filas())[0]?.intentos);
+  });
+
   it('detener() en medio de un lote con el broker mudo termina enseguida, sin fallo, y otro despachador lo publica después', async () => {
     const mudo = await brokerMudo();
     try {

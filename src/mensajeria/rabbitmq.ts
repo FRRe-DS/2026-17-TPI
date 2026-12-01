@@ -121,7 +121,11 @@ export function crearPublicador({ url, tiempoMs }: { url: string } & Pick<Config
             if (error instanceof FalloPublicacion && error.codigo === 'sin-confirmacion' && actual === undefined) {
               throw new FalloPublicacion('sin-conexion');
             }
-            throw error;
+            if (error instanceof FalloPublicacion) throw error;
+            // Un error de amqplib sin pasar por el callback, como `publish` sobre un canal que ya se cerró: la conexión no sirve, y
+            // su mensaje no sale de acá (RNF-19.176.1).
+            if (actual !== undefined) descartar(actual.control);
+            throw new FalloPublicacion('sin-conexion');
           }),
           corte,
         ]);

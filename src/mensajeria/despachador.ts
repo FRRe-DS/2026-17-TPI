@@ -134,7 +134,9 @@ export function crearDespachador({
         await cerrarPool();
         return;
       }
-      if (cantidad === undefined || cantidad > 0) log.warn({ pendientes: cantidad }, 'Hay eventos de bloqueo sin publicar');
+      // Sin la cantidad no se sabe si hay pendientes: el aviso dice eso, y el primer ciclo lo vuelve a intentar.
+      if (cantidad === undefined) log.warn({ motivo: 'base-no-disponible' }, 'No se pudieron contar los eventos de bloqueo pendientes');
+      else if (cantidad > 0) log.warn({ pendientes: cantidad }, 'Hay eventos de bloqueo sin publicar');
       programar(0);
     },
 

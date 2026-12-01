@@ -7,7 +7,7 @@ Spec 176 (RNF-10, RNF-03.176.1). M2 publica un evento cada vez que un operador r
 - **Los eventos avisan, no autorizan.** Antes de aceptar un viaje o una reserva, el consumidor sigue consultando `GET /api/v1/clientes/{clienteId}/estado-cuenta` (`obtenerEstadoCuenta`). Un bloqueo con fecha de fin vence sin evento, así que el último evento no siempre es el estado actual.
 - **Entrega «al menos una vez».** Un mismo evento puede llegar dos veces, por ejemplo si M2 se cae justo después de que el broker lo recibió. El consumidor descarta los repetidos por `eventoId`.
 - **Un consumidor que se suscribe tarde no recibe los eventos anteriores.** RabbitMQ descarta lo que llega a un exchange sin colas enlazadas. Para el estado actual, el consumidor consulta `obtenerEstadoCuenta`.
-- **Orden por cliente.** Los eventos de un mismo cliente salen en el orden en que se confirmaron sus operaciones. Entre clientes distintos no hay orden garantizado.
+- **Orden por cliente.** Los eventos de un mismo cliente salen en el orden en que se confirmaron sus operaciones. Entre clientes distintos no hay orden garantizado. El orden que vale es el de llegada, no el de `ocurridoEn`: si dos operaciones sobre el mismo cliente van a la vez, la que se confirmó segunda puede tener un `ocurridoEn` un poco anterior.
 
 ## Dónde se publican
 

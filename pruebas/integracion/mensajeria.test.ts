@@ -227,6 +227,8 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
         { crearCliente, crearBloqueo, levantarBloqueo, obtenerEstadoCuenta, verificarSalud },
         { contrato, pool: opciones.pool ?? pool, config, flujoLog: logs.flujo },
       );
+      // Cada app se cierra al terminar su prueba: si no, su despachador seguiría publicando durante las siguientes.
+      onTestFinished(() => instancia.close());
       await instancia.ready();
       await instancia.despachador.iniciar();
       const pedir = (metodo: 'POST' | 'PATCH', url: string, payload: object) =>
@@ -384,7 +386,6 @@ describe('eventos de bloqueo en la outbox (spec 176)', () => {
         try {
           const clienteId = await clienteConPerfil();
           const { pedir, instancia } = await appConMensajeria({});
-          onTestFinished(() => instancia.close());
           const alta = await pedir('POST', `/api/v1/clientes/${clienteId}/bloqueos`, { motivo: 'Centinela-motivo-alta Juan Pérez' });
           await pedir('PATCH', `/api/v1/clientes/${clienteId}/bloqueos/${alta.json().bloqueoId}`, { motivo: 'Centinela-motivo-levantamiento' });
           const deEste = () => consumidor.recibidos.filter((r) => (r.cuerpo.datos as { clienteId: string }).clienteId === clienteId);
