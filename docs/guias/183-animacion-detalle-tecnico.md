@@ -17,16 +17,16 @@ No se pudo reproducir. Se probó en siete corridas, con un registro temporal de 
 | `evaluacion.test.ts`, con la secuencia de la T5 (`fullPage: true`, sin la ventana al alto de la página) | 1 | ninguna |
 | `evaluacion.test.ts`, en un worktree del commit de la T5 (`f0c4d9e`), con el panel de ese momento | 1 | ninguna |
 
-En el CSS del panel no hay `animation-play-state`, ni `.pause()`, ni animaciones creadas por código. La más larga dura 700 ms.
+En el CSS del panel no hay `animation-play-state`, ni `.pause()`, ni animaciones creadas por código. La finita más larga dura unos 400 ms (`trazar`, en `aviso.module.css`); los giros de 650 y 700 ms son infinitos.
 
-La causa más probable sigue siendo la del issue: una animación que quedó pausada o en espera. Una animación finita que no corre no avanza sola, así que su `finished` no llega nunca. Esperar todas las finitas, como hacía `asentar`, se cuelga en ese caso.
+La causa más probable sigue siendo la del issue: una animación que quedó pausada. Una animación finita pausada no avanza sola, así que su `finished` no llega nunca. Esperar todas las finitas, como hacía `asentar`, se cuelga en ese caso.
 
 ## Qué cambió
 
 - `pruebas/capturas/capturar.ts`: `asentar(pagina, topeMs = TOPE_ASENTAR_MS)`, ahora exportada.
-  - Espera solo las animaciones finitas **que corren** (`playState === 'running'`). Las pausadas o en espera no avanzan solas y no cambian el cuadro. La captura las fija igual con `animations: 'disabled'`.
+  - Espera solo las animaciones finitas **que corren** (`playState === 'running'`). Las pausadas no avanzan solas y no cambian el cuadro. Una que todavía no arrancó (inicio pendiente) figura como `running` y sí se espera; si nunca arrancara, fallaría al llegar al tope. La captura las fija igual con `animations: 'disabled'`.
   - Después de cada tanda deja pasar dos cuadros y vuelve a mirar, porque una transición que termina puede disparar otra.
-  - `TOPE_ASENTAR_MS` = 5 s, siete veces la animación más larga del panel. Si al llegar al tope algo sigue corriendo, falla con el nombre de la animación (o la propiedad de la transición) y su elemento, por ejemplo `mover en DIV#caja.caja`. Antes, el tope de 2 s cortaba la espera y la corrida seguía como si nada.
+  - `TOPE_ASENTAR_MS` = 5 s, más de diez veces la animación finita más larga del panel. Si al llegar al tope algo sigue corriendo, falla con el nombre de la animación (o la propiedad de la transición) y su elemento (con el pseudoelemento, si es de un `::before` o `::after`), por ejemplo `mover en DIV#caja.caja`. Antes, el tope de 2 s cortaba la espera y la corrida seguía como si nada.
 - `pruebas/panel/navegador/asentar.test.ts`, nuevo: cinco casos en Chrome real, sobre páginas armadas a mano.
   1. Espera una animación finita que corre.
   2. Espera la transición que arranca cuando termina otra.

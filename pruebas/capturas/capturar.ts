@@ -32,12 +32,13 @@ export const nombreDeArchivo = (pantalla: string, ancho: number, tema: Tema) => 
 
 const esHallazgo = (e: Entrada) => e.desborde > 0 || e.controlesChicos.length > 0 || e.axeGraves.length > 0 || e.axeContraste.length > 0;
 
-// Lo más que se espera a que terminen las animaciones de la pantalla. La más larga del panel dura 700 ms: pasar de 5 s es un error.
+// Lo más que se espera a que terminen las animaciones de la pantalla. La finita más larga del panel dura
+// unos 400 ms (`trazar` en `aviso.module.css`; los giros de 650 y 700 ms son infinitos y no se esperan): pasar de 5 s es un error.
 export const TOPE_ASENTAR_MS = 5000;
 
 // Dos cuadros para que el navegador vuelva a dibujar, y que terminen las transiciones (como `medirEnAnchosYTemas`): al cambiar de
 // tema, un botón que anima `color` pasa unos milisegundos con un contraste intermedio que axe mediría. Se esperan solo las finitas
-// que corren: un indicador de carga gira sin fin (`estado-pantalla`, `boton-accion`), y una pausada o en espera no avanza sola,
+// que corren: un indicador de carga gira sin fin (`estado-pantalla`, `boton-accion`), y una pausada no avanza sola,
 // así que su `finished` no llega nunca (#183); la captura las fija igual con `animations: 'disabled'`. Se vuelve a mirar después de
 // cada tanda, porque una transición que termina puede disparar otra. Si alguna sigue corriendo pasado el tope, falla con su nombre
 // y su elemento, en vez de cortar la espera sin avisar.
@@ -55,7 +56,8 @@ export async function asentar(pagina: Page, topeMs = TOPE_ASENTAR_MS): Promise<v
           const elemento = (animacion.effect as KeyframeEffect | null)?.target;
           const nombre = animacion instanceof CSSAnimation ? animacion.animationName
             : animacion instanceof CSSTransition ? `transición de ${animacion.transitionProperty}` : animacion.id || 'sin nombre';
-          const donde = elemento ? `${elemento.tagName}${elemento.id ? `#${elemento.id}` : ''}${[...elemento.classList].map((c) => `.${c}`).join('')}` : 'sin elemento';
+          const pseudo = (animacion.effect as KeyframeEffect | null)?.pseudoElement ?? '';
+          const donde = elemento ? `${elemento.tagName}${elemento.id ? `#${elemento.id}` : ''}${[...elemento.classList].map((c) => `.${c}`).join('')}${pseudo}` : 'sin elemento';
           return `${nombre} en ${donde}`;
         });
       }

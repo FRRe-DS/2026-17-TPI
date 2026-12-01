@@ -35,7 +35,8 @@ it('espera también la transición que arranca mientras termina otra', async () 
   });
   await asentar(pagina);
   expect(await pagina.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
-  expect(await pagina.evaluate(() => getComputedStyle(document.getElementById('caja')!).transform)).not.toBe('none');
+  // El valor final exacto: a mitad de la transición sería otro.
+  expect(await pagina.evaluate(() => getComputedStyle(document.getElementById('caja')!).transform)).toBe('matrix(1, 0, 0, 1, 5, 0)');
 });
 
 it('no espera una animación finita pausada, que no termina nunca sola', async () => {
