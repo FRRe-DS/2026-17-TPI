@@ -140,7 +140,7 @@ function Recordados({ ingreso, alEntrar }: Props) {
       {lista.length === 0 ? (
         <p className={estilos.vacio}>Todavía no entraste como ningún cliente en este navegador. Los que crees quedan acá para volver a entrar con un clic.</p>
       ) : (
-        <ul className={estilos.lista}>
+        <ul className={estilos.lista} data-escalonar>
           {lista.map((recordado) => {
             const yaNoExiste = yaNoExisten.has(recordado.id);
             return (

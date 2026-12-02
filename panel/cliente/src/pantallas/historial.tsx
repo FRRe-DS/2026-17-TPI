@@ -51,7 +51,7 @@ export function Historial({ api, sesion }: Props) {
                 </button>
               </div>
             ) : (
-              <ul className={estilos.lista}>
+              <ul className={estilos.lista} data-escalonar>
                 {datos.items.map((viaje) => (
                   <FilaDeViaje key={viaje.viajeId} viaje={viaje} />
                 ))}

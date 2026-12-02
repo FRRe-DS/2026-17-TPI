@@ -103,12 +103,59 @@ h1:focus {
   outline: none;
 }
 
+/* Las listas que se marcan con `data-escalonar` (direcciones, viajes, calificaciones, bloqueos, clientes recordados) aparecen
+   fila por fila, 35 ms una de otra y como mucho 280 ms en total (#199). Va acá, global, porque lo usan varias pantallas. */
+[data-escalonar] > li {
+  animation: aparecer-fila 260ms var(--salida) both;
+}
+
+[data-escalonar] > li:nth-child(2) {
+  animation-delay: 35ms;
+}
+
+[data-escalonar] > li:nth-child(3) {
+  animation-delay: 70ms;
+}
+
+[data-escalonar] > li:nth-child(4) {
+  animation-delay: 105ms;
+}
+
+[data-escalonar] > li:nth-child(5) {
+  animation-delay: 140ms;
+}
+
+[data-escalonar] > li:nth-child(6) {
+  animation-delay: 175ms;
+}
+
+[data-escalonar] > li:nth-child(7) {
+  animation-delay: 210ms;
+}
+
+[data-escalonar] > li:nth-child(8) {
+  animation-delay: 245ms;
+}
+
+[data-escalonar] > li:nth-child(n + 9) {
+  animation-delay: 280ms;
+}
+
+@keyframes aparecer-fila {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Sin movimiento: todo llega ya en su lugar, también lo que esperaba su turno en una cascada. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
   }
 }

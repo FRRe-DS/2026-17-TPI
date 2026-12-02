@@ -111,7 +111,7 @@ function ListaDeDirecciones({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
                 </BotonAccion>
               </div>
             ) : (
-              <ul className={estilos.lista}>
+              <ul className={estilos.lista} data-escalonar>
                 {datos.items.map((direccion) => (
                   <li key={direccion.direccionId} className={estilos.direccion}>
                     {/* Cada fila con su ícono, como las de «Tu cuenta» en la maqueta de #119: el mismo trazo de Direcciones del menú. */}

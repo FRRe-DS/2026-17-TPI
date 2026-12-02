@@ -137,7 +137,7 @@
   min-height: var(--control);
   padding: 0 var(--e-3);
   border: 1px solid var(--mal);
-  border-radius: var(--radio);
+  border-radius: var(--radio-boton);
   background: transparent;
   color: var(--mal);
   font-size: var(--t-menu);

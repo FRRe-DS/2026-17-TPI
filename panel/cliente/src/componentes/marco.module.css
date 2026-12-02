@@ -32,6 +32,29 @@
   outline: none;
 }
 
+/* Al entrar a una pantalla, cada parte llega con un fundido y sube 6 px, en cascada: el título, la bajada y después el resto
+   (#199). Corre al montarse cada parte, así que también presenta lo que llega cuando termina una carga. Solo `opacity` y
+   `transform`; con «reducir movimiento», `base.css` lo deja en nada. El esqueleto de carga (`aria-busy`) queda afuera: tiene su
+   propia aparición demorada, que esta regla le pisaría. */
+.contenido > :not([aria-busy]) {
+  animation: entrar-pantalla 280ms var(--salida) both;
+}
+
+.contenido > :nth-child(2):not([aria-busy]) {
+  animation-delay: 40ms;
+}
+
+.contenido > :nth-child(n + 3):not([aria-busy]) {
+  animation-delay: 80ms;
+}
+
+@keyframes entrar-pantalla {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 /* Visible solo con el teclado: lleva el foco a la pantalla salteando el menú. */
 .salto {
   position: absolute;
@@ -41,7 +64,7 @@
   min-height: var(--control);
   padding: 0 var(--e-3);
   border: 0;
-  border-radius: var(--radio);
+  border-radius: var(--radio-boton);
   background: var(--hoja);
   color: var(--tinta);
   font-weight: 600;

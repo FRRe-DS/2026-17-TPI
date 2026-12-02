@@ -201,7 +201,7 @@ function BloqueosDelCliente({ api, clienteId }: { api: ApiM2; clienteId: string 
                     </BotonAccion>
                   </div>
                 ) : (
-                  <ul className={estilos.lista}>
+                  <ul className={estilos.lista} data-escalonar>
                     {datos.items.map((bloqueo) => (
                       <FilaDeBloqueo key={bloqueo.bloqueoId} bloqueo={bloqueo} alAbrir={(boton) => abrirLevantar(bloqueo, boton)} />
                     ))}

@@ -11,7 +11,7 @@
   min-height: var(--control);
   padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: var(--radio);
+  border-radius: var(--radio-boton);
   font-size: var(--t-menu);
   font-weight: 600;
   letter-spacing: -0.005em;

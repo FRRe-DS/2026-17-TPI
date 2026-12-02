@@ -52,7 +52,7 @@ function Lista({ api, sesion }: { api: ApiM2; sesion: Sesion }) {
                 </button>
               </div>
             ) : (
-              <ul className={estilos.lista}>
+              <ul className={estilos.lista} data-escalonar>
                 {datos.items.map((calificacion) => (
                   <li key={calificacion.calificacionId} className={estilos.fila}>
                     {/* Cada fila con su ícono, como las de Direcciones y Mis viajes: el trazo de Calificaciones del menú. */}
