@@ -130,7 +130,7 @@ export function SeccionesDeInicio({ perfil, cuenta, alReintentarCuenta, viajes, 
               {(pagina) => (
                 // La fila de Mis viajes: «Calificar» con la regla de hoy y «Calificado» con el enlace a Calificaciones, sin puntaje ni
                 // fechas que M2 no informe (RF-2.4.83.1, RF-2.5.83.3).
-                <ul className={estilos.lista}>
+                <ul className={estilos.lista} data-escalonar>
                   {viajesDeInicio(pagina).map((viaje) => (
                     <FilaDeViaje key={viaje.viajeId} viaje={viaje} />
                   ))}
@@ -144,7 +144,7 @@ export function SeccionesDeInicio({ perfil, cuenta, alReintentarCuenta, viajes, 
           <div className={estilos.cabecera}>
             <h2 id={`${id}-cuenta`}>Tu cuenta</h2>
           </div>
-          <ul className={estilos.accesos}>
+          <ul className={estilos.accesos} data-escalonar>
             <Acceso pantalla="perfil" titulo="Perfil" detalle={`${perfil.nombre} ${perfil.apellido}`} />
             <Acceso pantalla="direcciones" titulo="Direcciones" detalle="Ver mis direcciones" />
             <Acceso pantalla="preferencias" titulo="Preferencias" detalle="Configurar" />

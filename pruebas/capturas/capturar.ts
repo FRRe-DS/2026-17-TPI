@@ -38,7 +38,7 @@ export const TOPE_ASENTAR_MS = 5000;
 
 // Dos cuadros para que el navegador vuelva a dibujar, y que terminen las transiciones (como `medirEnAnchosYTemas`): al cambiar de
 // tema, un botón que anima `color` pasa unos milisegundos con un contraste intermedio que axe mediría. Se esperan solo las finitas
-// que corren: un indicador de carga gira sin fin (`estado-pantalla`, `boton-accion`), y una pausada no avanza sola,
+// que corren: un indicador de carga late o gira sin fin (`estado-pantalla`, `boton-accion`), y una pausada no avanza sola,
 // así que su `finished` no llega nunca (#183); la captura las fija igual con `animations: 'disabled'`. Se vuelve a mirar después de
 // cada tanda, porque una transición que termina puede disparar otra. Si alguna sigue corriendo pasado el tope, falla con su nombre
 // y su elemento, en vez de cortar la espera sin avisar.

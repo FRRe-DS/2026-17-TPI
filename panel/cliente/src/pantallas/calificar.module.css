@@ -79,7 +79,7 @@
   padding: 0 var(--e-3);
   border: 1px solid var(--regla);
   background: var(--hoja);
-  border-radius: var(--radio);
+  border-radius: var(--radio-boton);
   color: var(--tinta);
   font-size: var(--t-menu);
   font-weight: 600;

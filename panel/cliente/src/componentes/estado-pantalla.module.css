@@ -1,24 +1,63 @@
+/* Esperando (#199): un esqueleto con la forma de lo que va a llegar, en vez de una ruedita. Aparece recién a los 150 ms, así una
+   carga rápida no parpadea, y late suave (opacidad, sin reflejos: DESIGN.md). «Cargando…» queda para el lector de pantalla. */
 .cargando {
-  display: flex;
-  align-items: center;
-  gap: var(--e-2);
+  position: relative;
+  min-width: 180px;
+  display: grid;
+  gap: 10px;
+  align-content: center;
   min-height: var(--control);
-  color: var(--tinta-suave);
+  padding-block: var(--e-3);
+  animation: aparecer 200ms ease 150ms both;
 }
 
-.giro {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--regla);
-  border-top-color: var(--acento);
-  border-radius: 50%;
-  animation: girar 700ms linear infinite;
+.linea {
+  height: 12px;
+  border-radius: var(--radio-boton);
+  background: var(--regla);
+  animation: latir 1.1s ease-in-out infinite alternate;
 }
 
-@keyframes girar {
-  to {
-    transform: rotate(1turn);
+.linea:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.linea:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.linea:nth-child(1) {
+  width: min(60%, 280px);
+}
+
+.linea:nth-child(2) {
+  width: min(85%, 420px);
+}
+
+.linea:nth-child(3) {
+  width: min(40%, 200px);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
   }
+}
+
+@keyframes latir {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Solo para el lector de pantalla. */
+.texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Un vacío conserva su lugar: la hoja sigue ahí, con una frase de qué falta y por qué. */

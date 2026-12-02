@@ -144,7 +144,7 @@
   padding: 0 var(--e-3);
   border: 1px solid var(--regla);
   background: var(--hoja);
-  border-radius: var(--radio);
+  border-radius: var(--radio-boton);
   color: var(--tinta);
   font-size: var(--t-menu);
   font-weight: 600;
@@ -185,7 +185,7 @@
   min-height: var(--control);
   padding: 0 var(--e-3);
   border: 1px solid var(--regla);
-  border-radius: var(--radio);
+  border-radius: var(--radio-boton);
   background: var(--hoja);
   color: var(--tinta);
   font: inherit;

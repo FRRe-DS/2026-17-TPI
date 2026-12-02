@@ -68,8 +68,11 @@
   /* El título de cada hoja («Datos del perfil», «Direcciones guardadas»), más fuerte que el cuerpo, como en la maqueta de #119. */
   --t-seccion: 1.25rem;
 
-  --radio: 10px;
-  --radio-hoja: 18px;
+  /* Botones, enlaces con forma de botón y elementos del menú: píldora (extremos del todo redondos). Campos, opciones y avisos: 14 px.
+     Tarjetas: 20 px (#199). */
+  --radio-boton: 999px;
+  --radio: 14px;
+  --radio-hoja: 20px;
   --control: 44px;
   --lateral-ancho: 248px;
   --encabezado-alto: 64px;

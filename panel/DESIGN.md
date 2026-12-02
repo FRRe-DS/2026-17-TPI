@@ -83,8 +83,9 @@ typography:
     fontWeight: 400
     lineHeight: 1.4
 rounded:
-  control: "10px"
-  hoja: "18px"
+  boton: "999px"
+  control: "14px"
+  hoja: "20px"
   etiqueta: "999px"
 spacing:
   e-1: "4px"
@@ -97,13 +98,13 @@ components:
   boton-principal:
     backgroundColor: "{colors.acento}"
     textColor: "{colors.sobre-acento}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.boton}"
     padding: "0 18px"
     height: "44px"
   boton-contorno:
     backgroundColor: "{colors.hoja}"
     textColor: "{colors.tinta}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.boton}"
     padding: "0 18px"
     height: "44px"
   boton-contorno-hover:
@@ -112,7 +113,7 @@ components:
   boton-peligro:
     backgroundColor: "{colors.hoja}"
     textColor: "{colors.mal}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.boton}"
     padding: "0 18px"
     height: "44px"
   boton-peligro-hover:
@@ -149,7 +150,7 @@ components:
   menu-elemento:
     backgroundColor: "{colors.lateral}"
     textColor: "{colors.lateral-texto}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.boton}"
     padding: "0 12px"
     height: "44px"
   menu-elemento-actual:
@@ -158,7 +159,7 @@ components:
   menu-evaluacion-elemento:
     backgroundColor: "{colors.evaluacion}"
     textColor: "{colors.evaluacion-texto}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.boton}"
     padding: "0 12px"
     height: "44px"
   menu-evaluacion-elemento-actual:
@@ -275,12 +276,12 @@ Tarjetas con una sombra muy suave en capas (`sombra-hoja`: una línea de contact
 
 ## Shapes
 
-Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en las tarjetas; píldora completa en etiquetas, chips y el chip de rol. Bordes de 1 px.
+Píldora completa en botones, enlaces con forma de botón, elementos del menú, el selector de tema, etiquetas, chips y el chip de rol; 14 px en campos, opciones, avisos y bloques; 20 px en las tarjetas (#199). Bordes de 1 px.
 
 ## Components
 
 ### Buttons
-- **Shape:** esquinas de 10 px, 44 px de alto, 18 px a los costados, letra de 0.875rem (`--t-menu`) y peso 600.
+- **Shape:** píldora (extremos del todo redondos), 44 px de alto, 18 px a los costados, letra de 0.875rem (`--t-menu`) y peso 600.
 - **Principal:** fondo bordó (acento), texto blanco, un brillo arriba y sombra del acento; al pasar el puntero sube 1 px, se oscurece apenas y la sombra crece. Uno por tarjeta, abajo a la derecha.
 - **Contorno:** la acción secundaria: fondo blanco, borde regla y texto tinta; al pasar el puntero sube 1 px y el borde y el texto toman el acento. Los enlaces con forma de botón («Editar», «Calificar», la paginación) y «Cerrar sesión» usan el mismo estilo y el mismo movimiento.
 - **Peligro:** borde rojo suave y texto rojo; con el puntero encima el relleno rojo entra barriendo desde la izquierda (`clip-path`, 260 ms) y se va en 160 ms al alejarse; con el foco del teclado se llena de una vez. Va apartado de «Cancelar».
@@ -295,7 +296,7 @@ Esquinas de 10 px en botones, campos, opciones y elementos del menú; 18 px en l
 - **Estado de la cuenta** (Mi perfil): un punto de 10 px en `ok` o `mal` y el texto en la tinta, peso 650: «Cuenta activa» o «Cuenta bloqueada», como la franja de estado de la maqueta. El valor del contrato (`ACTIVO`) queda en el detalle técnico.
 
 ### Cards / Containers
-- **Hoja:** fondo blanco, borde regla de 1 px, esquinas de 18 px, `sombra-hoja`. Como en la maqueta, el título de sección va arriba separado por una regla; los formularios tienen además un pie gris claro con las acciones, y las listas, una línea entre fila y fila. Las hojas no se anidan.
+- **Hoja:** fondo blanco, borde regla de 1 px, esquinas de 20 px, `sombra-hoja`. Como en la maqueta, el título de sección va arriba separado por una regla; los formularios tienen además un pie gris claro con las acciones, y las listas, una línea entre fila y fila. Las hojas no se anidan.
 - **Fila con ícono** (Direcciones, Mis viajes y Calificaciones, como «Tu cuenta» y «Últimos viajes» en la maqueta): a la izquierda, el trazo de la sección del menú en un círculo de 40 px con el acento sobre `acento-tenue`; después los datos y, desde 600 px, las acciones a la derecha. En el teléfono las acciones bajan debajo de los datos. En Mis viajes, «Calificar» va con el relleno del acento, como en la maqueta, y «Calificado» es un enlace de contorno a Calificaciones, sin el puntaje.
 
 ### Error de M2
@@ -320,7 +321,7 @@ Bloquear y levantar pasan por un diálogo modal (`DialogoConfirmar`, un `<dialog
 - **Cambios sin guardar:** un motivo escrito en el formulario o en el diálogo de levantar arma el aviso de cambios sin guardar de la spec 119.
 
 ### Inputs / Fields
-- **Style:** fondo campo, borde `borde-campo` de 1 px, esquinas de 10 px, 44 px de alto y 16 px de letra (sin zoom en el teléfono). Al enfocar, borde del acento y un halo (`anillo`). Una columna en el teléfono y dos desde 600 px.
+- **Style:** fondo campo, borde `borde-campo` de 1 px, esquinas de 14 px, 44 px de alto y 16 px de letra (sin zoom en el teléfono). Al enfocar, borde del acento y un halo (`anillo`). Una columna en el teléfono y dos desde 600 px.
 - **Opciones (casillas y radios):** cajas de 44 px con borde `borde-campo`; la elegida, con borde y fondo del acento.
 - **Error:** borde rojo, `aria-invalid` y el mensaje en rojo debajo, asociado con `aria-describedby`.
 
@@ -335,6 +336,12 @@ Bloquear y levantar pasan por un diálogo modal (`DialogoConfirmar`, un `<dialog
 - **Modo real:** sin «Evaluación» ni herramientas en la barra. Otro módulo, M6 simulado y Demostración dan «Acceso no permitido»; Detalle técnico se abre solo por su dirección, sin enlace (spec 083).
 - **Saltar al contenido:** primer elemento del orden de foco, visible solo con teclado.
 
+### Entrada y carga (#199)
+- **Entrada de pantalla:** al cambiar de ruta, cada parte de la pantalla llega con un fundido y sube 6 px (280 ms, salida exponencial), en cascada: el título, la bajada a los 40 ms y el resto a los 80 ms. También presenta lo que llega al terminar una carga.
+- **Listas:** las filas de Direcciones, Mis viajes, Calificaciones, «Últimos viajes», «Tu cuenta», los bloqueos del operador y los clientes recordados aparecen una por una (8 px, 260 ms, 35 ms entre filas y 280 ms como mucho). Se marcan con `data-escalonar` y la regla está en `base.css`.
+- **Esperando una carga:** un esqueleto de tres líneas en píldora, del color `regla`, que late suave en opacidad. Aparece recién a los 150 ms, así una carga rápida no parpadea; «Cargando…» queda para el lector de pantalla y `aria-busy` en el contenedor.
+- **Reducir movimiento:** todo llega ya en su lugar, sin demoras de cascada.
+
 ### Franja técnica
 Fija al pie, fondo franja, monoespaciada de 13 px: método, ruta cortada, código en verde o rojo, duración dibujada a escala (barra de 120 px = 1 s) y el folio, con el enlace «Ver pedidos y respuestas». En «Detalle técnico» cada pedido se alinea en columnas (hora, método, ruta, código, duración) con el folio debajo de la ruta.
 
@@ -345,7 +352,7 @@ Fija al pie, fondo franja, monoespaciada de 13 px: método, ruta cortada, códig
 - **Do** avisar en ámbar todo lo que sale de una fuente simulada.
 - **Do** mostrar en monoespaciada solo los valores reales de M2 (UUID, método, ruta, código, folio, estados literales).
 - **Do** mantener controles de 44×44 px, foco visible y el uso completo con teclado de 360 a 1440 px.
-- **Do** limitar el movimiento a respuesta: presión, paso del puntero, aparición del menú y de los avisos.
+- **Do** limitar el movimiento a respuesta y a llegada: presión, paso del puntero, aparición del menú y de los avisos, entrada de cada pantalla y de las filas de una lista, una sola vez y por debajo de 300 ms.
 
 ### Don't:
 - **Don't** usar estilos en línea (`style`): la política de seguridad del panel los bloquea y el lint lo prohíbe.

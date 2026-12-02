@@ -5,7 +5,7 @@
   gap: var(--e-1);
   padding: var(--e-1);
   border: 1px solid var(--lateral-regla);
-  border-radius: var(--radio);
+  border-radius: var(--radio-boton);
 }
 
 .opcion {
@@ -16,7 +16,7 @@
   min-height: var(--control);
   padding: 0 var(--e-2);
   border: 0;
-  border-radius: calc(var(--radio) - 2px);
+  border-radius: var(--radio-boton);
   background: transparent;
   color: var(--lateral-texto);
   font: inherit;

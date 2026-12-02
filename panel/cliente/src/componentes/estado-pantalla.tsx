@@ -21,8 +21,10 @@ export function EstadoPantalla<T>({ estado, vacio, alReintentar, errorPropio, ch
     case 'cargando':
       return (
         <div className={estilos.cargando} aria-busy="true">
-          <span className={estilos.giro} aria-hidden="true" />
-          Cargando…
+          <span className={estilos.linea} aria-hidden="true" />
+          <span className={estilos.linea} aria-hidden="true" />
+          <span className={estilos.linea} aria-hidden="true" />
+          <span className={estilos.texto}>Cargando…</span>
         </div>
       );
     case 'vacio':
