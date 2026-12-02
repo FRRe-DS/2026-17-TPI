@@ -5,6 +5,7 @@ import { crearTokenServicio } from './auth/token-servicio.js';
 import { registrarPermisos } from './auth/permisos.js';
 import { crearVerificador, type Verificador } from './auth/tokens.js';
 import { type BaseDeDatos, crearPool } from './bd/pool.js';
+import { CABECERAS_DE_SEGURIDAD } from './cabeceras-seguridad.js';
 import type { Config } from './config.js';
 import type { Contrato } from './contrato/cargar.js';
 import { prepararRutas405, registrarOperaciones, type Manejadores } from './contrato/operaciones.js';
@@ -154,7 +155,7 @@ export function construirApp({ config, pool, contrato, manejadores, flujoLog }: 
   // Todas las respuestas pasan por onSend, también las de error y las que un hook onRequest responde, sin depender del orden
   // en que se registren los hooks (RNF-14.4).
   app.addHook('onSend', async (request, reply) => {
-    reply.header(config.encabezadoCorrelacion, request.id);
+    reply.header(config.encabezadoCorrelacion, request.id).headers(CABECERAS_DE_SEGURIDAD);
   });
   // Al terminar cada solicitud, su línea de log (RNF-14.6). Pasan por acá todas las respuestas, también las de error y las
   // que un hook onRequest responde; las que Fastify contesta antes de entrar a una ruta escriben la suya en
