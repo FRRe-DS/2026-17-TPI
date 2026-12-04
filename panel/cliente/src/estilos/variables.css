@@ -75,6 +75,8 @@
   --radio-hoja: 20px;
   --control: 44px;
   --lateral-ancho: 248px;
+  /* La columna de las pantallas (#201): todas comparten este ancho y, cuando sobra lugar, se centra a la derecha del menú. */
+  --ancho-pantalla: 72rem;
   --encabezado-alto: 64px;
   --banda-alto: 36px;
   --franja-alto: 56px;

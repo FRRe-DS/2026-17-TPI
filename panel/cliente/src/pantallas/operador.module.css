@@ -3,7 +3,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--e-3);
-  max-width: 56rem;
   margin-top: var(--e-4);
 }
 

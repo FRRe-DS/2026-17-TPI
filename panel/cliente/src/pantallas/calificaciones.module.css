@@ -1,5 +1,4 @@
 .hoja {
-  max-width: 72rem;
   margin-top: var(--e-4);
   border: 1px solid var(--regla);
   border-radius: var(--radio-hoja);
@@ -11,7 +10,6 @@
   justify-items: start;
   gap: var(--e-3);
   margin-top: var(--e-4);
-  max-width: 72rem;
 }
 
 .detalle > :not(a) {

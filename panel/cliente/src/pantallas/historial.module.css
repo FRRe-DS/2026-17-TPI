@@ -1,6 +1,5 @@
 /* La hoja de viajes comparte la gramática de la de direcciones: filas separadas por una regla, el dato en monoespaciada. */
 .hoja {
-  max-width: 72rem;
   margin-top: var(--e-4);
   border: 1px solid var(--regla);
   border-radius: var(--radio-hoja);
