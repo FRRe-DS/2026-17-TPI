@@ -267,7 +267,7 @@ Una sola grilla de 8 px (4 px para lo muy apretado): `e-1` a `e-6`. Controles de
 - **Desde 960 px:** dos columnas, menú lateral fijo de 248 px a toda la altura (con «TPI 2026 · Grupo 17» al pie) y, a la derecha, encabezado fijo arriba (banda de prueba de 36 px y fila de la sesión de 64 px, translúcida), pantalla y franja técnica de 56 px pegada al pie. Márgenes de la pantalla de 40 px.
 - **De 600 a 959 px:** una columna, márgenes de 32 px; el menú pasa arriba como barra con el botón «Menú».
 - **Menos de 600 px:** márgenes de 16 px; el texto de la banda de prueba ocupa dos líneas, el identificador se corta con puntos suspensivos y la franja se acorta.
-- Las fichas de pocos datos no se estiran: el estado de cuenta hasta 48rem, la consulta de otro módulo hasta 48rem, la identidad del cliente consultado hasta 48rem y el operador hasta 56rem. Las listas y los formularios de varios campos llegan hasta 72rem.
+- Todas las pantallas comparten una sola columna de hasta 72rem (`--ancho-pantalla`), y fichas, formularios y listas la llenan. Cuando la ventana es más ancha, la columna se centra en el espacio a la derecha del menú: el lugar que sobra se reparte a los dos lados, no queda todo a la derecha. Los párrafos sueltos (bajadas, notas, introducciones) se cortan en 60 a 64 caracteres para que se lean bien.
 - `scroll-padding-bottom` deja libre la franja: lo que recibe el foco nunca queda debajo de ella.
 
 ## Elevation & Depth
@@ -306,7 +306,7 @@ Píldora completa en botones, enlaces con forma de botón, elementos del menú, 
 - **Style:** caja con fondo `mal-fondo` y borde rojo al 30 %, sin franja lateral gruesa: motivo en negrita, vigencia y quién lo registró debajo.
 
 ### Identidad del cliente (operador)
-- **Style:** arriba de la ficha del cliente consultado (spec 155), hasta 48rem: la etiqueta «Cliente consultado» en mayúsculas chicas, en tinta suave, y debajo nombre y apellido en el tamaño de sección (`--t-seccion`, 700).
+- **Style:** arriba de la ficha del cliente consultado (spec 155), con el ancho de la columna: la etiqueta «Cliente consultado» en mayúsculas chicas, en tinta suave, y debajo nombre y apellido en el tamaño de sección (`--t-seccion`, 700).
 - **Nombre largo:** una sola línea, recortada con «…» por CSS (`white-space: nowrap`, `text-overflow: ellipsis`). El texto completo queda en el DOM para los lectores de pantalla. Con 100 + 100 caracteres no desborda a 360 px.
 - **Solo nombre y apellido:** nada de teléfono, fecha de nacimiento ni otros datos personales. El encabezado sigue mostrando al operador, no al cliente.
 - **Mientras carga:** «Cargando…» con el alto del nombre, para que la ficha no salte. **Si falla:** el UUID en monoespaciada en lugar del nombre, el error de M2 y «Reintentar»; la ficha y los bloqueos se siguen operando.
