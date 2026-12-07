@@ -1,7 +1,6 @@
 .aviso {
   display: grid;
   gap: var(--e-3);
-  max-width: 72rem;
 }
 
 .explicacion {

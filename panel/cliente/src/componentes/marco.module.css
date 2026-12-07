@@ -93,7 +93,10 @@
       'lateral franja';
   }
 
+  /* Una sola columna para todas las pantallas, de hasta `--ancho-pantalla` (#201). Mientras no llega a ese ancho, los márgenes son
+     de 40 px; cuando sobra lugar, el margen crece igual de los dos lados y la columna queda centrada, en vez de dejar todo el
+     espacio libre a la derecha. El % del relleno se mide sobre el ancho del área de la grilla. */
   .contenido {
-    padding: var(--e-5) var(--e-6) var(--e-6);
+    padding: var(--e-5) max(var(--e-6), (100% - var(--ancho-pantalla)) / 2) var(--e-6);
   }
 }

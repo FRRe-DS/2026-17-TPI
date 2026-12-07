@@ -1,8 +1,7 @@
-/* Una ficha de pocos datos: no se estira a todo el ancho, para que el estado y los bloqueos se lean juntos. */
+/* La ficha de la cuenta: ocupa el ancho de la columna, como las demás hojas (#201). */
 .hoja {
   display: grid;
   gap: var(--e-3);
-  max-width: 48rem;
   padding: var(--e-3);
   border: 1px solid var(--regla);
   border-radius: var(--radio-hoja);
