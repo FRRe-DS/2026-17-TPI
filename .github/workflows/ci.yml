@@ -171,7 +171,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-          APROBADORES: "sandobaitt agustinpagno"
+          # Los mismos dueños que .github/CODEOWNERS: si cambia uno, cambia el otro (#203).
+          APROBADORES: "sandobaitt agustinpagno Emilicake"
         run: |
           # Recién mergeado, la API a veces falla o contesta vacío: cada consulta se reintenta antes de dar el rojo.
           consultar() {
